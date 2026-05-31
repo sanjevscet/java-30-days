@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 29 — System Design with Spring Boot | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Architecture diagram nodes */
+    .arch-diagram { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .arch-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+    .arch-node { border-radius: 8px; padding: 8px 14px; font-size: 0.78rem; font-weight: 700; text-align: center; white-space: nowrap; }
+    .arch-node.client { background: var(--gray-100); border: 2px solid var(--gray-500); color: var(--gray-700); }
+    .arch-node.api { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .arch-node.service { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .arch-node.db { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .arch-node.queue { background: #f3e8ff; border: 2px solid #9333ea; color: #7e22ce; }
+    .arch-node.cache { background: var(--red-light); border: 2px solid var(--red); color: var(--red); }
+    .arch-node.ext { background: #fefce8; border: 2px solid #ca8a04; color: #92400e; }
+    .arch-node.dark { background: #1a3a1a; border: 2px solid var(--green); color: #a8e063; }
+    .arch-arrow { font-size: 1rem; color: var(--gray-500); padding: 0 2px; }
+    .arch-connector { width: 2px; height: 16px; background: var(--gray-200); margin: 0 auto; }
+    .arch-label { font-size: 0.68rem; color: var(--gray-500); font-style: italic; text-align: center; margin: 2px 0; }
+
+    /* Decision boxes */
+    .decisions { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+    .decision { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; padding: 12px 16px; font-size: 0.86rem; display: flex; gap: 12px; align-items: flex-start; }
+    .decision-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .decision-title { font-weight: 700; color: var(--gray-900); margin-bottom: 3px; }
+    .decision-detail { font-size: 0.82rem; color: var(--gray-500); }
+
+    /* Checklist */
+    .checklist { display: flex; flex-direction: column; gap: 8px; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; font-size: 0.86rem; }
+    .check-box { width: 18px; height: 18px; border: 2px solid var(--green); border-radius: 3px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; }
+    .check-box::after { content: ''; }
+    .check-label { font-weight: 600; color: var(--gray-900); }
+    .check-note { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+
+    /* Framework steps */
+    .framework-steps { display: flex; flex-direction: column; gap: 10px; counter-reset: step; }
+    .framework-step { display: flex; gap: 14px; align-items: flex-start; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; padding: 14px 16px; }
+    .framework-step-num { background: var(--orange); color: #fff; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    .framework-step-title { font-weight: 700; color: var(--gray-900); font-size: 0.88rem; margin-bottom: 3px; }
+    .framework-step-detail { font-size: 0.82rem; color: var(--gray-500); }
+
+    /* Tenant strategy boxes */
+    .strategy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+    .strategy-box { border-radius: 10px; padding: 16px; border: 2px solid; }
+    .strategy-box.row-level { border-color: var(--green); background: var(--green-light); }
+    .strategy-box.schema-level { border-color: var(--blue); background: var(--blue-light); }
+    .strategy-box.db-level { border-color: var(--orange); background: var(--orange-light); }
+    .strategy-title { font-weight: 800; font-size: 0.85rem; margin-bottom: 8px; }
+    .strategy-box.row-level .strategy-title { color: var(--green-dark); }
+    .strategy-box.schema-level .strategy-title { color: var(--blue); }
+    .strategy-box.db-level .strategy-title { color: var(--orange); }
+    .strategy-detail { font-size: 0.78rem; line-height: 1.5; }
+    .strategy-box.row-level .strategy-detail { color: var(--green-dark); }
+    .strategy-box.schema-level .strategy-detail { color: var(--blue); }
+    .strategy-box.db-level .strategy-detail { color: var(--orange); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 29 of 30</span>
+  <div class="nav-right">
+    <a href="day28.html" class="nav-btn">&#8592; Day 28</a>
+    <a href="day30.html" class="nav-btn">Day 30 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 6: Interview Prep &amp; Capstone &bull; Day 29</div>
+  <h1>System Design with Spring Boot</h1>
+  <div class="hero-sub">Architecture scenarios, patterns, and design trade-offs for senior interviews</div>
+  <div class="hero-meta">
+    <span class="hero-tag">120 min</span>
+    <span class="hero-tag">System Design</span>
+    <span class="hero-tag">Architecture</span>
+    <span class="hero-tag">Trade-offs</span>
+    <span class="hero-tag">Patterns</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Cover Today</h2>
+    <ul>
+      <li>System design interview framework and what interviewers evaluate</li>
+      <li>E-Commerce Order Service — Saga, Outbox, idempotency</li>
+      <li>Scalable Notification System — Kafka fanout, DLQ, rate limiting</li>
+      <li>API Rate Limiting — Bucket4j, Redis, sliding window</li>
+      <li>Large File Upload Service — streaming, S3 presigned URLs</li>
+      <li>Multi-tenancy — schema-per-tenant, AbstractRoutingDataSource</li>
+      <li>Real-Time Dashboard — WebSocket, SSE, Redis pub/sub</li>
+      <li>Search Service — PostgreSQL FTS, Elasticsearch, CQRS</li>
+      <li>Architecture patterns cheat sheet and scalability checklist</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> How to Approach System Design Interviews</h2>
+    <p class="section-intro">System design interviews test your ability to make informed trade-offs under constraints, not your ability to recite the perfect architecture. Interviewers want to see your thinking process.</p>
+
+    <div class="framework-steps">
+      <div class="framework-step">
+        <div class="framework-step-num">1</div>
+        <div>
+          <div class="framework-step-title">Clarify Requirements (5 min)</div>
+          <div class="framework-step-detail">Functional requirements: what does it do? Non-functional: scale (1K/s? 1M/s?), latency SLA, consistency requirements, availability (99.9% vs 99.99%). Never start designing until you know the scale.</div>
+        </div>
+      </div>
+      <div class="framework-step">
+        <div class="framework-step-num">2</div>
+        <div>
+          <div class="framework-step-title">Estimate Scale (5 min)</div>
+          <div class="framework-step-detail">QPS, data volume, read/write ratio, peak vs average. Example: "10M users, 5% active daily = 500K DAU, average 3 requests/session = 1.5M requests/day = ~17 RPS average, ~170 RPS peak." This drives every subsequent decision.</div>
+        </div>
+      </div>
+      <div class="framework-step">
+        <div class="framework-step-num">3</div>
+        <div>
+          <div class="framework-step-title">High-Level Design (10 min)</div>
+          <div class="framework-step-detail">Draw the major components: client, API gateway, services, databases, message queues. Don't worry about details yet. Cover the happy path end-to-end.</div>
+        </div>
+      </div>
+      <div class="framework-step">
+        <div class="framework-step-num">4</div>
+        <div>
+          <div class="framework-step-title">Deep Dive (20 min)</div>
+          <div class="framework-step-detail">Pick the most interesting/challenging components. Data model, API design, critical algorithms. The interviewer will guide you to problem areas.</div>
+        </div>
+      </div>
+      <div class="framework-step">
+        <div class="framework-step-num">5</div>
+        <div>
+          <div class="framework-step-title">Trade-offs and Bottlenecks (5 min)</div>
+          <div class="framework-step-detail">What are the weaknesses of your design? Where will it break at 10x scale? What would you do differently with more time? Proactively calling out trade-offs impresses interviewers.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>What Interviewers Actually Evaluate:</strong> Breadth of knowledge (do you know the tools available?), trade-off awareness (do you justify choices?), practical implementation detail (could you actually build this with Spring Boot?), and communication clarity. A confident "I would use X because Y, and the trade-off is Z" beats a perfect answer delivered with uncertainty.
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js System Design Background</div>
+        <pre><code class="language-javascript">// Your Node.js experience directly transfers:
+// - Express/Fastify API design -> Spring MVC
+// - pg/Sequelize/TypeORM -> Spring Data JPA
+// - BullMQ/Redis -> Kafka/@KafkaListener
+// - passport.js JWT -> Spring Security JWT
+// - node-rate-limiter-flexible -> Bucket4j
+// - Multer/S3 streaming -> Spring MultipartFile
+// - Socket.io -> Spring WebSocket/STOMP
+// - node-postgres transactions -> @Transactional
+
+// The PATTERNS are identical.
+// The APIs and annotations differ.</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot Equivalents</div>
+        <pre><code class="language-java">// Spring Boot tech stack for system design:
+// API: @RestController + Spring MVC
+// DB: Spring Data JPA + HikariCP + Flyway
+// Events: Spring Kafka + @KafkaListener
+// Auth: Spring Security + JWT filter
+// Rate limit: Bucket4j + Redis
+// Files: S3 SDK v2 + InputStream streaming
+// Cache: Spring Cache + Redis (@Cacheable)
+// WS: Spring WebSocket + STOMP
+// Resilience: Resilience4j (@CircuitBreaker)
+// Async: @Async + ThreadPoolTaskExecutor
+// Scheduler: @Scheduled</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Scenario 1: E-Commerce Order Service</h2>
+    <p class="section-intro">Design a scalable order placement service that coordinates inventory, payment, and notifications across multiple services — without a distributed transaction manager.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">E-Commerce Order Architecture — Choreography-Based Saga</div>
+      <div class="arch-diagram">
+        <div class="arch-row">
+          <div class="arch-node client">Mobile / Web Client</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node api">REST API (Spring MVC)<br><span style="font-weight:400;font-size:0.7rem;">POST /orders + Idempotency-Key header</span></div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node service">Order Service<br><span style="font-weight:400;font-size:0.7rem;">@Transactional — saves order + outbox event atomically</span></div>
+          <div class="arch-arrow"> &rarr; </div>
+          <div class="arch-node db">PostgreSQL<br><span style="font-weight:400;font-size:0.7rem;">orders + outbox tables</span></div>
+          <div class="arch-arrow"> + </div>
+          <div class="arch-node cache">Redis<br><span style="font-weight:400;font-size:0.7rem;">Idempotency keys &amp; cart</span></div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node queue">Kafka: order.placed event</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node service">Inventory Service</div>
+          <div class="arch-node service">Payment Service</div>
+          <div class="arch-node service">Notification Service</div>
+        </div>
+        <div class="arch-label">Each service consumes order.placed and publishes its own success/failure event</div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node queue">inventory.reserved / inventory.failed</div>
+          <div class="arch-node queue">payment.charged / payment.failed</div>
+        </div>
+        <div class="arch-label">Saga compensation: if payment fails, publish cancel-reservation event to Inventory Service</div>
+      </div>
+    </div>
+
+    <h3>Key Design Decisions</h3>
+    <div class="decisions">
+      <div class="decision">
+        <div class="decision-icon">&#128273;</div>
+        <div>
+          <div class="decision-title">Idempotency Key on Order Creation</div>
+          <div class="decision-detail">Client sends a UUID in <code>Idempotency-Key</code> header. Server checks Redis — if key exists, return the cached response. If not, process and cache result with TTL. Prevents duplicate orders from network retries or double-clicks. Node.js equivalent: same UUID check in Redis before processing.</div>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="decision-icon">&#128233;</div>
+        <div>
+          <div class="decision-title">Outbox Pattern for Reliable Event Publishing</div>
+          <div class="decision-detail">Within the same @Transactional method: save the order AND write an OutboxEvent row to the DB. A separate @Scheduled poller reads unprocessed outbox events and publishes them to Kafka. Guarantees at-least-once delivery without distributed transactions. If the app crashes after saving but before Kafka publish, the poller retries on restart.</div>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="decision-icon">&#128101;</div>
+        <div>
+          <div class="decision-title">Optimistic Locking on Inventory Count</div>
+          <div class="decision-detail">@Version on the inventory entity. Two simultaneous orders for the last item: only one succeeds, the other gets OptimisticLockingFailureException and returns "out of stock". Prevents overselling without pessimistic locks that serialize all inventory updates.</div>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="decision-icon">&#128260;</div>
+        <div>
+          <div class="decision-title">Saga Choreography vs Orchestration</div>
+          <div class="decision-detail">Choreography: each service reacts to events independently. No central coordinator. Simple but complex failure tracing. Orchestration: a central Order Saga class sends commands to services and handles responses. Easier to follow but creates a bottleneck. For &lt;5 services: choreography. For complex multi-step flows: orchestration (Camunda, Temporal).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Order creation with Outbox Pattern<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class OrderService {
+
+    @Autowired private OrderRepository orderRepository;
+    @Autowired private OutboxRepository outboxRepository;
+    @Autowired private RedisTemplate&lt;String, String&gt; redis;
+
+    @Transactional  // Order save + outbox write are atomic
+    public Order placeOrder(OrderRequest req, String idempotencyKey) {
+        // Check idempotency
+        String cached = redis.opsForValue().get("idem:" + idempotencyKey);
+        if (cached != null) {
+            return objectMapper.readValue(cached, Order.class);
+        }
+
+        Order order = new Order(req);
+        order.setStatus(OrderStatus.PENDING);
+        orderRepository.save(order);
+
+        // Write outbox event in SAME transaction as order save
+        OutboxEvent event = new OutboxEvent(
+            "order.placed",
+            objectMapper.writeValueAsString(new OrderPlacedEvent(order))
+        );
+        outboxRepository.save(event);
+
+        // Cache idempotency response
+        redis.opsForValue().set("idem:" + idempotencyKey,
+            objectMapper.writeValueAsString(order),
+            Duration.ofHours(24));
+
+        return order;  // Transaction commits: both order and outbox saved
+    }
+}
+
+// Separate poller — runs independently, publishes outbox events to Kafka
+@Component
+public class OutboxPoller {
+
+    @Autowired private OutboxRepository outboxRepository;
+    @Autowired private KafkaTemplate&lt;String, String&gt; kafkaTemplate;
+
+    @Scheduled(fixedDelay = 1000)  // polls every 1 second
+    @Transactional
+    public void publishPendingEvents() {
+        List&lt;OutboxEvent&gt; pending = outboxRepository.findTop50ByPublishedFalse();
+        for (OutboxEvent event : pending) {
+            kafkaTemplate.send(event.getTopic(), event.getPayload());
+            event.setPublished(true);
+        }
+        outboxRepository.saveAll(pending);
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Idempotent Kafka consumer in Inventory Service<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class InventoryConsumer {
+
+    @Autowired private InventoryRepository inventoryRepository;
+    @Autowired private RedisTemplate&lt;String, String&gt; redis;
+
+    @KafkaListener(topics = "order.placed", groupId = "inventory-service")
+    @Transactional
+    public void handleOrderPlaced(OrderPlacedEvent event) {
+        // Idempotency: check if already processed this event
+        String dedupKey = "processed:inventory:" + event.getOrderId();
+        Boolean alreadyProcessed = redis.opsForValue().setIfAbsent(
+            dedupKey, "1", Duration.ofDays(7));
+        if (!Boolean.TRUE.equals(alreadyProcessed)) {
+            return;  // Already processed — skip (Kafka may redeliver)
+        }
+
+        // Use optimistic locking on inventory
+        Inventory inv = inventoryRepository.findByProductId(
+            event.getProductId()).orElseThrow();
+        if (inv.getQuantity() &lt; event.getQuantity()) {
+            kafkaTemplate.send("inventory.failed",
+                new InventoryFailedEvent(event.getOrderId(), "Insufficient stock"));
+            return;
+        }
+        inv.setQuantity(inv.getQuantity() - event.getQuantity());
+        inventoryRepository.save(inv);  // @Version check happens here
+        kafkaTemplate.send("inventory.reserved",
+            new InventoryReservedEvent(event.getOrderId()));
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Scenario 2: Scalable Notification System</h2>
+    <p class="section-intro">Design a notification system that delivers email, SMS, and push notifications at scale (1M+ users), with preferences management, deduplication, and rate limiting.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Notification System Architecture</div>
+      <div class="arch-diagram">
+        <div class="arch-row">
+          <div class="arch-node service">Order Service</div>
+          <div class="arch-node service">User Service</div>
+          <div class="arch-node service">Payment Service</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node queue">Kafka: notification.requested</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node dark">Notification Service<br><span style="font-weight:400;font-size:0.7rem;">consumer + router + preference check + rate limit</span></div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node ext">Email<br>(SendGrid)</div>
+          <div class="arch-node ext">SMS<br>(Twilio)</div>
+          <div class="arch-node ext">Push<br>(FCM)</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node queue">Dead Letter Queue (DLQ)<br><span style="font-weight:400;font-size:0.7rem;">failed deliveries after max retries</span></div>
+          <div class="arch-arrow"> + </div>
+          <div class="arch-node cache">Redis<br><span style="font-weight:400;font-size:0.7rem;">dedup set + rate limit counters</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Key Design Decisions</h3>
+    <div class="decisions">
+      <div class="decision">
+        <div class="decision-icon">&#9889;</div>
+        <div>
+          <div class="decision-title">Fanout via Kafka Topics</div>
+          <div class="decision-detail">Producers publish one <code>notification.requested</code> event. Notification Service is the only consumer — it handles routing to email/SMS/push. Alternative: separate topics per channel. Trade-off: one topic = simpler producer, one consumer handles all routing logic.</div>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="decision-icon">&#128202;</div>
+        <div>
+          <div class="decision-title">Rate Limiting per User</div>
+          <div class="decision-detail">Bucket4j with Redis backend: each user has a bucket with N notifications/hour. Token bucket algorithm refills at a steady rate. Prevents spam — a single order failure cascade doesn't flood the user's inbox. Same algorithm Node.js's <code>node-rate-limiter-flexible</code> uses.</div>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="decision-icon">&#128268;</div>
+        <div>
+          <div class="decision-title">Idempotent Consumers with Redis Dedup Set</div>
+          <div class="decision-detail">Before sending, check <code>SADD dedup:{userId}:{notifType}:{date}</code>. If Redis returns 0 (already a member), skip. TTL on the key ensures it expires. Prevents duplicate sends if Kafka delivers the same event twice.</div>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="decision-icon">&#128203;</div>
+        <div>
+          <div class="decision-title">Notification Preferences in PostgreSQL</div>
+          <div class="decision-detail">user_notification_preferences table: userId, channel (email/sms/push), enabled (boolean), quiet_start (22:00), quiet_end (08:00). Before delivering, check preferences. Respect do-not-disturb hours. Cache preferences in Redis (short TTL) to avoid DB hit on every notification.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Notification consumer with preferences and rate limiting<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class NotificationConsumer {
+
+    @Autowired private NotificationPreferenceService preferenceService;
+    @Autowired private RateLimiterService rateLimiter;
+    @Autowired private EmailService emailService;
+    @Autowired private SmsService smsService;
+    @Autowired private PushService pushService;
+
+    @KafkaListener(topics = "notification.requested",
+                   groupId = "notification-service",
+                   containerFactory = "notificationKafkaListenerContainerFactory")
+    public void handleNotification(NotificationRequest req) {
+        // 1. Load user preferences (cached in Redis)
+        NotificationPreference prefs = preferenceService.getPrefs(req.getUserId());
+
+        // 2. Rate limit check
+        if (!rateLimiter.tryConsume(req.getUserId())) {
+            log.info("Rate limit exceeded for user {}", req.getUserId());
+            return;  // Drop — user has received too many notifications recently
+        }
+
+        // 3. Route by channel based on preferences
+        if (prefs.isEmailEnabled() && !prefs.isQuietHours()) {
+            emailService.send(req.getUserEmail(), req.getSubject(), req.getBody());
+        }
+        if (prefs.isSmsEnabled()) {
+            smsService.send(req.getUserPhone(), req.getSmsBody());
+        }
+        if (prefs.isPushEnabled()) {
+            pushService.send(req.getDeviceToken(), req.getPushPayload());
+        }
+    }
+}
+
+// Digest emails via @Scheduled — batch daily summaries
+@Component
+public class DigestEmailScheduler {
+
+    @Scheduled(cron = "0 0 8 * * *")  // Every day at 8 AM
+    public void sendDailyDigests() {
+        // Collect all pending digest-eligible notifications
+        // Group by userId
+        // Send one digest email per user
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Scenario 3: API Rate Limiting</h2>
+    <p class="section-intro">Rate limiting protects your API from abuse and ensures fair resource usage. Multiple strategies apply depending on the dimension you limit on.</p>
+
+    <h3>Rate Limiting Strategies</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Strategy</th><th>Key</th><th>Implementation</th><th>Use Case</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Per-IP</td><td>Client IP address</td><td>Bucket4j + Redis, sliding window</td><td>DDoS protection, unauthenticated endpoints</td></tr>
+        <tr><td>Per-User</td><td>userId from JWT claims</td><td>Redis counter with TTL</td><td>Authenticated API limits (100 req/min)</td></tr>
+        <tr><td>Per-Endpoint</td><td>IP + URL path</td><td>Separate bucket per endpoint pattern</td><td>/auth tighter than /api/products</td></tr>
+        <tr><td>Per-API-Key</td><td>X-API-Key header</td><td>Redis counter + quota DB</td><td>B2B API plans (free: 1K/day, pro: 100K/day)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Rate limiting with Bucket4j + Redis as a Spring Filter<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
+public class RateLimitFilter extends OncePerRequestFilter {
+
+    @Autowired
+    private ProxyManager&lt;String&gt; bucketProxyManager;  // Bucket4j Redis proxy
+
+    private static final Bandwidth DEFAULT_LIMIT =
+        Bandwidth.classic(100, Refill.intervally(100, Duration.ofMinutes(1)));
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain chain) throws IOException, ServletException {
+
+        // Extract rate limit key: prefer user ID from JWT, fall back to IP
+        String key = extractKey(request);
+
+        // Get or create bucket for this key in Redis
+        BucketConfiguration config = BucketConfiguration.builder()
+            .addLimit(DEFAULT_LIMIT).build();
+        Bucket bucket = bucketProxyManager.builder().build(key, config);
+
+        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+
+        // Set standard rate limit headers
+        response.setHeader("X-RateLimit-Limit", "100");
+        response.setHeader("X-RateLimit-Remaining",
+            String.valueOf(probe.getRemainingTokens()));
+        response.setHeader("X-RateLimit-Reset",
+            String.valueOf(probe.getNanosToWaitForRefill() / 1_000_000_000));
+
+        if (probe.isConsumed()) {
+            chain.doFilter(request, response);
+        } else {
+            response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+            response.setHeader("Retry-After",
+                String.valueOf(probe.getNanosToWaitForRefill() / 1_000_000_000));
+            response.getWriter().write("{\"error\":\"Rate limit exceeded\"}");
+        }
+    }
+
+    private String extractKey(HttpServletRequest request) {
+        // Try to get user ID from JWT
+        String auth = request.getHeader("Authorization");
+        if (auth != null && auth.startsWith("Bearer ")) {
+            String userId = jwtService.extractUserId(auth.substring(7));
+            if (userId != null) return "user:" + userId;
+        }
+        // Fall back to IP
+        return "ip:" + request.getRemoteAddr();
+    }
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — express-rate-limit</div>
+        <pre><code class="language-javascript">import rateLimit from 'express-rate-limit';
+import RedisStore from 'rate-limit-redis';
+
+const limiter = rateLimit({
+  windowMs: 60 * 1000,  // 1 minute
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: new RedisStore({
+    sendCommand: (...args) => redisClient.sendCommand(args),
+  }),
+  keyGenerator: (req) =>
+    req.user?.id ?? req.ip
+});
+
+app.use('/api', limiter);</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot — Bucket4j + Redis</div>
+        <pre><code class="language-java">// application.yml for Bucket4j auto-configuration:
+bucket4j:
+  enabled: true
+  filters:
+    - cache-name: rate-limit-buckets
+      url: /api/.*
+      rate-limits:
+        - bandwidths:
+          - capacity: 100
+            time: 1
+            unit: minutes
+      strategy: first
+// Or implement custom OncePerRequestFilter
+// (see code block above) for complex logic
+// such as different limits per endpoint.</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> Scenario 4: File Upload Service</h2>
+    <p class="section-intro">Large file uploads require careful design to avoid running out of memory, timeouts, and to provide a good user experience. Two main architectures apply.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">File Upload Strategies</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div>
+          <div class="arch-diagram">
+            <div class="arch-row"><div class="arch-node client">Client</div></div>
+            <div class="arch-connector"></div>
+            <div class="arch-row"><div class="arch-node api">Spring Boot API<br><span style="font-weight:400;font-size:0.7rem;">receives file via multipart</span></div></div>
+            <div class="arch-connector"></div>
+            <div class="arch-row"><div class="arch-node service">S3 via SDK<br><span style="font-weight:400;font-size:0.7rem;">streams InputStream directly</span></div></div>
+          </div>
+          <div class="arch-label" style="margin-top:8px;">Proxied Upload: Spring as intermediary.<br>Simpler auth, validation, virus scan.<br>Network bandwidth goes through your server.</div>
+        </div>
+        <div>
+          <div class="arch-diagram">
+            <div class="arch-row"><div class="arch-node api">Spring Boot API<br><span style="font-weight:400;font-size:0.7rem;">POST /upload/presign</span></div></div>
+            <div class="arch-connector"></div>
+            <div class="arch-row"><div class="arch-node client">Client</div></div>
+            <div class="arch-connector"></div>
+            <div class="arch-row"><div class="arch-node service">S3 Direct Upload<br><span style="font-weight:400;font-size:0.7rem;">using presigned URL (15 min TTL)</span></div></div>
+          </div>
+          <div class="arch-label" style="margin-top:8px;">Presigned URL: client uploads directly to S3.<br>No server bandwidth cost. Fast for large files.<br>Validation happens after upload via S3 event.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Streaming Upload Implementation (Proxied)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Stream multipart file to S3 without loading into memory<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/files")
+public class FileUploadController {
+
+    @Autowired private S3Client s3Client;
+    @Autowired private FileMetadataRepository fileMetadataRepository;
+
+    @Value("${aws.s3.bucket}")
+    private String bucket;
+
+    // Max 500MB, multipart streaming
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
+    public ResponseEntity&lt;FileUploadResponse&gt; upload(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("description") String description,
+            @AuthenticationPrincipal User currentUser) throws IOException {
+
+        // Validate file type before upload
+        String contentType = file.getContentType();
+        if (!isAllowedType(contentType)) {
+            throw new InvalidFileTypeException("File type not allowed: " + contentType);
+        }
+
+        String key = "uploads/" + UUID.randomUUID() + "-" + file.getOriginalFilename();
+
+        // CRITICAL: use InputStream, NOT file.getBytes()
+        // getBytes() loads the entire file into heap memory
+        // InputStream streams it chunk by chunk to S3
+        try (InputStream inputStream = file.getInputStream()) {
+            PutObjectRequest request = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .contentType(contentType)
+                .contentLength(file.getSize())
+                .build();
+
+            s3Client.putObject(request,
+                RequestBody.fromInputStream(inputStream, file.getSize()));
+        }
+
+        // Save metadata in PostgreSQL
+        FileMetadata metadata = new FileMetadata();
+        metadata.setS3Key(key);
+        metadata.setOriginalName(file.getOriginalFilename());
+        metadata.setSize(file.getSize());
+        metadata.setContentType(contentType);
+        metadata.setUploadedBy(currentUser.getId());
+        fileMetadataRepository.save(metadata);
+
+        return ResponseEntity.ok(new FileUploadResponse(metadata.getId(), key));
+    }
+
+    // Presigned URL approach (client uploads directly to S3)
+    @PostMapping("/presign")
+    public ResponseEntity&lt;PresignedUrlResponse&gt; getPresignedUrl(
+            @RequestBody PresignRequest req) {
+
+        String key = "uploads/" + UUID.randomUUID() + "-" + req.getFileName();
+
+        PresignedPutObjectRequest presigned = s3Presigner.presignPutObject(b -> b
+            .putObjectRequest(por -> por.bucket(bucket).key(key)
+                .contentType(req.getContentType()))
+            .signatureDuration(Duration.ofMinutes(15)));
+
+        return ResponseEntity.ok(new PresignedUrlResponse(
+            presigned.url().toString(), key));
+    }
+
+    private boolean isAllowedType(String contentType) {
+        return Set.of("image/jpeg", "image/png", "application/pdf",
+                      "video/mp4").contains(contentType);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Memory Configuration:</strong> Spring Boot uses a temp file for multipart uploads larger than 1MB by default. Configure <code>spring.servlet.multipart.max-file-size=500MB</code> and <code>spring.servlet.multipart.max-request-size=500MB</code>. Always stream via InputStream — never call <code>file.getBytes()</code> on large files as it loads the entire file into heap. Node.js equivalent: use <code>multer</code> with storage engine that streams to S3, never <code>memoryStorage()</code> for large files.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Scenario 5: Multi-Tenancy</h2>
+    <p class="section-intro">A SaaS application serving multiple customers (tenants) from a single codebase. Three architectural approaches with different trade-offs between isolation, complexity, and cost.</p>
+
+    <div class="strategy-grid">
+      <div class="strategy-box row-level">
+        <div class="strategy-title">Row-Level (tenant_id column)</div>
+        <div class="strategy-detail">
+          Single database, single schema. Every table has a tenant_id column. All queries filter by tenant_id.<br><br>
+          Pros: Simple, cheap, easy to develop.<br>
+          Cons: Bug risk (forget tenant_id = data leak), cross-tenant queries possible, one large schema for all tenants.<br><br>
+          Use when: small-scale SaaS, trusted developers, performance not yet a concern.
+        </div>
+      </div>
+      <div class="strategy-box schema-level">
+        <div class="strategy-title">Schema-per-Tenant</div>
+        <div class="strategy-detail">
+          Single PostgreSQL database, multiple schemas. Each tenant has their own schema. Switch via SET search_path.<br><br>
+          Pros: Good isolation, shared DB reduces cost, schema migrations are per-tenant.<br>
+          Cons: Max ~1000 schemas in practice, DDL migrations are complex (run for each schema).<br><br>
+          Use when: medium-scale SaaS, regulated industry requiring data separation.
+        </div>
+      </div>
+      <div class="strategy-box db-level">
+        <div class="strategy-title">Database-per-Tenant</div>
+        <div class="strategy-detail">
+          Completely separate PostgreSQL instance per tenant. Maximum isolation.<br><br>
+          Pros: Complete data isolation, easy compliance, tenant-specific performance tuning.<br>
+          Cons: Most expensive, complex connection pool management, migrations run per DB.<br><br>
+          Use when: enterprise SaaS, SOC2/HIPAA compliance, large tenants.
+        </div>
+      </div>
+    </div>
+
+    <h3>Implementation: AbstractRoutingDataSource for Schema-per-Tenant</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — TenantContext + AbstractRoutingDataSource<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// 1. Thread-local tenant context (set in Security filter)
+public class TenantContext {
+    private static final ThreadLocal&lt;String&gt; TENANT_ID = new ThreadLocal&lt;&gt;();
+
+    public static void setTenantId(String tenantId) {
+        TENANT_ID.set(tenantId);
+    }
+    public static String getTenantId() {
+        return TENANT_ID.get();
+    }
+    public static void clear() {
+        TENANT_ID.remove();
+    }
+}
+
+// 2. Routing DataSource — picks the right datasource based on current tenant
+@Component
+public class TenantRoutingDataSource extends AbstractRoutingDataSource {
+    @Override
+    protected Object determineCurrentLookupKey() {
+        return TenantContext.getTenantId();
+    }
+}
+
+// 3. Spring Security filter: extract tenantId from JWT, set in context
+@Component
+public class TenantSecurityFilter extends OncePerRequestFilter {
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain chain) throws IOException, ServletException {
+        try {
+            String token = extractToken(request);
+            if (token != null) {
+                String tenantId = jwtService.extractClaim(token, "tenantId");
+                TenantContext.setTenantId(tenantId);
+            }
+            chain.doFilter(request, response);
+        } finally {
+            TenantContext.clear();  // CRITICAL: always clear after request
+        }
+    }
+}
+
+// 4. Hibernate 6 @TenantId (simpler for row-level tenancy)
+@Entity
+public class Order {
+    @Id @GeneratedValue
+    private Long id;
+
+    @TenantId  // Hibernate automatically filters all queries by this field
+    private String tenantId;
+
+    private String status;
+    // ... other fields
+}
+// With @TenantId: SELECT * FROM orders WHERE tenant_id = ? — automatic
+// CurrentTenantIdentifierResolver reads from TenantContext</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Scenario 6: Real-Time Dashboard (WebSocket / SSE)</h2>
+    <p class="section-intro">Push live data updates to a dashboard — stock prices, order status, system metrics — without the client polling every few seconds.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Real-Time Dashboard Architecture</div>
+      <div class="arch-diagram">
+        <div class="arch-row">
+          <div class="arch-node client">Dashboard Client (Browser)</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node api">Spring WebSocket (STOMP)<br><span style="font-weight:400;font-size:0.7rem;">or Server-Sent Events (SSE) for one-way</span></div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node dark">Spring Boot App Instance(s)</div>
+          <div class="arch-arrow"> &harr; </div>
+          <div class="arch-node cache">Redis Pub/Sub<br><span style="font-weight:400;font-size:0.7rem;">fan-out to all app instances</span></div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node queue">Kafka (data change events)<br><span style="font-weight:400;font-size:0.7rem;">or @Scheduled DB polling</span></div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-node db">PostgreSQL / Time-Series DB</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header good">Server-Sent Events (SSE) — Simpler</div>
+        <pre><code class="language-java">// One-way: server pushes to client
+// HTTP/1.1 chunked encoding, no special protocol
+// Client auto-reconnects on disconnect
+// Best for: live feeds, notifications
+
+@RestController
+public class DashboardController {
+
+    @GetMapping(value = "/api/metrics/stream",
+                produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamMetrics() {
+        SseEmitter emitter = new SseEmitter(0L);
+        // Register emitter, push updates asynchronously
+        emitterRegistry.add(emitter);
+        return emitter;
+    }
+}
+
+// Push to all registered emitters:
+sseEmitter.send(SseEmitter.event()
+    .name("metric-update")
+    .data(metricsJson));</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">WebSocket (STOMP) — Bidirectional</div>
+        <pre><code class="language-java">// Two-way: client can send messages too
+// STOMP protocol over WebSocket
+// Best for: collaborative apps, chat, trading
+
+@Controller
+public class MetricController {
+
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+
+    // Push to all subscribers of this topic
+    public void pushMetricUpdate(MetricUpdate update) {
+        messagingTemplate.convertAndSend(
+            "/topic/metrics", update);
+    }
+
+    // Push to a specific user's queue
+    public void pushUserAlert(String userId, Alert alert) {
+        messagingTemplate.convertAndSendToUser(
+            userId, "/queue/alerts", alert);
+    }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Multi-Instance Scaling:</strong> If you run multiple app instances (horizontal scaling), a WebSocket connection to instance A cannot push to clients connected to instance B. Solution: Redis pub/sub. When instance A wants to push an update, it publishes to a Redis channel. All instances subscribe — each pushes to their locally connected clients. This is the same pattern as Socket.io's Redis adapter in Node.js.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Scenario 7: Search Service</h2>
+    <p class="section-intro">Full-text search requirements span from simple keyword search to complex relevance scoring, faceted filters, and autocomplete. Choose your tool based on the complexity.</p>
+
+    <h3>Decision Framework</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Requirement</th><th>Solution</th><th>Spring Boot Implementation</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Simple keyword search, &lt;1M records</td><td>PostgreSQL full-text search (ts_vector, to_tsquery)</td><td>Native @Query with PostgreSQL FTS functions</td></tr>
+        <tr><td>Complex relevance, facets, autocomplete</td><td>Elasticsearch</td><td>Spring Data Elasticsearch</td></tr>
+        <tr><td>High write + high search volume</td><td>CQRS: write to PG, read from Elasticsearch</td><td>Kafka sync: @KafkaListener updates Elasticsearch index</td></tr>
+        <tr><td>Type-ahead / autocomplete only</td><td>Redis ZSET with lexicographic sort</td><td>RedisTemplate.opsForZSet()</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — PostgreSQL full-text search with Spring Data<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// PostgreSQL FTS — good for simple cases
+@Repository
+public interface ProductRepository extends JpaRepository&lt;Product, Long&gt; {
+
+    // Uses PostgreSQL to_tsvector and plainto_tsquery
+    // Requires GIN index: CREATE INDEX idx_product_fts ON products
+    //   USING GIN (to_tsvector('english', name || ' ' || description));
+    @Query(value = """
+        SELECT * FROM products
+        WHERE to_tsvector('english', name || ' ' || COALESCE(description, ''))
+              @@ plainto_tsquery('english', :query)
+        ORDER BY ts_rank(
+            to_tsvector('english', name || ' ' || COALESCE(description, '')),
+            plainto_tsquery('english', :query)
+        ) DESC
+        LIMIT :limit OFFSET :offset
+        """, nativeQuery = true)
+    List&lt;Product&gt; fullTextSearch(@Param("query") String query,
+                                  @Param("limit") int limit,
+                                  @Param("offset") int offset);
+}
+
+// CQRS pattern: Elasticsearch for read, PostgreSQL for write
+@Service
+public class ProductSearchService {
+
+    @Autowired private ProductElasticsearchRepository esRepository;
+
+    // Read path: hits Elasticsearch (fast, relevant)
+    public SearchPage&lt;ProductDocument&gt; search(String query, Pageable pageable) {
+        Criteria criteria = new Criteria("name").matches(query)
+            .or("description").matches(query);
+        Query searchQuery = new CriteriaQuery(criteria, pageable);
+        return esOperations.search(searchQuery, ProductDocument.class);
+    }
+}
+
+// Kafka consumer: sync PostgreSQL writes to Elasticsearch
+@KafkaListener(topics = "product.updated")
+public void syncToElasticsearch(ProductUpdatedEvent event) {
+    ProductDocument doc = mapper.toDocument(event.getProduct());
+    esRepository.save(doc);  // Update Elasticsearch index
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Common Architecture Patterns Cheat Sheet</h2>
+    <p class="section-intro">These patterns appear in almost every system design interview. Know the problem they solve, not just the name.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Pattern</th><th>Problem Solved</th><th>Spring Boot Implementation</th><th>Key Trade-off</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>CQRS</strong><br><span style="font-size:0.75rem;color:var(--gray-500);">Command Query Responsibility Segregation</span></td>
+          <td>Read and write have different scale and consistency needs</td>
+          <td>Separate @Repository for commands (writes to PG) and queries (reads from Elasticsearch/Redis)</td>
+          <td>Eventual consistency between write and read stores; added complexity</td>
+        </tr>
+        <tr>
+          <td><strong>Saga</strong></td>
+          <td>Distributed transactions across multiple microservices</td>
+          <td>Choreography: Kafka events. Orchestration: Temporal/Camunda + Spring integration</td>
+          <td>Eventual consistency; complex compensation (rollback) logic required</td>
+        </tr>
+        <tr>
+          <td><strong>Outbox</strong></td>
+          <td>Reliably publish events to Kafka when DB write succeeds</td>
+          <td>@Transactional saves to DB + outbox table; @Scheduled poller publishes outbox rows to Kafka</td>
+          <td>At-least-once delivery (idempotent consumers required); DB polling overhead</td>
+        </tr>
+        <tr>
+          <td><strong>Sidecar</strong></td>
+          <td>Cross-cutting concerns (logging, tracing, mTLS) in Kubernetes</td>
+          <td>Separate container in the same K8s Pod (Envoy proxy, Fluentd log shipper)</td>
+          <td>Extra resource overhead per pod; language-agnostic (any service benefits)</td>
+        </tr>
+        <tr>
+          <td><strong>BFF</strong><br><span style="font-size:0.75rem;color:var(--gray-500);">Backend For Frontend</span></td>
+          <td>Mobile needs different API shape than web; reduces over-fetching</td>
+          <td>Dedicated Spring Boot API gateway service per client type (mobile-api, web-api)</td>
+          <td>Code duplication across BFFs; more services to maintain</td>
+        </tr>
+        <tr>
+          <td><strong>Strangler Fig</strong></td>
+          <td>Migrate a monolith to microservices incrementally without big-bang rewrite</td>
+          <td>Route new feature endpoints to new Spring Boot service; old endpoints still serve monolith; migrate one by one</td>
+          <td>Requires API gateway; temporary duplication; complex routing during migration</td>
+        </tr>
+        <tr>
+          <td><strong>Circuit Breaker</strong></td>
+          <td>Prevent cascading failures when a downstream service is slow/down</td>
+          <td>Resilience4j @CircuitBreaker on methods calling external services; define fallback method</td>
+          <td>Fallback must be meaningful (cached data, degraded response, error message)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Scalability Checklist</h2>
+    <p class="section-intro">Use this checklist to self-review any system design before presenting it in an interview. Missing items are follow-up questions interviewers will ask.</p>
+
+    <div class="checklist">
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">Stateless services (no local state)</div>
+          <div class="check-note">Session data, cache, and uploaded files are in external stores (Redis, S3), not in-memory or local disk. Any instance can handle any request — horizontal scaling works.</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">Horizontal scaling possible</div>
+          <div class="check-note">Can you run 10 instances behind a load balancer and have them all work correctly? No port conflicts, no in-memory state, shared DB and cache.</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">DB connection pool sized for scale</div>
+          <div class="check-note">HikariCP maximum-pool-size tuned to DB server capacity. Rule: (CPU cores * 2) + effective spindle count. 10 instances * 10 connections = 100 connections to PostgreSQL — does your DB handle that?</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">Caching on hot read paths</div>
+          <div class="check-note">@Cacheable (Redis) on frequently read, rarely changed data. Product catalog, user profiles, configuration. Cache-aside pattern with appropriate TTL. Cache invalidation on write.</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">Async for non-critical paths</div>
+          <div class="check-note">Email sending, notification delivery, audit logging, report generation — these do not need to complete before returning the HTTP response. Use @Async or Kafka events.</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">Circuit breakers on all external calls</div>
+          <div class="check-note">Every call to an external service (payment gateway, SMS provider, third-party API) has a @CircuitBreaker with a fallback. Slow third-party != your service going down.</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">Rate limiting at gateway or filter</div>
+          <div class="check-note">Per-user and per-IP rate limiting protects against abuse. Bucket4j + Redis for Spring Boot. Or delegate to API Gateway (Kong, AWS API Gateway) at the infrastructure level.</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">Idempotent operations (can retry safely)</div>
+          <div class="check-note">All write operations return the same result when called multiple times with the same input. Idempotency keys for order creation. Deduplication for event consumers. Retries are safe.</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">DB indexes on all query predicates and sort columns</div>
+          <div class="check-note">Every WHERE clause column and ORDER BY column should have an index. Use Spring Boot's slow query log (log_min_duration_statement in PostgreSQL) to find missing indexes in production.</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-box"></div>
+        <div>
+          <div class="check-label">Monitoring and alerting in place</div>
+          <div class="check-note">Spring Actuator + Micrometer + Prometheus + Grafana. Alerts on: error rate &gt; 1%, p99 latency &gt; 500ms, DB connection pool exhaustion, Kafka consumer lag &gt; 1000 messages.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks — Design Exercises (90 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Design the E-Commerce Order Flow (30 min)</div>
+        <div class="task-title">Draw the complete architecture for order placement with Saga, Outbox pattern, and idempotency key, then implement the Outbox poller.</div>
+        <div class="task-desc">On paper or a whiteboard: draw the system from client HTTP request to Kafka event delivery to all consuming services. Include the outbox table schema (id, topic, payload, published, created_at), the @Transactional method that saves order + outbox row atomically, and the @Scheduled poller that publishes and marks rows as published. Code the poller in your Spring Boot project and confirm it works by checking Kafka with a consumer CLI tool.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Implement Schema-per-Tenant Multi-Tenancy (30 min)</div>
+        <div class="task-title">Build TenantContext (ThreadLocal), a Spring Security filter that sets the tenant from a JWT claim, and AbstractRoutingDataSource that switches the schema.</div>
+        <div class="task-desc">Create two PostgreSQL schemas (tenant_a, tenant_b) each with a simple products table containing different rows. Implement TenantContext, TenantSecurityFilter, and TenantRoutingDataSource. Issue a request with a JWT containing tenantId=tenant_a and confirm the query returns tenant_a's products. Repeat with tenant_b. Verify TenantContext.clear() is always called in the finally block by checking that no tenant ID leaks between requests.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — System Design Whiteboard: Notification System (30 min)</div>
+        <div class="task-title">Design the complete notification system for 10M users on paper, covering Kafka topics, preference DB schema, rate limiting, DLQ, and digest scheduling.</div>
+        <div class="task-desc">Work through the full system design framework: (1) Requirements — what channels, what latency SLA, what user preference controls? (2) Scale — 10M users, 5% active daily, 3 notifications/day average = ~1.7M notifications/day = ~20/second. (3) High-level: sources, Kafka, Notification Service, delivery adapters. (4) Deep dive: preference schema, Bucket4j rate limit config, DLQ handling strategy, @Scheduled digest. (5) Trade-offs: eventual delivery vs guaranteed, push vs pull, at-least-once vs exactly-once.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW Q&A -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>Design a scalable notification system that handles 1M+ users.</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Requirements clarification:</strong> Channels (email, SMS, push)? Latency SLA (best-effort or guaranteed delivery)? User preference controls? Notification types (transactional vs marketing)?<br><br>
+          <strong>Scale estimation:</strong> 1M users, 5% active = 50K DAU. Average 5 notifications/user/day = 250K notifications/day = ~3 RPS average, ~30 RPS peak. Manageable without extreme partitioning, but need retry, DLQ, and dedup.<br><br>
+          <strong>Architecture:</strong><br>
+          1. Producers (Order/User/Payment services) publish NotificationRequested events to Kafka topic.<br>
+          2. Notification Service consumes events, routes by type, checks user preferences (cached in Redis, source of truth in PostgreSQL).<br>
+          3. Rate limit per user via Bucket4j + Redis (e.g., 10 emails/hour max).<br>
+          4. Dedup via Redis SADD with 24h TTL (same notification type + user + day = skip).<br>
+          5. Delivery via SendGrid (email), Twilio (SMS), FCM (push) with Resilience4j Retry.<br>
+          6. DLQ: after 3 retries, move to dead-letter topic. Alert ops team, manual review.<br>
+          7. @Scheduled digest: batch daily summary emails at 8 AM instead of real-time for low-priority notifications.<br><br>
+          <strong>Trade-offs to mention:</strong> At-least-once delivery (idempotent consumers required). Eventual consistency in preferences (cached value may be 5 min stale). Push vs email preference determines infrastructure cost.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How would you implement multi-tenancy in a Spring Boot SaaS application?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Start with the question: what isolation level does the business require?</strong><br><br>
+          <strong>Row-level (tenant_id column):</strong> Simplest. Every table has tenant_id. Use Hibernate 6's @TenantId annotation for automatic filter injection. Risk: forgotten WHERE clause = data leak. Suitable for early-stage SaaS with small teams.<br><br>
+          <strong>Schema-per-tenant:</strong> One PostgreSQL database, one schema per tenant. AbstractRoutingDataSource subclass determines which schema to use based on TenantContext (ThreadLocal). Security filter extracts tenantId from JWT and calls TenantContext.setTenantId(). Flyway multi-tenant migrations needed. Good balance of isolation and cost.<br><br>
+          <strong>Database-per-tenant:</strong> Full isolation. Necessary for compliance (HIPAA, SOC2). AbstractRoutingDataSource maps tenant IDs to different DataSource beans. HikariCP pool per tenant — expensive but manageable with pool lazy initialization. Migration tooling must loop through all tenant databases.<br><br>
+          <strong>Cross-cutting concerns:</strong> Always clear TenantContext in a finally block (or use request scope). Async @Async and @Scheduled jobs must explicitly set TenantContext since they run in different threads. Background jobs need to query the tenant registry and loop through all tenants.<br><br>
+          <strong>My recommendation:</strong> Start with row-level for speed. Migrate to schema-per-tenant when you have your first enterprise customer that requires data separation. Migrate to DB-per-tenant only for compliance requirements.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you handle large file uploads efficiently in Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>The critical principle: never load the entire file into heap memory.</strong><br><br>
+          <strong>Two architectures:</strong><br><br>
+          1. <strong>Proxied upload (Spring → S3):</strong> Client uploads to your Spring Boot endpoint. You receive a MultipartFile, get its InputStream, and stream it to S3 using RequestBody.fromInputStream(). Configure max file size in spring.servlet.multipart properties. Spring writes temp file to disk for chunks larger than 1MB (configurable). The InputStream then streams from disk to S3 in chunks — constant memory usage regardless of file size. Use @Async for post-processing (virus scan, thumbnail generation).<br><br>
+          2. <strong>Presigned URL (S3 direct):</strong> Client calls your API to get a presigned PUT URL (valid 15 minutes). Client uploads directly to S3 without going through your servers. No server bandwidth cost. After upload, S3 triggers an event (S3 Event Notification → SQS/SNS) or client calls a "confirm upload" endpoint. Better for large files (&gt;100MB) and high-throughput scenarios.<br><br>
+          <strong>Additional considerations:</strong><br>
+          - File type validation: check Content-Type header AND magic bytes (first bytes of file), not just file extension.<br>
+          - Virus scanning: ClamAV hook after upload, or use S3 + AWS Security Hub malware scanning.<br>
+          - Multipart upload for very large files (&gt;5GB): AWS S3 multipart upload API — upload in parts, complete when all parts arrive.<br>
+          - Progress tracking: SSE endpoint that the client polls, or WebSocket push from the processing job.<br>
+          - Metadata in PostgreSQL, actual file in S3: never store file contents in the database.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the CQRS pattern and when would you use it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>CQRS (Command Query Responsibility Segregation)</strong> separates the write model (commands) from the read model (queries). Instead of one model that serves both reads and writes, you have two specialized models.<br><br>
+          <strong>Why it exists:</strong> Read and write operations have fundamentally different characteristics. Writes need ACID guarantees, referential integrity, normalized data. Reads need speed, denormalized data, full-text search, aggregations. Trying to serve both with one PostgreSQL schema leads to compromises — slow writes due to indexing, slow reads due to normalization, or constant trade-offs.<br><br>
+          <strong>Typical CQRS implementation in Spring Boot:</strong><br>
+          - Write path: REST endpoint → @Service with @Transactional → Spring Data JPA → normalized PostgreSQL. On successful write, publish a domain event to Kafka.<br>
+          - Sync path: Kafka consumer in a read-model service updates a denormalized Elasticsearch index or Redis cache.<br>
+          - Read path: REST endpoint → query against Elasticsearch (fast search, facets) or Redis (hot data) → return DTO.<br><br>
+          <strong>When to use:</strong><br>
+          - Read-heavy with complex queries (dashboards, search, reporting) where the write model doesn't serve efficiently.<br>
+          - Very high read/write ratio (100:1 or more) requiring different scaling of read vs write tier.<br>
+          - Different latency requirements (writes can be slightly slower, reads must be sub-100ms).<br><br>
+          <strong>When NOT to use:</strong> Simple CRUD apps where eventual consistency is unacceptable. CQRS adds eventual consistency — the read model is always slightly behind the write model. A user who writes data and immediately reads it may see stale data during propagation lag. If your requirements demand read-your-own-writes consistency, CQRS requires extra work (read from write model for the writing user's immediate requests).
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you prevent duplicate order creation in a distributed system?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Duplicate order creation can happen from: client retries on timeout, network glitches causing the same request to arrive twice, user double-clicking the "Place Order" button, or a bug in client-side retry logic.<br><br>
+          <strong>Primary solution — Idempotency Keys:</strong><br>
+          1. Client generates a UUID before sending the request and sends it in the <code>Idempotency-Key</code> header.<br>
+          2. Server checks Redis: does this key exist?<br>
+          3. If yes: return the cached response (the original order) without processing again.<br>
+          4. If no: process the order atomically: within @Transactional, save the order AND save the idempotency key to Redis (or a DB table) simultaneously. Return the response and cache it.<br>
+          5. If the server crashes between saving order and saving the key: on the next retry, the order doesn't exist in the idempotency store, so it processes again — but this is safe because the first order was never committed.<br><br>
+          <strong>Key TTL:</strong> Set a reasonable TTL on idempotency keys (24 hours or 7 days depending on retry policy). After TTL expires, new orders with the same idempotency key can be created — reasonable because retries shouldn't span days.<br><br>
+          <strong>Additional layers:</strong><br>
+          - Unique constraint on (userId, cartId, orderDate) in PostgreSQL — catches duplicates at DB level even if idempotency check fails.<br>
+          - Frontend disables the "Place Order" button after first click — reduces accidental duplicates at the source.<br>
+          - Kafka consumer deduplication: Kafka consumers check a Redis set of processed order IDs before processing — prevents double-processing if the same order event is delivered twice.<br><br>
+          <strong>Node.js parallel:</strong> Same pattern — generate UUID on client, check Redis, store UUID + response atomically in Redis, return cached on repeat.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day28.html" class="bottom-btn">&#8592; Day 28</a>
+    <a href="day30.html" class="bottom-btn next">Day 30: Capstone &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

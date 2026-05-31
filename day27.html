@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 27 — API Design &amp; OpenAPI Documentation | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-header.node { background: #68a063; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s, box-shadow 0.2s; }
+    .resource-link:hover { border-color: var(--green); box-shadow: 0 2px 8px rgba(109,179,63,0.15); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Richardson Maturity Model */
+    .maturity-steps { display: flex; flex-direction: column; gap: 0; }
+    .maturity-step { display: flex; align-items: stretch; gap: 0; }
+    .maturity-level { min-width: 80px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; padding: 16px 12px; text-align: center; flex-direction: column; gap: 4px; }
+    .maturity-content { flex: 1; padding: 14px 18px; border-left: 3px solid transparent; }
+    .maturity-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+    .maturity-desc { font-size: 0.8rem; color: var(--gray-500); }
+    .maturity-example { font-size: 0.76rem; font-family: monospace; margin-top: 6px; color: var(--gray-700); }
+    .level-0 .maturity-level { background: var(--red-light); color: var(--red); }
+    .level-0 .maturity-content { background: #fff9f9; border-color: var(--red); }
+    .level-1 .maturity-level { background: var(--orange-light); color: var(--orange); }
+    .level-1 .maturity-content { background: #fffaf5; border-color: var(--orange); }
+    .level-2 .maturity-level { background: var(--blue-light); color: var(--blue); }
+    .level-2 .maturity-content { background: #f8faff; border-color: var(--blue); }
+    .level-3 .maturity-level { background: var(--green-light); color: var(--green-dark); }
+    .level-3 .maturity-content { background: #f8fff3; border-color: var(--green); }
+
+    /* HTTP status card grid */
+    .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 16px 0; }
+    .status-group { border-radius: 10px; overflow: hidden; }
+    .status-group-header { padding: 10px 16px; font-weight: 800; font-size: 0.82rem; }
+    .status-group-header.s2xx { background: #15803d; color: #fff; }
+    .status-group-header.s3xx { background: var(--blue); color: #fff; }
+    .status-group-header.s4xx { background: #c2410c; color: #fff; }
+    .status-group-header.s5xx { background: #b91c1c; color: #fff; }
+    .status-list { background: var(--gray-50); border: 1px solid var(--gray-200); border-top: none; }
+    .status-item { display: flex; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--gray-100); font-size: 0.8rem; align-items: flex-start; }
+    .status-item:last-child { border-bottom: none; }
+    .status-code { font-weight: 700; font-family: monospace; min-width: 36px; color: var(--gray-900); }
+    .status-name { font-weight: 600; min-width: 130px; color: var(--gray-700); }
+    .status-when { font-size: 0.75rem; color: var(--gray-500); flex: 1; }
+
+    /* Versioning comparison */
+    .version-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
+    .version-card { border-radius: 10px; overflow: hidden; }
+    .version-header { padding: 10px 14px; font-weight: 800; font-size: 0.8rem; }
+    .version-body { padding: 14px; font-size: 0.78rem; border: 1px solid var(--gray-200); border-top: none; border-radius: 0 0 10px 10px; }
+    .version-header.uri-v { background: var(--green); color: #fff; }
+    .version-header.header-v { background: var(--blue); color: #fff; }
+    .version-header.param-v { background: var(--orange); color: #fff; }
+    .version-header.content-v { background: var(--gray-700); color: #fff; }
+    .version-pros { list-style: none; margin-bottom: 8px; }
+    .version-pros li::before { content: '+'; color: var(--green-dark); font-weight: 800; margin-right: 4px; }
+    .version-cons { list-style: none; }
+    .version-cons li::before { content: '-'; color: var(--red); font-weight: 800; margin-right: 4px; }
+    .version-pros li, .version-cons li { margin-bottom: 3px; }
+
+    /* Checklist */
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+    .checklist li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.88rem; padding: 10px 14px; background: var(--gray-50); border-radius: 8px; border: 1px solid var(--gray-200); }
+    .checklist li::before { content: '\2713'; background: var(--green); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+
+    /* Phase 5 completion badge */
+    .phase-complete { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); border-radius: var(--radius); padding: 36px 32px; margin-bottom: 24px; color: #fff; text-align: center; }
+    .phase-complete-badge { display: inline-block; background: #f89820; color: #fff; font-size: 0.75rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; padding: 6px 18px; border-radius: 999px; margin-bottom: 16px; }
+    .phase-complete h2 { font-size: 1.8rem; font-weight: 800; margin-bottom: 10px; color: #a8e063; }
+    .phase-complete-sub { font-size: 1rem; opacity: 0.9; margin-bottom: 24px; }
+    .phase-days { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; }
+    .phase-day-chip { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 10px 16px; text-align: center; min-width: 130px; }
+    .phase-day-num { font-size: 0.68rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .phase-day-title { font-size: 0.8rem; font-weight: 600; }
+    .phase-complete-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .phase-link { padding: 10px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; transition: all 0.2s; }
+    .phase-link.primary { background: #a8e063; color: #1a3a1a; }
+    .phase-link.primary:hover { background: #fff; }
+    .phase-link.secondary { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.3); color: #fff; }
+    .phase-link.secondary:hover { background: rgba(255,255,255,0.22); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 27 of 30</span>
+  <div class="nav-right">
+    <a href="day26.html" class="nav-btn">&#8592; Day 26</a>
+    <a href="day28.html" class="nav-btn">Day 28 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 5: Microservices &amp; Production &bull; Day 27</div>
+  <h1>API Design &amp; OpenAPI Documentation</h1>
+  <div class="hero-sub">Design clean REST APIs and generate living documentation with springdoc-openapi</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">REST Design</span>
+    <span class="hero-tag">OpenAPI 3</span>
+    <span class="hero-tag">Swagger UI</span>
+    <span class="hero-tag">HATEOAS</span>
+    <span class="hero-tag">RFC 7807</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Apply REST design principles and the Richardson Maturity Model</li>
+      <li>Know the right HTTP status code for every situation</li>
+      <li>Evaluate API versioning strategies and their trade-offs</li>
+      <li>Set up springdoc-openapi for Swagger UI generation</li>
+      <li>Annotate controllers and DTOs with OpenAPI annotations</li>
+      <li>Configure global API info, security schemes, and tags</li>
+      <li>Understand HATEOAS and when it makes sense</li>
+      <li>Implement rate limiting and RFC 7807 error responses</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> REST API Design Principles</h2>
+    <p class="section-intro">REST principles are language-agnostic — everything you know from building Node.js APIs applies directly. Spring Boot just provides more structure and more opinions about HOW to implement them. The Richardson Maturity Model is a useful framework for evaluating API quality.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Developers:</strong> Same REST rules, same HTTP verbs, same status codes. The only difference is that Spring Boot's structure (controllers, DTOs, service layers) enforces good habits by default. Your Express knowledge transfers 100%.
+    </div>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Richardson Maturity Model — Four Levels of REST</div>
+      <div class="maturity-steps">
+        <div class="maturity-step level-0">
+          <div class="maturity-level"><div style="font-size:1.4rem;">0</div><div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;">Swamp of POX</div></div>
+          <div class="maturity-content">
+            <div class="maturity-title">Single URI, single verb — "RPC over HTTP"</div>
+            <div class="maturity-desc">Uses HTTP as a transport only. All requests go to the same endpoint. Actions encoded in the body.</div>
+            <div class="maturity-example">POST /api &nbsp; body: {"action": "getUser", "id": 1}</div>
+          </div>
+        </div>
+        <div class="maturity-step level-1">
+          <div class="maturity-level"><div style="font-size:1.4rem;">1</div><div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;">Resources</div></div>
+          <div class="maturity-content">
+            <div class="maturity-title">Multiple URIs — one per resource type</div>
+            <div class="maturity-desc">Resources have their own URLs, but still using GET or POST for everything. Actions still in URL.</div>
+            <div class="maturity-example">POST /getUser &nbsp; POST /createUser &nbsp; POST /deleteUser</div>
+          </div>
+        </div>
+        <div class="maturity-step level-2">
+          <div class="maturity-level"><div style="font-size:1.4rem;">2</div><div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;">HTTP Verbs</div></div>
+          <div class="maturity-content">
+            <div class="maturity-title">Correct HTTP methods + meaningful status codes</div>
+            <div class="maturity-desc">GET for reads, POST for create, PUT/PATCH for update, DELETE for deletion. Proper 201, 404, 400 responses. This is the industry standard minimum.</div>
+            <div class="maturity-example">GET /api/users/1 &nbsp;&#8594;&nbsp; 200 OK &nbsp;|&nbsp; POST /api/users &nbsp;&#8594;&nbsp; 201 Created</div>
+          </div>
+        </div>
+        <div class="maturity-step level-3">
+          <div class="maturity-level"><div style="font-size:1.4rem;">3</div><div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;">HATEOAS</div></div>
+          <div class="maturity-content">
+            <div class="maturity-title">Hypermedia controls — self-describing API responses</div>
+            <div class="maturity-desc">Each response includes links to related actions and resources. Client discovers the API by following links, like a web browser following href attributes.</div>
+            <div class="maturity-example">GET /api/users/1 &nbsp;&#8594;&nbsp; user data + "_links": {"self": "/api/users/1", "orders": "/api/users/1/orders"}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Resource Naming Rules</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">Bad API Design</div>
+        <pre><code class="language-bash"># Verbs in URLs (anti-pattern)
+GET  /getUser/1
+POST /createUser
+POST /deleteUser/1
+POST /updateUser/1
+GET  /getUserOrders/1
+
+# Inconsistent pluralization
+GET  /user/1
+GET  /orders   # plural here but singular above
+
+# Leaking internal structure
+GET  /db/users_table/1</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">Good API Design</div>
+        <pre><code class="language-bash"># Nouns, plural, HTTP verb carries the action
+GET    /api/v1/users         # list users
+POST   /api/v1/users         # create user
+GET    /api/v1/users/{id}    # get user
+PUT    /api/v1/users/{id}    # replace user
+PATCH  /api/v1/users/{id}    # partial update
+DELETE /api/v1/users/{id}    # delete user
+
+# Nested resources — max 2 levels deep
+GET    /api/v1/users/{id}/orders
+GET    /api/v1/users/{id}/orders/{orderId}
+
+# Filtering via query params, not URL path
+GET    /api/v1/orders?status=pending&amp;userId=1</code></pre>
+      </div>
+    </div>
+
+    <h3>Consistent Error Response Structure</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">JSON — Consistent Error Format (every API endpoint)</div>
+      <pre><code class="language-javascript">// Every error response should have the same shape
+// so clients can handle them generically
+{
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Validation failed for 2 fields",
+  "timestamp": "2026-05-31T10:15:30Z",
+  "path": "/api/v1/users",
+  "details": [
+    { "field": "email", "message": "must be a valid email address" },
+    { "field": "password", "message": "must be at least 8 characters" }
+  ]
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> HTTP Status Codes — When to Use Each</h2>
+    <p class="section-intro">Using the right status code is not optional — it is part of the REST contract. Clients (including frontend apps and mobile devices) make decisions based on status codes. 200 for everything is as bad as no status codes at all.</p>
+
+    <div class="status-grid">
+      <div class="status-group">
+        <div class="status-group-header s2xx">2xx — Success</div>
+        <div class="status-list">
+          <div class="status-item"><span class="status-code">200</span><span class="status-name">OK</span><span class="status-when">GET, PUT, PATCH success with response body</span></div>
+          <div class="status-item"><span class="status-code">201</span><span class="status-name">Created</span><span class="status-when">POST that created a resource. Include Location header.</span></div>
+          <div class="status-item"><span class="status-code">204</span><span class="status-name">No Content</span><span class="status-when">DELETE success, or PUT/PATCH with no body returned</span></div>
+          <div class="status-item"><span class="status-code">206</span><span class="status-name">Partial Content</span><span class="status-when">Range request (pagination of large binary resources)</span></div>
+        </div>
+      </div>
+      <div class="status-group">
+        <div class="status-group-header s3xx">3xx — Redirect</div>
+        <div class="status-list">
+          <div class="status-item"><span class="status-code">301</span><span class="status-name">Moved Permanently</span><span class="status-when">Resource URL changed permanently (deprecating old URL)</span></div>
+          <div class="status-item"><span class="status-code">302</span><span class="status-name">Found</span><span class="status-when">Temporary redirect (after POST redirect pattern)</span></div>
+          <div class="status-item"><span class="status-code">304</span><span class="status-name">Not Modified</span><span class="status-when">Conditional GET — resource unchanged since ETag/Last-Modified</span></div>
+        </div>
+      </div>
+      <div class="status-group">
+        <div class="status-group-header s4xx">4xx — Client Error</div>
+        <div class="status-list">
+          <div class="status-item"><span class="status-code">400</span><span class="status-name">Bad Request</span><span class="status-when">Validation failure, malformed JSON, missing required field</span></div>
+          <div class="status-item"><span class="status-code">401</span><span class="status-name">Unauthorized</span><span class="status-when">Missing or invalid authentication token</span></div>
+          <div class="status-item"><span class="status-code">403</span><span class="status-name">Forbidden</span><span class="status-when">Authenticated but no permission for this resource</span></div>
+          <div class="status-item"><span class="status-code">404</span><span class="status-name">Not Found</span><span class="status-when">Resource with the given ID does not exist</span></div>
+          <div class="status-item"><span class="status-code">409</span><span class="status-name">Conflict</span><span class="status-when">Duplicate email, optimistic lock conflict, state conflict</span></div>
+          <div class="status-item"><span class="status-code">422</span><span class="status-name">Unprocessable Entity</span><span class="status-when">Semantically invalid (valid JSON but business rule violation)</span></div>
+          <div class="status-item"><span class="status-code">429</span><span class="status-name">Too Many Requests</span><span class="status-when">Rate limit exceeded. Include Retry-After header.</span></div>
+        </div>
+      </div>
+      <div class="status-group">
+        <div class="status-group-header s5xx">5xx — Server Error</div>
+        <div class="status-list">
+          <div class="status-item"><span class="status-code">500</span><span class="status-name">Internal Server Error</span><span class="status-when">Unexpected exception — never expose stack traces</span></div>
+          <div class="status-item"><span class="status-code">502</span><span class="status-name">Bad Gateway</span><span class="status-when">Downstream service returned invalid response</span></div>
+          <div class="status-item"><span class="status-code">503</span><span class="status-name">Service Unavailable</span><span class="status-when">Circuit open, maintenance mode. Include Retry-After.</span></div>
+          <div class="status-item"><span class="status-code">504</span><span class="status-name">Gateway Timeout</span><span class="status-when">Downstream service did not respond in time</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — ResponseEntity Status Patterns in Spring Boot<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/v1/users")
+public class UserController {
+
+    // 200 OK — GET with body
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;UserDTO&gt; getUser(@PathVariable Long id) {
+        return userService.findById(id)
+            .map(ResponseEntity::ok)                               // 200 OK
+            .orElse(ResponseEntity.notFound().build());            // 404 Not Found
+    }
+
+    // 201 Created — POST with Location header
+    @PostMapping
+    public ResponseEntity&lt;UserDTO&gt; createUser(@Valid @RequestBody CreateUserRequest req) {
+        UserDTO created = userService.create(req);
+        URI location = URI.create("/api/v1/users/" + created.id());
+        return ResponseEntity.created(location).body(created);     // 201 Created + Location
+    }
+
+    // 204 No Content — DELETE
+    @DeleteMapping("/{id}")
+    public ResponseEntity&lt;Void&gt; deleteUser(@PathVariable Long id) {
+        userService.delete(id);
+        return ResponseEntity.noContent().build();                 // 204 No Content
+    }
+
+    // 409 Conflict — duplicate resource
+    // @ExceptionHandler in @ControllerAdvice:
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleDuplicate(DuplicateEmailException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)         // 409 Conflict
+            .body(new ErrorResponse(409, ex.getMessage()));
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> API Versioning Strategies</h2>
+    <p class="section-intro">APIs evolve. Breaking changes must be versioned so existing clients do not break. Each strategy has trade-offs — choose one and be consistent. URI versioning is the most common in practice because it is visible, cacheable, and easy to understand.</p>
+
+    <div class="version-grid">
+      <div class="version-card">
+        <div class="version-header uri-v">URI Versioning (Recommended)</div>
+        <div class="version-body">
+          <code>/api/v1/users</code>
+          <ul class="version-pros" style="margin-top:8px;">
+            <li>Simple, visible, easy to understand</li>
+            <li>Cache-friendly (URL encodes version)</li>
+            <li>Works in browser, curl, Postman without config</li>
+            <li>Supported by every API gateway</li>
+          </ul>
+          <ul class="version-cons" style="margin-top:6px;">
+            <li>Version in URL is "not pure REST"</li>
+            <li>Breaks bookmarks / hardcoded URLs</li>
+          </ul>
+        </div>
+      </div>
+      <div class="version-card">
+        <div class="version-header header-v">Header Versioning</div>
+        <div class="version-body">
+          <code>Accept: application/vnd.api+json;version=1</code>
+          <ul class="version-pros" style="margin-top:8px;">
+            <li>URL stays clean (/api/users)</li>
+            <li>Purist REST approach</li>
+          </ul>
+          <ul class="version-cons" style="margin-top:6px;">
+            <li>Hard to test in browser</li>
+            <li>Not cache-friendly (Vary header needed)</li>
+            <li>Client must set custom headers always</li>
+          </ul>
+        </div>
+      </div>
+      <div class="version-card">
+        <div class="version-header param-v">Query Parameter</div>
+        <div class="version-body">
+          <code>/api/users?version=1</code>
+          <ul class="version-pros" style="margin-top:8px;">
+            <li>Easy to test in browser</li>
+            <li>No URL path changes</li>
+          </ul>
+          <ul class="version-cons" style="margin-top:6px;">
+            <li>Easy to forget the parameter</li>
+            <li>Pollutes query string</li>
+            <li>Caching is more complex</li>
+          </ul>
+        </div>
+      </div>
+      <div class="version-card">
+        <div class="version-header content-v">Content Negotiation</div>
+        <div class="version-body">
+          <code>produces = "application/vnd.myapi.v2+json"</code>
+          <ul class="version-pros" style="margin-top:8px;">
+            <li>HTTP-standards-compliant</li>
+            <li>Fine-grained version control per resource</li>
+          </ul>
+          <ul class="version-cons" style="margin-top:6px;">
+            <li>Complex to implement and maintain</li>
+            <li>Poor tooling and documentation support</li>
+            <li>Very few teams use this in practice</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3>URI Versioning in Spring Boot</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — URI Versioning + Deprecation Strategy<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// V1 Controller — kept for backward compatibility
+@RestController
+@RequestMapping("/api/v1/users")
+@Deprecated  // document that this version is deprecated
+public class UserV1Controller {
+
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;UserV1DTO&gt; getUser(@PathVariable Long id) {
+        UserV1DTO user = userService.findByIdV1(id);  // old format
+        return ResponseEntity.ok()
+            // Sunset header — tells clients when this version dies
+            .header("Sunset", "Sat, 31 Dec 2026 23:59:59 GMT")
+            // Deprecation header — standard way to signal deprecation
+            .header("Deprecation", "true")
+            // Link to new version
+            .header("Link", "/api/v2/users/" + id + "; rel=\"successor-version\"")
+            .body(user);
+    }
+}
+
+// V2 Controller — current version
+@RestController
+@RequestMapping("/api/v2/users")
+public class UserV2Controller {
+
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;UserV2DTO&gt; getUser(@PathVariable Long id) {
+        // New response format: includes profile, preferences, etc.
+        return ResponseEntity.ok(userService.findByIdV2(id));
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Deprecation Strategy:</strong> Never delete an API version without warning. Add the <code>Deprecation</code> and <code>Sunset</code> HTTP headers to old versions, communicate via email/changelog, keep old versions alive for at least 6-12 months. Automate monitoring of deprecated endpoint usage so you know when it is safe to remove.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> springdoc-openapi Setup</h2>
+    <p class="section-intro">springdoc-openapi automatically generates an OpenAPI 3 specification from your Spring Boot controllers and generates Swagger UI — an interactive, browser-based documentation site. No separate documentation file needed.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is equivalent to swagger-jsdoc + swagger-ui-express in Node, but springdoc-openapi reads your Java annotations and generates everything automatically. No manual YAML needed for basic docs.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — springdoc-openapi Dependency<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;!-- For Spring MVC (WebMVC) --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springdoc&lt;/groupId&gt;
+    &lt;artifactId&gt;springdoc-openapi-starter-webmvc-ui&lt;/artifactId&gt;
+    &lt;version&gt;2.3.0&lt;/version&gt;
+&lt;/dependency&gt;
+
+&lt;!-- For WebFlux (reactive) — use this instead --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springdoc&lt;/groupId&gt;
+    &lt;artifactId&gt;springdoc-openapi-starter-webflux-ui&lt;/artifactId&gt;
+    &lt;version&gt;2.3.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — springdoc Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">springdoc:
+  # OpenAPI JSON spec available at:
+  api-docs:
+    path: /api-docs         # default: /v3/api-docs
+
+  # Swagger UI available at:
+  swagger-ui:
+    path: /swagger-ui.html  # default: /swagger-ui.html
+    operationsSorter: method  # sort endpoints by HTTP method
+    tagsSorter: alpha         # sort tags alphabetically
+    tryItOutEnabled: true     # enable "Try it out" button by default
+
+  # Show only specific packages/paths
+  packages-to-scan: com.myapp.controller
+  paths-to-match: /api/v2/**   # only document v2 endpoints</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Security Tip:</strong> Disable Swagger UI in production by setting <code>springdoc.swagger-ui.enabled=false</code> in your production profile. Keep <code>api-docs.enabled=true</code> only if other services need the spec. Never expose internal API documentation to the public internet.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> OpenAPI Annotations on Controllers</h2>
+    <p class="section-intro">springdoc-openapi reads your Spring MVC annotations automatically, but OpenAPI annotations let you add descriptions, examples, and response documentation that make the Swagger UI genuinely useful as live documentation.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Fully Annotated Controller<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// @Tag groups endpoints in Swagger UI sidebar
+@Tag(name = "Users", description = "User management endpoints")
+@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserService userService;
+
+    @Operation(
+        summary = "Get user by ID",
+        description = "Returns a single user by their unique identifier. " +
+                      "Returns 404 if the user does not exist."
+    )
+    @ApiResponses({
+        @ApiResponse(
+            responseCode = "200",
+            description = "User found successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = UserDTO.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "User not found",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class)
+            )
+        ),
+        @ApiResponse(responseCode = "401", description = "Not authenticated",
+            content = @Content)
+    })
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;UserDTO&gt; getUser(
+            @Parameter(description = "Unique user ID", required = true, example = "1")
+            @PathVariable Long id) {
+        return userService.findById(id)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+    }
+
+    @Operation(summary = "Create new user")
+    @ApiResponse(responseCode = "201", description = "User created successfully")
+    @ApiResponse(responseCode = "400", description = "Validation error")
+    @ApiResponse(responseCode = "409", description = "Email already registered")
+    @PostMapping
+    public ResponseEntity&lt;UserDTO&gt; createUser(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                description = "User creation request",
+                required = true,
+                content = @Content(schema = @Schema(implementation = CreateUserRequest.class))
+            )
+            @Valid @RequestBody CreateUserRequest request) {
+        UserDTO created = userService.create(request);
+        URI location = URI.create("/api/v1/users/" + created.id());
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @Operation(summary = "List users with pagination and filtering")
+    @GetMapping
+    public Page&lt;UserDTO&gt; listUsers(
+            @Parameter(description = "Filter by active status") @RequestParam(required = false) Boolean active,
+            @Parameter(description = "Page number, zero-based") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size) {
+        return userService.findAll(active, PageRequest.of(page, size));
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> @Schema on DTOs</h2>
+    <p class="section-intro">Annotating your request and response record/class with @Schema makes Swagger UI show example values, descriptions, and constraints directly in the documentation. This is what turns generated docs into genuinely useful API documentation.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Schema Annotations on Records and DTOs<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Request DTO — document every field
+@Schema(description = "Request body to create a new user account")
+public record CreateUserRequest(
+
+    @Schema(
+        description = "User's email address — must be unique",
+        example = "john.doe@example.com",
+        requiredMode = Schema.RequiredMode.REQUIRED
+    )
+    @Email(message = "Must be a valid email address")
+    @NotBlank
+    String email,
+
+    @Schema(
+        description = "Password — minimum 8 characters, must contain a number",
+        minLength = 8,
+        example = "MyP@ssw0rd"
+    )
+    @Size(min = 8, message = "Password must be at least 8 characters")
+    @NotBlank
+    String password,
+
+    @Schema(description = "User's display name", example = "John Doe")
+    @NotBlank
+    String name,
+
+    @Schema(description = "User's role", allowableValues = {"USER", "ADMIN"}, defaultValue = "USER")
+    String role
+) {}
+
+// Response DTO — document what clients can expect back
+@Schema(description = "User information returned in API responses")
+public record UserDTO(
+
+    @Schema(description = "Unique user identifier", example = "42")
+    Long id,
+
+    @Schema(description = "User's email address", example = "john.doe@example.com")
+    String email,
+
+    @Schema(description = "Display name", example = "John Doe")
+    String name,
+
+    @Schema(description = "Whether the account is active", example = "true")
+    boolean active,
+
+    @Schema(description = "Account creation timestamp", example = "2026-01-15T10:30:00Z")
+    LocalDateTime createdAt
+) {
+    // Factory method from entity
+    public static UserDTO from(User user) {
+        return new UserDTO(user.getId(), user.getEmail(),
+            user.getName(), user.isActive(), user.getCreatedAt());
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Global API Documentation Config</h2>
+    <p class="section-intro">A global OpenAPI bean configures the API title, version, description, contact information, and most importantly — the security scheme so Swagger UI shows an "Authorize" button for JWT token entry.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — OpenApiConfig Bean<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class OpenApiConfig {
+
+    @Bean
+    public OpenAPI openAPI() {
+        return new OpenAPI()
+            .info(new Info()
+                .title("Job Board API")
+                .version("2.0")
+                .description("Complete REST API for the job board platform. " +
+                             "Authenticate using the Authorize button below.")
+                .contact(new Contact()
+                    .name("Platform Team")
+                    .email("platform@example.com")
+                    .url("https://example.com"))
+                .license(new License()
+                    .name("Apache 2.0")
+                    .url("https://www.apache.org/licenses/LICENSE-2.0")))
+
+            // Add JWT security requirement to ALL endpoints globally
+            .addSecurityItem(new SecurityRequirement().addList("Bearer Auth"))
+
+            // Define the security scheme — appears as "Authorize" button in Swagger UI
+            .components(new Components()
+                .addSecuritySchemes("Bearer Auth", new SecurityScheme()
+                    .type(SecurityScheme.Type.HTTP)
+                    .scheme("bearer")
+                    .bearerFormat("JWT")
+                    .description("Enter your JWT access token (without 'Bearer ' prefix)")));
+    }
+
+    // Group endpoints — appears as tabs in Swagger UI
+    @Bean
+    public GroupedOpenApi usersApi() {
+        return GroupedOpenApi.builder()
+            .group("users")
+            .pathsToMatch("/api/v*/users/**")
+            .build();
+    }
+
+    @Bean
+    public GroupedOpenApi publicApi() {
+        return GroupedOpenApi.builder()
+            .group("public")
+            .pathsToMatch("/api/public/**", "/api/auth/**")
+            .build();
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> HATEOAS — Hypermedia as the Engine of Application State</h2>
+    <p class="section-intro">HATEOAS (Richardson Level 3) embeds links in API responses so clients can navigate the API by following links rather than constructing URLs. Think of it as the API equivalent of HTML hyperlinks — a client can discover everything it can do from the response itself.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Spring HATEOAS Dependency<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-hateoas&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Adding Hypermedia Links to Responses<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
+
+@RestController
+@RequestMapping("/api/v1/users")
+public class UserController {
+
+    // Returns EntityModel — wraps DTO with _links
+    @GetMapping("/{id}")
+    public EntityModel&lt;UserDTO&gt; getUser(@PathVariable Long id) {
+        UserDTO user = userService.findById(id)
+            .orElseThrow(() -> new UserNotFoundException(id));
+
+        return EntityModel.of(user,
+            // "self" link — canonical URL for this resource
+            linkTo(methodOn(UserController.class).getUser(id)).withSelfRel(),
+            // "collection" link — the list this resource belongs to
+            linkTo(methodOn(UserController.class).listUsers(null, 0, 20)).withRel("users"),
+            // "related resource" link — the user's orders
+            linkTo(methodOn(OrderController.class).getUserOrders(id, 0, 10)).withRel("orders"),
+            // "delete" link — available actions
+            linkTo(methodOn(UserController.class).deleteUser(id)).withRel("delete")
+        );
+    }
+
+    // CollectionModel — list with links
+    @GetMapping
+    public CollectionModel&lt;EntityModel&lt;UserDTO&gt;&gt; listUsers(
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        List&lt;EntityModel&lt;UserDTO&gt;&gt; users = userService.findAll(active, PageRequest.of(page, size))
+            .stream()
+            .map(user -> EntityModel.of(user,
+                linkTo(methodOn(UserController.class).getUser(user.id())).withSelfRel()))
+            .collect(Collectors.toList());
+
+        return CollectionModel.of(users,
+            linkTo(methodOn(UserController.class).listUsers(active, page, size)).withSelfRel());
+    }
+}
+
+// Response shape — client sees:
+// {
+//   "id": 1, "email": "john@example.com",
+//   "_links": {
+//     "self":   { "href": "/api/v1/users/1" },
+//     "users":  { "href": "/api/v1/users" },
+//     "orders": { "href": "/api/v1/users/1/orders" },
+//     "delete": { "href": "/api/v1/users/1" }
+//   }
+// }</code></pre>
+    </div>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Use HATEOAS when...</th><th>Skip HATEOAS when...</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Public API with many different clients (web, mobile, third-party)</td><td>Internal microservices API where clients are known and controlled</td></tr>
+        <tr><td>API is complex and client workflow is non-linear</td><td>Simple CRUD API with straightforward client usage</td></tr>
+        <tr><td>URL structure may change — clients should follow links, not hardcode paths</td><td>Team is not experienced with hypermedia — adds non-trivial complexity</td></tr>
+        <tr><td>Building a public API platform (Stripe, GitHub, Twilio style)</td><td>Most enterprise internal APIs — overhead not justified</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> API Rate Limiting</h2>
+    <p class="section-intro">Rate limiting protects your API from abuse, prevents a single client from consuming all resources, and allows graceful degradation under load. The standard HTTP response is 429 Too Many Requests with a Retry-After header.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> In Node/Express, you use <code>express-rate-limit</code> with a Redis store. In Spring Boot, Bucket4j with Redis or Resilience4j RateLimiter serve the same purpose. The algorithm (token bucket, sliding window) is the same concept.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Bucket4j with Redis<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;!-- Bucket4j core rate limiting library --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;com.bucket4j&lt;/groupId&gt;
+    &lt;artifactId&gt;bucket4j-core&lt;/artifactId&gt;
+    &lt;version&gt;8.7.0&lt;/version&gt;
+&lt;/dependency&gt;
+
+&lt;!-- Bucket4j Spring Boot starter (auto-config + Redis support) --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;com.giffing.bucket4j.spring.boot.starter&lt;/groupId&gt;
+    &lt;artifactId&gt;bucket4j-spring-boot-starter&lt;/artifactId&gt;
+    &lt;version&gt;0.10.0&lt;/version&gt;
+&lt;/dependency&gt;
+
+&lt;!-- Redis for distributed rate limiting across instances --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-data-redis&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Manual Rate Limiting with Bucket4j<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class RateLimitFilter extends OncePerRequestFilter {
+
+    // In-memory map for demo — use Redis in production for distributed systems
+    private final Map&lt;String, Bucket&gt; buckets = new ConcurrentHashMap&lt;&gt;();
+
+    private Bucket createBucket() {
+        // Token bucket: 100 tokens, refill 100 per minute
+        return Bucket.builder()
+            .addLimit(Bandwidth.classic(100,
+                Refill.greedy(100, Duration.ofMinutes(1))))
+            .build();
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+            HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+
+        String clientIp = request.getRemoteAddr();
+        Bucket bucket = buckets.computeIfAbsent(clientIp, k -> createBucket());
+
+        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+
+        if (probe.isConsumed()) {
+            // Add rate limit info headers (good practice)
+            response.addHeader("X-Rate-Limit-Remaining",
+                String.valueOf(probe.getRemainingTokens()));
+            chain.doFilter(request, response);
+        } else {
+            long waitSeconds = probe.getNanosToWaitForRefill() / 1_000_000_000;
+            response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value()); // 429
+            response.addHeader("Retry-After", String.valueOf(waitSeconds));
+            response.addHeader("X-Rate-Limit-Remaining", "0");
+            response.setContentType("application/json");
+            response.getWriter().write(
+                "{\"status\":429,\"error\":\"Too Many Requests\"," +
+                "\"message\":\"Rate limit exceeded. Retry after " + waitSeconds + " seconds.\"}");
+        }
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> API Design Best Practices Checklist</h2>
+    <p class="section-intro">A practical checklist for every REST API you build with Spring Boot. These are the decisions that separate good APIs from great ones.</p>
+
+    <ul class="checklist">
+      <li>Use plural nouns for resource paths (<code>/users</code>, <code>/orders</code>) — never verbs in URLs</li>
+      <li>Always version your API from day one (<code>/api/v1/</code>) — retrofitting versioning is painful</li>
+      <li>Return 201 Created with Location header on successful POST</li>
+      <li>Paginate ALL list endpoints — never return unbounded collections</li>
+      <li>Support filtering via query params (<code>?status=active&amp;role=admin</code>)</li>
+      <li>Support sorting via query params (<code>?sort=createdAt,desc</code>) — Spring Data supports this natively</li>
+      <li>All error responses have the same JSON structure — clients handle them generically</li>
+      <li>Use PUT for full replacement, PATCH for partial updates — be consistent</li>
+      <li>Include Content-Type: application/json on all JSON responses</li>
+      <li>Use camelCase in JSON bodies, kebab-case in URL paths (<code>/user-profiles</code>, not <code>/userProfiles</code>)</li>
+      <li>Never expose internal IDs, stack traces, or system details in error responses</li>
+      <li>Document every endpoint with @Operation and @ApiResponse — minimum summary + 400/404 docs</li>
+      <li>Add Deprecation + Sunset headers before removing any endpoint</li>
+      <li>Enable CORS only for known origins — never use <code>*</code> in production with credentials</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Problem Details Standard (RFC 7807)</h2>
+    <p class="section-intro">RFC 7807 defines a standard JSON format for HTTP error responses. Spring 6 (Spring Boot 3) has built-in support for this standard via the ProblemDetail class, making it easy to return machine-readable, standard error responses.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">Non-Standard Error Response</div>
+        <pre><code class="language-javascript">// Every API does it differently
+// Clients need custom error parsing per API
+{
+  "error": "not_found",
+  "msg": "user 123 missing",
+  "code": 404
+}
+
+// Another API might use:
+{
+  "success": false,
+  "errorMessage": "User not found",
+  "errorCode": "USER_404"
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">RFC 7807 — Standard Problem Details</div>
+        <pre><code class="language-javascript">// Standard format — every RFC 7807 client
+// knows how to parse this
+{
+  "type": "https://example.com/problems/user-not-found",
+  "title": "User Not Found",
+  "status": 404,
+  "detail": "User with ID 123 does not exist",
+  "instance": "/api/v1/users/123"
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RFC 7807 with Spring 6 ProblemDetail<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Spring Boot 3 (Spring 6) has ProblemDetail built in
+// Enable in application.yml:
+// spring.mvc.problemdetails.enabled=true
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ProblemDetail handleUserNotFound(
+            UserNotFoundException ex, HttpServletRequest request) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+            HttpStatus.NOT_FOUND,
+            ex.getMessage()  // "User with ID 123 does not exist"
+        );
+        problem.setTitle("User Not Found");
+        problem.setType(URI.create("https://example.com/problems/user-not-found"));
+        problem.setInstance(URI.create(request.getRequestURI()));
+
+        // Optional: add custom properties
+        problem.setProperty("userId", ex.getUserId());
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setTitle("Validation Failed");
+        problem.setDetail("Request body has " + ex.getErrorCount() + " validation error(s)");
+
+        // Include field-level errors as a custom property
+        Map&lt;String, String&gt; fieldErrors = ex.getBindingResult()
+            .getFieldErrors()
+            .stream()
+            .collect(Collectors.toMap(
+                FieldError::getField,
+                FieldError::getDefaultMessage,
+                (first, second) -> first  // keep first if duplicate field
+            ));
+        problem.setProperty("fieldErrors", fieldErrors);
+
+        return problem;
+    }
+
+    // Catch-all for unexpected exceptions — never leak internals
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail handleGeneral(Exception ex, HttpServletRequest request) {
+        log.error("Unexpected error at {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        problem.setTitle("Internal Server Error");
+        problem.setDetail("An unexpected error occurred. Please contact support.");
+        problem.setProperty("traceId", MDC.get("traceId")); // for support reference
+        return problem;
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is equivalent to a centralized Express error handler (<code>app.use((err, req, res, next) => {...})</code>) that always returns the same JSON shape. <code>@RestControllerAdvice</code> is Spring's version of that global error middleware — one place handles all exceptions for the entire application.
+    </div>
+  </div>
+
+  <!-- PHASE 5 COMPLETE -->
+  <div class="phase-complete">
+    <div class="phase-complete-badge">Phase 5 Complete!</div>
+    <h2>Microservices &amp; Production Mastered</h2>
+    <div class="phase-complete-sub">You have completed Days 22-27: the full production-readiness phase. You now know how to build, run, protect, optimize, and document production-grade Spring Boot microservices.</div>
+    <div class="phase-days">
+      <div class="phase-day-chip">
+        <div class="phase-day-num">Day 22</div>
+        <div class="phase-day-title">Microservices Architecture</div>
+      </div>
+      <div class="phase-day-chip">
+        <div class="phase-day-num">Day 23</div>
+        <div class="phase-day-title">Resilience Patterns</div>
+      </div>
+      <div class="phase-day-chip">
+        <div class="phase-day-num">Day 24</div>
+        <div class="phase-day-title">Docker &amp; Containers</div>
+      </div>
+      <div class="phase-day-chip">
+        <div class="phase-day-num">Day 25</div>
+        <div class="phase-day-title">Performance Tuning</div>
+      </div>
+      <div class="phase-day-chip">
+        <div class="phase-day-num">Day 26</div>
+        <div class="phase-day-title">Spring WebFlux</div>
+      </div>
+      <div class="phase-day-chip">
+        <div class="phase-day-num">Day 27</div>
+        <div class="phase-day-title">API Design &amp; OpenAPI</div>
+      </div>
+    </div>
+    <div class="phase-complete-links">
+      <a href="spring-boot-30day-plan.html" class="phase-link primary">View Full 30-Day Plan</a>
+      <a href="day28.html" class="phase-link secondary">Continue to Phase 6: Day 28 &#8594;</a>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (90 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — OpenAPI Documentation (35 min)</div>
+        <div class="task-title">Add full OpenAPI documentation to your existing Job Board API.</div>
+        <div class="task-desc">Add the springdoc-openapi-starter-webmvc-ui dependency. Create an OpenApiConfig bean with your API title, version, contact info, and JWT Bearer security scheme. Add @Tag to each controller. Annotate all endpoints with @Operation and at least two @ApiResponse entries (success + error). Add @Schema to all request and response records with description and example. Open Swagger UI at /swagger-ui.html and verify all endpoints are documented. Use the "Authorize" button to test authenticated endpoints.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — RFC 7807 Error Handling (25 min)</div>
+        <div class="task-title">Implement a GlobalExceptionHandler using ProblemDetail that covers all error scenarios.</div>
+        <div class="task-desc">Create a @RestControllerAdvice class. Handle UserNotFoundException (404 ProblemDetail with type URI and userId property), MethodArgumentNotValidException (400 with fieldErrors map), DuplicateEmailException (409), and a catch-all Exception (500 with traceId). Enable spring.mvc.problemdetails.enabled=true. Test each path with curl or Postman and verify the response matches RFC 7807 format. Verify no stack traces appear in 500 responses.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — API Versioning (30 min)</div>
+        <div class="task-title">Implement URI versioning with v1 and v2 of your Users API, with v1 marked as deprecated.</div>
+        <div class="task-desc">Create UserV1Controller at /api/v1/users returning a simplified UserV1DTO (id, email, name only). Create UserV2Controller at /api/v2/users returning a richer UserV2DTO (adds createdAt, role, lastLoginAt). Add Deprecation: true and Sunset headers to all v1 responses. Configure springdoc to show both versions. Test that both versions work independently and that v1 responses include the deprecation headers. Document both versions in Swagger UI using GroupedOpenApi beans.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://springdoc.org/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">springdoc-openapi Official Docs</div>
+          <div class="resource-desc">Complete configuration reference for springdoc-openapi including properties, GroupedOpenApi, WebFlux support, and Spring Security integration.</div>
+        </div>
+      </a>
+      <a href="https://swagger.io/specification/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128279;</span>
+        <div>
+          <div class="resource-name">OpenAPI 3 Specification</div>
+          <div class="resource-desc">The authoritative OpenAPI 3.0/3.1 specification — useful when you need to understand what a specific annotation generates in the spec.</div>
+        </div>
+      </a>
+      <a href="https://www.rfc-editor.org/rfc/rfc7807" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128221;</span>
+        <div>
+          <div class="resource-name">RFC 7807 — Problem Details for HTTP APIs</div>
+          <div class="resource-desc">The original specification defining the standard problem details format that Spring 6 implements via ProblemDetail.</div>
+        </div>
+      </a>
+      <a href="https://martinfowler.com/articles/richardsonMaturityModel.html" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Martin Fowler — Richardson Maturity Model</div>
+          <div class="resource-desc">The original article explaining the four maturity levels with examples. Essential reading for understanding what "good REST" means.</div>
+        </div>
+      </a>
+      <a href="https://docs.spring.io/spring-hateoas/docs/current/reference/html/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Spring HATEOAS Reference</div>
+          <div class="resource-desc">Official docs for EntityModel, CollectionModel, WebMvcLinkBuilder, and the full Spring HATEOAS API.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What are the different API versioning strategies and their trade-offs?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>URI versioning</strong> (<code>/api/v1/users</code>): Most common. Pros: visible, cacheable, works everywhere, easy to test in browser. Cons: version in URL is not "pure REST," breaks bookmarks if URL changes.<br><br>
+          <strong>Header versioning</strong> (<code>Accept: application/vnd.api+json;version=1</code>): Purist approach. Pros: clean URL, standard HTTP content negotiation. Cons: hard to test in browser, not cache-friendly without Vary header, client must set custom header every request.<br><br>
+          <strong>Query parameter</strong> (<code>/api/users?version=1</code>): Simple. Pros: easy to test in browser. Cons: easy for clients to forget, pollutes query string, complex caching.<br><br>
+          <strong>Content negotiation</strong> (custom media types): Most REST-correct. Pros: fine-grained per resource. Cons: complex to implement, poor tooling, very few teams use this in practice.<br><br>
+          <strong>Recommendation:</strong> Use URI versioning for public APIs (simple and universally supported). Whatever you choose, apply it consistently and add Deprecation + Sunset headers when retiring old versions.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is HATEOAS and when would you use it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          HATEOAS (Hypermedia as the Engine of Application State) is the fourth level of the Richardson Maturity Model. API responses include links to related resources and available actions, allowing clients to navigate the API dynamically without hardcoding URLs.<br><br>
+          Example: a GET /users/1 response includes a _links section with href values for self, the user's orders, and a delete action. The client follows these links rather than constructing URLs itself.<br><br>
+          <strong>When to use:</strong> Public APIs where clients are varied and unknown (third-party developers, mobile apps, partners). When URL structure may change. When building a platform API in the style of GitHub or Stripe's APIs.<br><br>
+          <strong>When to skip:</strong> Internal microservices API where all clients are controlled. Simple CRUD where the URL structure is obvious and stable. Teams without experience in hypermedia — it adds meaningful complexity to both the server implementation and client consumption.<br><br>
+          In practice, most enterprise APIs operate at Richardson Level 2 (verbs + status codes) and that is perfectly fine and widely accepted.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between PUT and PATCH?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>PUT</strong> is meant for a complete replacement of a resource. The client sends the full representation of the resource, and the server replaces the stored resource entirely with what was sent. If the client omits a field, that field should be cleared (set to null or default). PUT is idempotent — calling it multiple times with the same body always produces the same result.<br><br>
+          <strong>PATCH</strong> is meant for a partial update. The client sends only the fields that should be changed; all other fields remain unchanged. PATCH is technically not required to be idempotent, though most implementations are.<br><br>
+          In Spring Boot: for PUT, your handler receives a full DTO and replaces all entity fields. For PATCH, you typically use a partial DTO or <code>Map&lt;String, Object&gt;</code> and apply only the provided fields to the entity.<br><br>
+          <strong>Common mistake:</strong> Using PUT but only updating provided fields (treating it as PATCH). This confuses clients about what the semantics are. Be consistent: if you only support partial updates, name it PATCH.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you implement rate limiting in Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The most common approaches in Spring Boot:<br><br>
+          <strong>Bucket4j:</strong> A token bucket implementation. You configure a bucket with a capacity (e.g., 100 tokens) and a refill rate (e.g., 100 tokens per minute). Each request consumes one token. When the bucket is empty, requests return 429 Too Many Requests. Bucket4j integrates with Redis for distributed rate limiting across multiple application instances.<br><br>
+          <strong>Resilience4j RateLimiter:</strong> Part of the Resilience4j suite. Simpler configuration, integrates with Spring Boot's @RateLimiter annotation on methods. Better for rate-limiting specific operations rather than all HTTP traffic.<br><br>
+          <strong>API Gateway:</strong> For microservices, move rate limiting to the API gateway (AWS API Gateway, Kong, Spring Cloud Gateway) so it applies before traffic reaches your application.<br><br>
+          Key implementation details: rate limit by client IP or by authenticated user ID (more fair). Return the 429 response with a <code>Retry-After</code> header (seconds until the client can retry) and optional <code>X-Rate-Limit-Remaining</code> header. Log rate limit violations for security monitoring.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the Problem Details standard (RFC 7807)?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          RFC 7807 defines a standard JSON format for HTTP API error responses. Before this standard, every API invented its own error format, making it impossible to write generic error-handling code for multiple APIs.<br><br>
+          <strong>Standard fields:</strong><br>
+          <code>type</code> — a URI identifying the error type (links to documentation about this error)<br>
+          <code>title</code> — human-readable summary (stable, doesn't change between occurrences)<br>
+          <code>status</code> — HTTP status code as a number<br>
+          <code>detail</code> — human-readable explanation specific to this occurrence<br>
+          <code>instance</code> — URI identifying this specific occurrence (the request path)<br><br>
+          Additional custom properties can be added (field errors, trace IDs, etc.).<br><br>
+          <strong>Spring Boot support:</strong> Spring 6 (Spring Boot 3) added the <code>ProblemDetail</code> class which directly represents RFC 7807. Enable with <code>spring.mvc.problemdetails.enabled=true</code> for automatic support in @ExceptionHandler methods. Return <code>ProblemDetail</code> from your @RestControllerAdvice and Spring serializes it correctly, including the correct <code>Content-Type: application/problem+json</code> header.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day26.html" class="bottom-btn">&#8592; Day 26: WebFlux</a>
+    <a href="day28.html" class="bottom-btn next">Day 28: Phase 6 &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

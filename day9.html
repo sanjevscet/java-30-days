@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 9 — Database Migrations with Flyway | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s, box-shadow 0.2s; }
+    .resource-link:hover { border-color: var(--green); box-shadow: 0 2px 8px rgba(109,179,63,0.15); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Flyway migration flow diagram */
+    .migration-flow { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+    .migration-box { border-radius: 10px; padding: 12px 18px; text-align: center; font-size: 0.82rem; font-weight: 700; }
+    .migration-box.schema-table { background: #1a3a1a; color: #a8e063; border: 2px solid var(--green); min-width: 130px; }
+    .migration-box.v1 { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); min-width: 90px; }
+    .migration-box.v2 { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); min-width: 90px; }
+    .migration-box.v3 { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); min-width: 90px; }
+    .migration-box.current { background: var(--green); color: #fff; min-width: 90px; }
+    .migration-arrow { font-size: 1.3rem; color: var(--gray-500); padding: 0 4px; }
+
+    /* Naming convention diagram */
+    .naming-diagram { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; margin: 12px 0; }
+    .naming-part { padding: 10px 14px; font-size: 0.85rem; font-weight: 800; font-family: monospace; border-radius: 0; text-align: center; }
+    .naming-part:first-child { border-radius: 8px 0 0 8px; }
+    .naming-part:last-child { border-radius: 0 8px 8px 0; }
+    .naming-part.prefix { background: var(--blue); color: #fff; }
+    .naming-part.version { background: var(--orange); color: #fff; }
+    .naming-part.sep { background: #555; color: #fff; }
+    .naming-part.desc { background: var(--green); color: #fff; }
+    .naming-part.ext { background: var(--gray-500); color: #fff; }
+    .naming-labels { display: flex; align-items: flex-start; justify-content: center; flex-wrap: wrap; margin-top: 8px; gap: 0; }
+    .naming-label { font-size: 0.72rem; color: var(--gray-500); text-align: center; padding: 4px 14px; }
+    .migration-type-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0; }
+    .migration-type-card { border-radius: 10px; padding: 16px; }
+    .migration-type-card.versioned { background: var(--blue-light); border: 2px solid var(--blue); }
+    .migration-type-card.undo { background: var(--orange-light); border: 2px solid var(--orange); }
+    .migration-type-card.repeatable { background: var(--green-light); border: 2px solid var(--green); }
+    .migration-type-card .type-prefix { font-size: 1.5rem; font-weight: 800; font-family: monospace; margin-bottom: 4px; }
+    .migration-type-card.versioned .type-prefix { color: var(--blue); }
+    .migration-type-card.undo .type-prefix { color: var(--orange); }
+    .migration-type-card.repeatable .type-prefix { color: var(--green-dark); }
+    .migration-type-card .type-label { font-weight: 800; font-size: 0.82rem; margin-bottom: 6px; }
+    .migration-type-card.versioned .type-label { color: var(--blue); }
+    .migration-type-card.undo .type-label { color: var(--orange); }
+    .migration-type-card.repeatable .type-label { color: var(--green-dark); }
+    .migration-type-card .type-desc { font-size: 0.78rem; }
+
+    /* File tree diagram */
+    .file-tree { background: #1e1e1e; border-radius: 10px; padding: 20px 24px; font-family: monospace; font-size: 0.84rem; color: #d4d4d4; }
+    .file-tree .dir { color: #a8e063; font-weight: 700; }
+    .file-tree .sql-file { color: #79c0ff; }
+    .file-tree .line { padding: 2px 0; }
+    .file-tree .indent1 { padding-left: 20px; }
+    .file-tree .indent2 { padding-left: 40px; }
+    .file-tree .indent3 { padding-left: 60px; }
+    .file-tree .comment { color: #6a9955; }
+
+    /* Checksum diagram */
+    .checksum-diagram { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+    .checksum-step { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .checksum-file { background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 10px 16px; font-size: 0.82rem; font-weight: 700; color: var(--blue); min-width: 200px; text-align: center; font-family: monospace; }
+    .checksum-hash { background: #1a3a1a; border-radius: 8px; padding: 10px 16px; font-size: 0.78rem; font-weight: 700; color: #a8e063; font-family: monospace; }
+    .checksum-db { background: var(--orange-light); border: 2px solid var(--orange); border-radius: 8px; padding: 10px 16px; font-size: 0.82rem; font-weight: 700; color: var(--orange); min-width: 200px; text-align: center; }
+    .checksum-match { background: var(--green-light); border: 2px solid var(--green); border-radius: 8px; padding: 8px 20px; font-size: 0.82rem; font-weight: 700; color: var(--green-dark); }
+    .checksum-fail { background: var(--red-light); border: 2px solid var(--red); border-radius: 8px; padding: 8px 20px; font-size: 0.82rem; font-weight: 700; color: var(--red); }
+    .flow-arrow-down { font-size: 1.2rem; color: var(--gray-500); }
+
+    /* Environment grid */
+    .env-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width:600px) { .env-grid { grid-template-columns: 1fr; } }
+    .env-card { border-radius: 10px; padding: 16px; }
+    .env-card.dev { background: var(--blue-light); border: 2px solid var(--blue); }
+    .env-card.prod { background: var(--orange-light); border: 2px solid var(--orange); }
+    .env-card-title { font-weight: 800; font-size: 0.88rem; margin-bottom: 8px; }
+    .env-card.dev .env-card-title { color: var(--blue); }
+    .env-card.prod .env-card-title { color: var(--orange); }
+    .env-card ul { list-style: none; font-size: 0.8rem; }
+    .env-card li { padding: 3px 0; }
+    .env-card li::before { content: '\2192  '; font-weight: 700; }
+
+    /* Startup flow */
+    .startup-flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .startup-step { border-radius: 8px; padding: 10px 24px; font-size: 0.82rem; font-weight: 700; min-width: 280px; text-align: center; }
+    .startup-step.dark { background: #1a3a1a; color: #a8e063; }
+    .startup-step.blue { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .startup-step.orange { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .startup-step.green { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .startup-connector { width: 2px; height: 14px; background: var(--gray-200); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 9 of 30</span>
+  <div class="nav-right">
+    <a href="day8.html" class="nav-btn">&#8592; Day 8</a>
+    <a href="day10.html" class="nav-btn">Day 10 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 2: Data Layer &bull; Day 9</div>
+  <h1>Database Migrations with Flyway</h1>
+  <div class="hero-sub">Version-control your schema changes — never touch the database by hand again</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Flyway</span>
+    <span class="hero-tag">Schema Versioning</span>
+    <span class="hero-tag">SQL Migrations</span>
+    <span class="hero-tag">CI/CD Safe</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Why database migrations exist and what problems they solve</li>
+      <li>Configure Flyway in a Spring Boot project</li>
+      <li>Write versioned, repeatable, and undo migration scripts</li>
+      <li>Understand Flyway's checksum mechanism and the schema_history table</li>
+      <li>Run Flyway Maven commands: info, migrate, validate, repair, clean</li>
+      <li>Write Java-based migrations for complex data transformations</li>
+      <li>Handle multi-environment migration strategies (dev, prod, test)</li>
+      <li>Avoid the most common Flyway mistakes made in production</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1: Overview -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Database Migrations Matter</h2>
+    <p class="section-intro">In Day 8 you used <code>ddl-auto: update</code> to let Hibernate auto-manage your schema. That works fine for learning, but it is completely unsafe in a team or production environment. Flyway is the industry-standard solution.</p>
+
+    <h3>The Problem with Manual SQL Scripts</h3>
+    <p>Imagine your team of five developers each writes a <code>schema_changes.sql</code> file, emails it around, and hopes everyone runs it in the right order. The problems cascade quickly:</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">Manual SQL Scripts — The Pain</div>
+        <pre><code class="language-bash"># Monday: Alice adds a users table
+# runs alter_table_v1.sql locally
+
+# Tuesday: Bob adds an email column
+# runs his own add_email.sql
+
+# Wednesday: Prod deploy
+# Which scripts were already applied?
+# In what order?
+# Did staging run all of them?
+# Bob's script depends on Alice's table —
+# what if it runs first on a fresh env?
+
+# Result: prod database is broken.
+# 2 AM rollback.</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">Flyway — Automated and Safe</div>
+        <pre><code class="language-bash"># Each change gets a numbered file:
+# V1__create_users_table.sql
+# V2__add_email_column.sql
+# V3__create_posts_table.sql
+
+# On app startup:
+# Flyway checks which scripts have run
+# Runs only the new ones, in order
+# Records each run with a checksum
+# Same result on dev, staging, prod, CI</code></pre>
+      </div>
+    </div>
+
+    <h3>The Node.js Parallel — You Already Know This Pattern</h3>
+    <p>If you have used Knex, TypeORM, or Sequelize migrations in Node.js, you already understand the core concept. Flyway is the same idea with a few important differences.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Concept</th>
+          <th>Node.js (Knex / TypeORM / Sequelize)</th>
+          <th>Spring Boot (Flyway)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Migration files</td>
+          <td><code>20240101_create_users.ts</code> (timestamp prefix)</td>
+          <td><code>V1__create_users_table.sql</code> (version prefix)</td>
+        </tr>
+        <tr>
+          <td>Run command</td>
+          <td><code>knex migrate:latest</code> / <code>typeorm migration:run</code></td>
+          <td><code>mvn flyway:migrate</code> or auto on startup</td>
+        </tr>
+        <tr>
+          <td>Tracking table</td>
+          <td><code>knex_migrations</code> / <code>migrations</code></td>
+          <td><code>flyway_schema_history</code></td>
+        </tr>
+        <tr>
+          <td>Rollback</td>
+          <td><code>knex migrate:rollback</code> (down migrations built-in)</td>
+          <td>Flyway Community has no undo; Teams/Enterprise edition does</td>
+        </tr>
+        <tr>
+          <td>Migration language</td>
+          <td>TypeScript/JavaScript or raw SQL</td>
+          <td>SQL (primary) or Java (advanced)</td>
+        </tr>
+        <tr>
+          <td>Auto-run on startup</td>
+          <td>Manual — you call <code>migrate:latest</code> in your deploy script</td>
+          <td>Yes — Flyway runs automatically when Spring Boot starts</td>
+        </tr>
+        <tr>
+          <td>Checksum validation</td>
+          <td>Not enforced — you can edit old migrations</td>
+          <td>Strictly enforced — editing an applied migration crashes the app</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box note">
+      <strong>Key difference from Knex:</strong> Flyway runs automatically when your Spring Boot application starts. You do not need to call a separate migration command in your deploy pipeline unless you want to separate the schema migration step from app startup. Both approaches are valid in production.
+    </div>
+  </div>
+
+  <!-- SECTION 2: What is Flyway -->
+  <div class="section">
+    <h2><span class="num">2</span> What is Flyway?</h2>
+    <p class="section-intro">Flyway is an open-source database migration tool that versions your schema changes as plain SQL files. It tracks what has been applied, validates that nothing has changed, and applies new scripts in the correct order every time.</p>
+
+    <h3>Flyway's Versioned Migration Flow</h3>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Flyway Migration Execution Flow</div>
+      <div class="migration-flow">
+        <div class="migration-box schema-table">
+          <div style="font-size:0.68rem;margin-bottom:4px;">FLYWAY</div>
+          <div>schema_history</div>
+          <div style="font-size:0.7rem;opacity:0.8;margin-top:2px;">tracks all runs</div>
+        </div>
+        <div class="migration-arrow">&#8594;</div>
+        <div class="migration-box v1">
+          <div style="font-size:0.7rem;margin-bottom:2px;">APPLIED</div>
+          <div>V1</div>
+          <div style="font-size:0.7rem;margin-top:2px;">create users</div>
+        </div>
+        <div class="migration-arrow">&#8594;</div>
+        <div class="migration-box v2">
+          <div style="font-size:0.7rem;margin-bottom:2px;">APPLIED</div>
+          <div>V2</div>
+          <div style="font-size:0.7rem;margin-top:2px;">create posts</div>
+        </div>
+        <div class="migration-arrow">&#8594;</div>
+        <div class="migration-box v3">
+          <div style="font-size:0.7rem;margin-bottom:2px;">APPLIED</div>
+          <div>V3</div>
+          <div style="font-size:0.7rem;margin-top:2px;">add profile</div>
+        </div>
+        <div class="migration-arrow">&#8594;</div>
+        <div class="migration-box current">
+          <div style="font-size:0.7rem;margin-bottom:2px;">PENDING</div>
+          <div>V4</div>
+          <div style="font-size:0.7rem;margin-top:2px;">add indexes</div>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:0.78rem;color:var(--gray-500);margin-top:14px;">
+        On startup, Flyway queries <code>flyway_schema_history</code>, finds V4 is pending, and executes it automatically.
+      </div>
+    </div>
+
+    <h3>How Flyway Checksums Work</h3>
+    <p>When Flyway applies a migration, it computes a CRC32 checksum of the file content and stores it in <code>flyway_schema_history</code>. On every subsequent startup it recomputes the checksum and compares it to the stored value. If they differ, Flyway refuses to start the application.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Checksum Validation on Every Startup</div>
+      <div class="checksum-diagram">
+        <div class="checksum-step">
+          <div class="checksum-file">V1__create_users_table.sql<br><span style="font-size:0.7rem;font-weight:400;">(file on disk)</span></div>
+          <div style="font-size:1.2rem;color:var(--gray-500);">&#8594;</div>
+          <div class="checksum-hash">CRC32 = 1234567890</div>
+        </div>
+        <div class="flow-arrow-down">&#8595; compare against stored value</div>
+        <div class="checksum-step">
+          <div class="checksum-db">flyway_schema_history<br><span style="font-size:0.7rem;font-weight:400;">stored checksum: 1234567890</span></div>
+          <div style="font-size:1.2rem;color:var(--gray-500);">&#8594;</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="checksum-match">Match — OK, continue startup</div>
+            <div class="checksum-fail">Mismatch — ERROR: abort startup</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box danger">
+      <strong>Golden Rule:</strong> Never edit a migration file that has already been applied to any environment — dev, staging, or prod. The checksum mismatch will crash your app on next startup. If you need to change something, create a new migration file with the next version number.
+    </div>
+
+    <h3>Flyway vs. Liquibase</h3>
+    <p>Liquibase is the other major Java migration tool. Both have Spring Boot auto-configuration. Here is when to choose each:</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Flyway</th>
+          <th>Liquibase</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Migration format</td>
+          <td>Plain SQL (primary), Java (advanced)</td>
+          <td>XML, YAML, JSON, or SQL changelogs</td>
+        </tr>
+        <tr>
+          <td>Learning curve</td>
+          <td>Low — SQL knowledge is all you need</td>
+          <td>Higher — XML changelogs have their own DSL</td>
+        </tr>
+        <tr>
+          <td>Rollback support</td>
+          <td>Enterprise edition only</td>
+          <td>Built-in rollback in free community edition</td>
+        </tr>
+        <tr>
+          <td>Database-agnostic migrations</td>
+          <td>No — SQL is database-specific</td>
+          <td>Yes — Liquibase generates DB-specific SQL from a neutral format</td>
+        </tr>
+        <tr>
+          <td>Spring Boot integration</td>
+          <td>Zero-boilerplate auto-configuration</td>
+          <td>Also auto-configured, slightly more setup required</td>
+        </tr>
+        <tr>
+          <td>Popularity in Spring ecosystem</td>
+          <td>More common for greenfield projects</td>
+          <td>Common in large enterprise codebases</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>Recommendation for Node.js developers:</strong> Flyway is the easier mental model. You write plain SQL — the same PostgreSQL you already know from years of Node.js work. No new DSL or abstraction layer to learn. Start with Flyway.
+    </div>
+  </div>
+
+  <!-- SECTION 3: Setup -->
+  <div class="section">
+    <h2><span class="num">3</span> Flyway Setup</h2>
+    <p class="section-intro">Adding Flyway to a Spring Boot project requires one Maven dependency and a few lines of configuration. Spring Boot auto-configures everything else the moment it sees Flyway on the classpath.</p>
+
+    <h3>Maven Dependency</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Add Flyway<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.flywaydb&lt;/groupId&gt;
+    &lt;artifactId&gt;flyway-core&lt;/artifactId&gt;
+    &lt;!-- Spring Boot manages the version automatically --&gt;
+&lt;/dependency&gt;
+
+&lt;!-- Required for Flyway 10+ with Spring Boot 3.x and PostgreSQL --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.flywaydb&lt;/groupId&gt;
+    &lt;artifactId&gt;flyway-database-postgresql&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <h3>application.yml Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/application.yml<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/myapp
+    username: postgres
+    password: secret
+
+  jpa:
+    hibernate:
+      # IMPORTANT: set to 'validate' or 'none' when using Flyway.
+      # 'validate' tells Hibernate to check that entity classes match the schema
+      # but NOT to modify the schema — Flyway owns the schema now.
+      # Never use 'create' or 'update' alongside Flyway — they will conflict.
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    # Where to find migration SQL files (classpath maps to src/main/resources/)
+    locations: classpath:db/migration
+    # If migrating an existing database that Flyway didn't create,
+    # mark the current schema as baseline without running V1
+    baseline-on-migrate: true
+    # Do not allow migrations with a lower version than current to be applied.
+    # Keep false in team environments to avoid confusion.
+    out-of-order: false
+    # The tracking table name (default — listed for clarity)
+    table: flyway_schema_history</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Critical:</strong> Change <code>ddl-auto</code> from <code>update</code> to <code>validate</code> (or <code>none</code>) the moment you add Flyway. If both Hibernate auto-DDL and Flyway are active simultaneously, they fight each other — Hibernate may alter tables before Flyway runs, corrupting migration history.
+    </div>
+
+    <h3>What You See on First Startup</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Application startup log — Flyway output<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash">INFO  o.f.c.i.database.base.BaseDatabaseType   : Database: jdbc:postgresql://localhost:5432/myapp (PostgreSQL 16.0)
+INFO  o.f.core.internal.command.DbValidate     : Successfully validated 5 migrations (execution time 00:00.023s)
+INFO  o.f.core.internal.command.DbMigrate      : Current version of schema "public": 3
+INFO  o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - create indexes"
+INFO  o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - seed initial data"
+INFO  o.f.core.internal.command.DbMigrate      : Successfully applied 2 migrations to schema "public" (execution time 00:00.156s)</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4: File Naming -->
+  <div class="section">
+    <h2><span class="num">4</span> Migration File Naming Convention</h2>
+    <p class="section-intro">Flyway uses a strict naming convention to determine the type, order, and description of each migration. Getting this right is essential — Flyway silently ignores files that do not match the expected pattern.</p>
+
+    <h3>The Naming Pattern</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Versioned Migration File Name Anatomy</div>
+      <div class="naming-diagram">
+        <div class="naming-part prefix">V</div>
+        <div class="naming-part version">1</div>
+        <div class="naming-part sep">__</div>
+        <div class="naming-part desc">create_users_table</div>
+        <div class="naming-part ext">.sql</div>
+      </div>
+      <div class="naming-labels">
+        <div class="naming-label" style="color:var(--blue);font-weight:700;">Prefix<br><span style="font-weight:400;color:var(--gray-500);">V, U, or R</span></div>
+        <div class="naming-label" style="color:var(--orange);font-weight:700;">Version<br><span style="font-weight:400;color:var(--gray-500);">1, 2, 3.1...</span></div>
+        <div class="naming-label" style="color:#555;font-weight:700;">Separator<br><span style="font-weight:400;color:var(--gray-500);">double underscore</span></div>
+        <div class="naming-label" style="color:var(--green-dark);font-weight:700;">Description<br><span style="font-weight:400;color:var(--gray-500);">underscores = spaces</span></div>
+        <div class="naming-label" style="color:var(--gray-500);font-weight:700;">Extension<br><span style="font-weight:400;color:var(--gray-500);">.sql or .java</span></div>
+      </div>
+    </div>
+
+    <h3>Three Migration Types</h3>
+    <div class="migration-type-grid">
+      <div class="migration-type-card versioned">
+        <div class="type-prefix">V</div>
+        <div class="type-label">Versioned Migration</div>
+        <div class="type-desc">Runs exactly once, in version order. Version numbers must be unique across the team. Once applied, the file must never be modified. Used for CREATE TABLE, ALTER TABLE, CREATE INDEX.</div>
+        <div style="margin-top:8px;font-size:0.76rem;font-family:monospace;color:var(--blue);">V1__create_users.sql<br>V2__add_posts.sql<br>V3.1__hotfix_index.sql</div>
+      </div>
+      <div class="migration-type-card undo">
+        <div class="type-prefix">U</div>
+        <div class="type-label">Undo Migration</div>
+        <div class="type-desc">Reverses a specific versioned migration. Flyway Teams/Enterprise edition only. Not available in the free community edition used by most Spring Boot projects.</div>
+        <div style="margin-top:8px;font-size:0.76rem;font-family:monospace;color:var(--orange);">U1__create_users.sql<br>U2__add_posts.sql</div>
+      </div>
+      <div class="migration-type-card repeatable">
+        <div class="type-prefix">R</div>
+        <div class="type-label">Repeatable Migration</div>
+        <div class="type-desc">Re-runs whenever the file's checksum changes (whenever you edit it). No version number. Used for views, stored procedures, functions, and seed data that gets re-created from scratch.</div>
+        <div style="margin-top:8px;font-size:0.76rem;font-family:monospace;color:var(--green-dark);">R__create_user_view.sql<br>R__create_report_view.sql</div>
+      </div>
+    </div>
+
+    <h3>File Location in the Project</h3>
+    <div class="file-tree">
+      <div class="line"><span class="dir">src/</span></div>
+      <div class="line indent1"><span class="dir">main/</span></div>
+      <div class="line indent2"><span class="dir">resources/</span></div>
+      <div class="line indent3"><span class="dir">db/</span></div>
+      <div class="line indent3" style="padding-left:80px;"><span class="dir">migration/</span> &nbsp;<span class="comment">&lt;-- Flyway scans here (classpath:db/migration)</span></div>
+      <div class="line indent3" style="padding-left:100px;"><span class="sql-file">V1__create_users_table.sql</span></div>
+      <div class="line indent3" style="padding-left:100px;"><span class="sql-file">V2__create_posts_table.sql</span></div>
+      <div class="line indent3" style="padding-left:100px;"><span class="sql-file">V3__add_user_profile.sql</span></div>
+      <div class="line indent3" style="padding-left:100px;"><span class="sql-file">V4__create_indexes.sql</span></div>
+      <div class="line indent3" style="padding-left:100px;"><span class="sql-file">V5__seed_initial_data.sql</span></div>
+      <div class="line indent3" style="padding-left:100px;"><span class="sql-file">R__create_user_view.sql</span></div>
+      <div class="line indent3" style="padding-left:80px;"><span class="dir">dev/</span> &nbsp;<span class="comment">&lt;-- dev-only migrations (configured separately)</span></div>
+      <div class="line indent3" style="padding-left:100px;"><span class="sql-file">V1__dev_seed_data.sql</span></div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> Knex uses timestamps as prefixes (<code>20240115143022_create_users.ts</code>) to avoid ordering conflicts in teams. Flyway uses explicit integer versions (<code>V1</code>, <code>V2</code>). With a team, coordinate version numbers before creating a migration — treat them like ticket numbers. Alternatively, use date-based versioning: <code>V20240115__create_users.sql</code>.
+    </div>
+
+    <h3>Version Number Strategies</h3>
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Pattern</th>
+          <th>Example</th>
+          <th>When to use</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Simple integer</td>
+          <td><code>V1, V2, V3</code></td>
+          <td>Solo developer or very small team</td>
+        </tr>
+        <tr>
+          <td>Dotted version</td>
+          <td><code>V1.1, V1.2, V2.0</code></td>
+          <td>Migrations aligned with application release versions</td>
+        </tr>
+        <tr>
+          <td>Date-based (Knex-style)</td>
+          <td><code>V20240115__add_posts.sql</code></td>
+          <td>Large teams — eliminates version number coordination entirely</td>
+        </tr>
+        <tr>
+          <td>Hotfix sub-version</td>
+          <td><code>V3.1__emergency_fix.sql</code></td>
+          <td>Emergency fix that must go between two already-planned migrations</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 5: Complete Migration Examples -->
+  <div class="section">
+    <h2><span class="num">5</span> Complete Migration File Examples</h2>
+    <p class="section-intro">Six production-ready migration files covering the full lifecycle: table creation, foreign keys, column additions, indexes, seed data, and repeatable views.</p>
+
+    <h3>V1__create_users_table.sql</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/db/migration/V1__create_users_table.sql<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">-- V1: Create the core users table
+-- Foundation — all other tables reference this one
+
+CREATE TABLE users (
+    id         BIGSERIAL     PRIMARY KEY,
+    username   VARCHAR(50)   NOT NULL UNIQUE,
+    email      VARCHAR(255)  NOT NULL UNIQUE,
+    password   VARCHAR(255)  NOT NULL,
+    first_name VARCHAR(100),
+    last_name  VARCHAR(100),
+    active     BOOLEAN       NOT NULL DEFAULT TRUE,
+    role       VARCHAR(20)   NOT NULL DEFAULT 'USER'
+                             CHECK (role IN ('USER', 'ADMIN', 'MODERATOR')),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+-- Index on email for fast login lookups
+CREATE INDEX idx_users_email ON users(email);
+
+-- Index on username for profile lookups
+CREATE INDEX idx_users_username ON users(username);
+
+-- Partial index: only active users (common query pattern)
+CREATE INDEX idx_users_active ON users(id) WHERE active = TRUE;
+
+COMMENT ON TABLE users IS 'Core user accounts table';
+COMMENT ON COLUMN users.role IS 'User permission level';</code></pre>
+    </div>
+
+    <h3>V2__create_posts_table.sql</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/db/migration/V2__create_posts_table.sql<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">-- V2: Create the posts table with a foreign key to users
+
+CREATE TABLE posts (
+    id           BIGSERIAL    PRIMARY KEY,
+    title        VARCHAR(500) NOT NULL,
+    content      TEXT         NOT NULL,
+    slug         VARCHAR(600) NOT NULL UNIQUE,
+    status       VARCHAR(20)  NOT NULL DEFAULT 'DRAFT'
+                              CHECK (status IN ('DRAFT', 'PUBLISHED', 'ARCHIVED')),
+    author_id    BIGINT       NOT NULL,
+    view_count   INTEGER      NOT NULL DEFAULT 0,
+    published_at TIMESTAMP WITH TIME ZONE,
+    created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+
+    -- Foreign key: if a user is deleted, delete their posts too
+    CONSTRAINT fk_posts_author
+        FOREIGN KEY (author_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+-- Index for listing posts by author (very common query)
+CREATE INDEX idx_posts_author_id ON posts(author_id);
+
+-- Index for slug-based URL lookups
+CREATE INDEX idx_posts_slug ON posts(slug);
+
+-- Partial index: published posts sorted by date (for feeds)
+CREATE INDEX idx_posts_published ON posts(published_at DESC)
+    WHERE status = 'PUBLISHED';
+
+COMMENT ON TABLE posts IS 'Blog posts authored by users';</code></pre>
+    </div>
+
+    <h3>V3__add_user_profile.sql</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/db/migration/V3__add_user_profile.sql<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">-- V3: Add profile fields to the users table
+-- Demonstrates ALTER TABLE — the most common migration type after initial setup
+
+ALTER TABLE users ADD COLUMN bio          TEXT;
+ALTER TABLE users ADD COLUMN avatar_url   VARCHAR(500);
+ALTER TABLE users ADD COLUMN website_url  VARCHAR(500);
+ALTER TABLE users ADD COLUMN last_login_at TIMESTAMP WITH TIME ZONE;
+
+-- Column with a default: existing rows get 'UTC' automatically
+ALTER TABLE users ADD COLUMN timezone VARCHAR(50) NOT NULL DEFAULT 'UTC';
+
+-- Create a separate user_preferences table (one-to-one with users)
+CREATE TABLE user_preferences (
+    id                  BIGSERIAL PRIMARY KEY,
+    user_id             BIGINT NOT NULL UNIQUE,
+    email_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+    marketing_emails    BOOLEAN NOT NULL DEFAULT FALSE,
+    theme               VARCHAR(20) NOT NULL DEFAULT 'LIGHT'
+                                   CHECK (theme IN ('LIGHT', 'DARK')),
+    created_at          TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT fk_user_preferences_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+);</code></pre>
+    </div>
+
+    <h3>V4__create_indexes.sql</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/db/migration/V4__create_indexes.sql<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">-- V4: Add performance indexes identified after profiling slow queries
+-- Good practice: add performance indexes in a separate migration after initial tables exist
+
+-- Composite index for listing published posts by author sorted by date
+-- Covers: WHERE author_id = ? AND status = 'PUBLISHED' ORDER BY published_at DESC
+CREATE INDEX idx_posts_author_status_date
+    ON posts(author_id, status, published_at DESC);
+
+-- Full-text search index on posts title and content
+CREATE INDEX idx_posts_fulltext
+    ON posts USING GIN(to_tsvector('english', title || ' ' || content));
+
+-- Index on users updated_at for sync-based queries (common in mobile apps)
+CREATE INDEX idx_users_updated_at ON users(updated_at DESC);
+
+-- Index on posts updated_at for RSS feeds and pagination cursors
+CREATE INDEX idx_posts_updated_at ON posts(updated_at DESC);
+
+-- Note: CREATE INDEX CONCURRENTLY cannot run inside a transaction.
+-- Since Flyway wraps each migration in a transaction by default,
+-- use standard CREATE INDEX here for initial setup.
+-- For large tables in production, run CONCURRENTLY manually outside Flyway.</code></pre>
+    </div>
+
+    <h3>V5__seed_initial_data.sql</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/db/migration/V5__seed_initial_data.sql<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">-- V5: Seed required initial data
+-- Use versioned migrations for data required in ALL environments (admin users, config values).
+-- For dev-only test data, use a separate profile-specific migration location.
+
+-- Insert the system admin user
+-- Password is BCrypt hash of 'admin123' — never store plaintext passwords
+INSERT INTO users (username, email, password, first_name, last_name, active, role)
+VALUES (
+    'admin',
+    'admin@example.com',
+    '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQyCPNMK5BqOAJ4kJfJdxcROi',
+    'System',
+    'Admin',
+    TRUE,
+    'ADMIN'
+);
+
+-- Insert default preferences for admin using a subquery
+INSERT INTO user_preferences (user_id, email_notifications, marketing_emails, theme)
+SELECT id, TRUE, FALSE, 'LIGHT'
+FROM users WHERE username = 'admin';
+
+-- Insert a sample published post for the welcome page
+INSERT INTO posts (title, content, slug, status, author_id, published_at)
+SELECT
+    'Welcome to the Platform',
+    'This is the first post. We are excited to have you here!',
+    'welcome-to-the-platform',
+    'PUBLISHED',
+    id,
+    NOW()
+FROM users WHERE username = 'admin';
+
+-- For reference data / lookup tables, use ON CONFLICT DO NOTHING to make it idempotent:
+-- INSERT INTO categories (name, slug)
+-- VALUES ('Technology', 'technology'), ('Science', 'science')
+-- ON CONFLICT (slug) DO NOTHING;</code></pre>
+    </div>
+
+    <h3>R__create_user_view.sql</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/db/migration/R__create_user_view.sql<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">-- R (Repeatable): Create user summary view
+-- Use CREATE OR REPLACE so Flyway can safely re-run this file whenever it changes.
+-- Flyway re-applies this every time its checksum changes (i.e., every time you edit it).
+-- This is the correct pattern for views, stored procedures, and functions.
+
+CREATE OR REPLACE VIEW user_summary AS
+SELECT
+    u.id,
+    u.username,
+    u.email,
+    u.first_name,
+    u.last_name,
+    u.role,
+    u.active,
+    u.avatar_url,
+    u.last_login_at,
+    u.created_at,
+    COUNT(p.id)                                          AS total_posts,
+    COUNT(p.id) FILTER (WHERE p.status = 'PUBLISHED')   AS published_posts,
+    MAX(p.published_at)                                  AS last_post_at
+FROM users u
+LEFT JOIN posts p ON p.author_id = u.id
+GROUP BY
+    u.id, u.username, u.email, u.first_name, u.last_name,
+    u.role, u.active, u.avatar_url, u.last_login_at, u.created_at;
+
+COMMENT ON VIEW user_summary IS 'Aggregated user stats — re-created by Flyway on change';</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Repeatable migration trick:</strong> When you need to update a view or stored procedure, just edit the <code>R__</code> file and Flyway re-applies it on next startup. No new versioned migration needed. This is equivalent to running <code>CREATE OR REPLACE</code> manually after every deploy — but automated and tracked.
+    </div>
+  </div>
+
+  <!-- SECTION 6: Maven Commands -->
+  <div class="section">
+    <h2><span class="num">6</span> Flyway Maven Commands</h2>
+    <p class="section-intro">The Flyway Maven plugin lets you run migration operations from the command line. Essential for CI/CD pipelines, debugging, and manual intervention scenarios.</p>
+
+    <h3>Adding the Maven Plugin</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Flyway Maven Plugin<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;build&gt;
+    &lt;plugins&gt;
+        &lt;plugin&gt;
+            &lt;groupId&gt;org.flywaydb&lt;/groupId&gt;
+            &lt;artifactId&gt;flyway-maven-plugin&lt;/artifactId&gt;
+            &lt;!-- Version managed by Spring Boot parent pom --&gt;
+            &lt;configuration&gt;
+                &lt;url&gt;jdbc:postgresql://localhost:5432/myapp&lt;/url&gt;
+                &lt;user&gt;postgres&lt;/user&gt;
+                &lt;password&gt;secret&lt;/password&gt;
+                &lt;locations&gt;
+                    &lt;location&gt;filesystem:src/main/resources/db/migration&lt;/location&gt;
+                &lt;/locations&gt;
+                &lt;!-- Disable clean to prevent accidental data loss --&gt;
+                &lt;cleanDisabled&gt;true&lt;/cleanDisabled&gt;
+            &lt;/configuration&gt;
+        &lt;/plugin&gt;
+    &lt;/plugins&gt;
+&lt;/build&gt;</code></pre>
+    </div>
+
+    <h3>Command Reference</h3>
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Command</th>
+          <th>What It Does</th>
+          <th>When to Use</th>
+          <th>Safe in Prod?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>mvn flyway:info</code></td>
+          <td>Shows all migrations: applied, pending, failed, ignored. Like <code>knex migrate:status</code>.</td>
+          <td>Check migration state before any deployment</td>
+          <td style="color:var(--green-dark);font-weight:700;">Yes</td>
+        </tr>
+        <tr>
+          <td><code>mvn flyway:migrate</code></td>
+          <td>Applies all pending migrations in version order. Same as what Spring Boot does automatically on startup.</td>
+          <td>Manual deploy, CI/CD separate migration step</td>
+          <td style="color:var(--green-dark);font-weight:700;">Yes</td>
+        </tr>
+        <tr>
+          <td><code>mvn flyway:validate</code></td>
+          <td>Validates that applied migrations match files on disk (checksum check). Fails if any applied migration was modified.</td>
+          <td>CI/CD pre-deploy validation gate</td>
+          <td style="color:var(--green-dark);font-weight:700;">Yes</td>
+        </tr>
+        <tr>
+          <td><code>mvn flyway:repair</code></td>
+          <td>Removes failed migration entries from schema_history. Re-aligns checksums for repeatable migrations. Does NOT re-run SQL.</td>
+          <td>After a partially-failed migration leaves the DB in a bad state</td>
+          <td style="color:var(--yellow);font-weight:700;">With care</td>
+        </tr>
+        <tr>
+          <td><code>mvn flyway:baseline</code></td>
+          <td>Marks the current DB state as the baseline version. Use when adding Flyway to an existing database for the first time.</td>
+          <td>One-time operation when adopting Flyway on legacy DB</td>
+          <td style="color:var(--yellow);font-weight:700;">Once only</td>
+        </tr>
+        <tr>
+          <td><code>mvn flyway:clean</code></td>
+          <td>Drops ALL objects in the schema — tables, views, sequences, everything. Resets the database to empty.</td>
+          <td>Local dev only to reset to a clean slate</td>
+          <td style="color:var(--red);font-weight:700;">NEVER</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Common Flyway CLI workflow<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Check what has been applied and what is pending
+mvn flyway:info
+
+# Apply all pending migrations
+mvn flyway:migrate
+
+# Validate applied migrations match files on disk (use in CI)
+mvn flyway:validate
+
+# After a broken migration: remove the failed entry from history
+mvn flyway:repair
+
+# LOCAL DEV ONLY: drop everything and start fresh
+mvn flyway:clean flyway:migrate
+
+# Run against a specific environment by passing connection details
+mvn flyway:info \
+  -Dflyway.url=jdbc:postgresql://prod-host:5432/myapp \
+  -Dflyway.user=produser \
+  -Dflyway.password=prodpassword</code></pre>
+    </div>
+
+    <div class="info-box danger">
+      <strong>flyway:clean is DESTRUCTIVE.</strong> It drops every table, view, sequence, and type in the schema with no undo. Many teams explicitly disable it outside of local development by adding <code>spring.flyway.clean-disabled=true</code> in production <code>application.yml</code>. Do this before you forget.
+    </div>
+  </div>
+
+  <!-- SECTION 7: Java-based Migrations -->
+  <div class="section">
+    <h2><span class="num">7</span> Java-Based Migrations</h2>
+    <p class="section-intro">SQL migrations handle 95% of use cases. But sometimes you need complex data transformations that require Java logic — hashing existing plaintext passwords, calling an external API during migration, or processing data that SQL cannot express cleanly.</p>
+
+    <h3>When SQL is Not Enough</h3>
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> This is like writing a Knex migration in TypeScript rather than raw SQL — you have full access to the Node.js runtime, lodash, bcrypt, or any library. In Spring Boot, Java migrations give you the full Spring and Java ecosystem inside the migration function.
+    </div>
+
+    <h3>Implementing the JavaMigration Interface</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/java/com/example/migration/V6__HashLegacyPasswords.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.migration;
+
+import org.flywaydb.core.api.migration.BaseJavaMigration;
+import org.flywaydb.core.api.migration.Context;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+/**
+ * Java migration to BCrypt-hash any legacy plaintext passwords.
+ *
+ * File name follows the same convention as SQL migrations.
+ * Flyway discovers Java migrations automatically when they are in
+ * the same package configured in flyway.locations (use 'classpath:...' location
+ * that points to the package containing this class).
+ *
+ * Naming: V{version}__{Description}.java  — same as SQL files.
+ */
+public class V6__HashLegacyPasswords extends BaseJavaMigration {
+
+    @Override
+    public void migrate(Context context) throws Exception {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
+
+        // Find all users with plaintext passwords (not BCrypt — does not start with $2a$)
+        String selectSql = "SELECT id, password FROM users WHERE password NOT LIKE '$2a$%'";
+        String updateSql = "UPDATE users SET password = ? WHERE id = ?";
+
+        try (Statement select = context.getConnection().createStatement();
+             PreparedStatement update = context.getConnection().prepareStatement(updateSql);
+             ResultSet rs = select.executeQuery(selectSql)) {
+
+            while (rs.next()) {
+                long userId       = rs.getLong("id");
+                String plaintext  = rs.getString("password");
+                String hashed     = encoder.encode(plaintext);
+
+                update.setString(1, hashed);
+                update.setLong(2, userId);
+                update.executeUpdate();
+
+                System.out.printf("Hashed password for user id %d%n", userId);
+            }
+        }
+    }
+}</code></pre>
+    </div>
+
+    <h3>FlywayCallback — Cross-Cutting Concerns</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — FlywayCallback for logging and alerting<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.config;
+
+import org.flywaydb.core.api.callback.Callback;
+import org.flywaydb.core.api.callback.Context;
+import org.flywaydb.core.api.callback.Event;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * Flyway callback: runs code before/after each migration or the entire run.
+ * Register as a Spring @Component — Flyway auto-discovers it.
+ *
+ * Common uses:
+ * - Send a Slack alert when migrations run in production
+ * - Log migration execution to an audit table
+ * - Disable FK checks before a large data migration
+ */
+@Component
+public class MigrationAuditCallback implements Callback {
+
+    private static final Logger log = LoggerFactory.getLogger(MigrationAuditCallback.class);
+
+    @Override
+    public boolean supports(Event event, Context context) {
+        return event == Event.BEFORE_EACH_MIGRATE
+            || event == Event.AFTER_EACH_MIGRATE
+            || event == Event.AFTER_MIGRATE;
+    }
+
+    @Override
+    public boolean canHandleInTransaction(Event event, Context context) {
+        return true;
+    }
+
+    @Override
+    public void handle(Event event, Context context) {
+        switch (event) {
+            case BEFORE_EACH_MIGRATE ->
+                log.info("Starting migration: {}",
+                    context.getMigrationInfo().getDescription());
+
+            case AFTER_EACH_MIGRATE ->
+                log.info("Completed migration: {} in {}ms",
+                    context.getMigrationInfo().getDescription(),
+                    context.getMigrationInfo().getExecutionTime());
+
+            case AFTER_MIGRATE ->
+                log.info("All pending migrations applied successfully.");
+                // Send Slack notification, update deployment record, etc.
+        }
+    }
+
+    @Override
+    public String getCallbackName() {
+        return "MigrationAuditCallback";
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Transaction warning:</strong> Java migrations run inside the same transaction as SQL migrations by default. If your Java migration calls external APIs or does something that cannot be rolled back, override <code>canHandleInTransaction()</code> to return <code>false</code> — Flyway will run it outside a transaction boundary.
+    </div>
+  </div>
+
+  <!-- SECTION 8: Multi-Environment Strategy -->
+  <div class="section">
+    <h2><span class="num">8</span> Multi-Environment Migration Strategy</h2>
+    <p class="section-intro">Different environments need different Flyway configurations. Dev wants test data and the ability to reset. Production needs strict validation and no destructive operations. Tests need speed.</p>
+
+    <h3>Environment Overview</h3>
+    <div class="env-grid">
+      <div class="env-card dev">
+        <div class="env-card-title">Development</div>
+        <ul>
+          <li>PostgreSQL via Docker</li>
+          <li>flyway:clean + migrate to reset</li>
+          <li>Dev-only seed data in db/migration/dev/</li>
+          <li>out-of-order: true (team parallel dev)</li>
+          <li>show-sql: true for debugging</li>
+        </ul>
+      </div>
+      <div class="env-card prod">
+        <div class="env-card-title">Production</div>
+        <ul>
+          <li>clean-disabled: true (always)</li>
+          <li>Auto-migrate on startup only</li>
+          <li>Validate before migrate in CI/CD</li>
+          <li>out-of-order: false (strict)</li>
+          <li>Credentials from env variables</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Profile-Based Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/application-dev.yml<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/myapp_dev
+    username: postgres
+    password: secret
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    # Run both shared migrations AND dev-specific ones
+    locations:
+      - classpath:db/migration
+      - classpath:db/migration/dev    # dev test data and seed scripts
+    # Allow out-of-order when two developers create migrations in parallel
+    out-of-order: true
+    # Allow clean via CLI for local reset (never in production)
+    clean-disabled: false</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/application-prod.yml<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  datasource:
+    url: ${DB_URL}           # Injected by environment variable or secret manager
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: none  # Flyway owns the schema — Hibernate does nothing to DDL
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration  # Only shared migrations in production
+    out-of-order: false                # Strict version ordering
+    clean-disabled: true               # CRITICAL: never allow clean in production</code></pre>
+    </div>
+
+    <h3>Testing Strategies</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Option A — H2 In-Memory (Fast)</div>
+        <pre><code class="language-yaml"># src/test/resources/application-test.yml
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # Very fast — runs in-process memory
+    # May miss PostgreSQL-specific SQL features</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Option B — Testcontainers (Accurate)</div>
+        <pre><code class="language-java">// Real PostgreSQL container per test class
+@Testcontainers
+@SpringBootTest
+class UserRepositoryTest {
+
+  @Container
+  static PostgreSQLContainer&lt;?&gt; pg =
+    new PostgreSQLContainer&lt;&gt;("postgres:16");
+
+  @DynamicPropertySource
+  static void props(DynamicPropertyRegistry r) {
+    r.add("spring.datasource.url",      pg::getJdbcUrl);
+    r.add("spring.datasource.username", pg::getUsername);
+    r.add("spring.datasource.password", pg::getPassword);
+  }
+  // Flyway runs against real PostgreSQL automatically
+}</code></pre>
+      </div>
+    </div>
+
+    <h3>Disabling Flyway in Unit Tests</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Disable Flyway for tests that mock the repository<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// For pure unit tests that mock repositories — no real DB needed
+@SpringBootTest
+@TestPropertySource(properties = {
+    "spring.flyway.enabled=false",
+    "spring.jpa.hibernate.ddl-auto=create-drop"  // Hibernate manages schema for this test
+})
+class UserServiceUnitTest {
+
+    @MockBean
+    UserRepository userRepository;   // No real DB query — mock returns whatever you configure
+
+    @Autowired
+    UserService userService;
+
+    @Test
+    void shouldReturnUserById() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(new User()));
+        User result = userService.getUser(1L);
+        assertNotNull(result);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> This is equivalent to mocking your database layer in Jest with <code>jest.mock('./userRepository')</code>. You disable the real database connection and work with mocks. The Spring equivalent uses <code>@MockBean</code> to replace the real Spring bean with a Mockito mock that you control.
+    </div>
+  </div>
+
+  <!-- SECTION 9: Common Problems -->
+  <div class="section">
+    <h2><span class="num">9</span> Common Flyway Problems &amp; Solutions</h2>
+    <p class="section-intro">Most Flyway problems follow predictable patterns. Here are the five issues teams encounter most often, and exactly how to fix each one.</p>
+
+    <h3>Problem 1: Checksum Mismatch</h3>
+    <div class="info-box danger">
+      <strong>Error:</strong> <code>Validate failed: Migrations have failed validation. Migration checksum mismatch for migration version 3</code>
+    </div>
+    <p><strong>Cause:</strong> Someone edited a migration file that had already been applied. Even a single added space or line ending change triggers this.</p>
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Fix a checksum mismatch<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Option 1 (LOCAL DEV ONLY): Reset everything and reapply from scratch
+mvn flyway:clean flyway:migrate
+
+# Option 2: Revert the file to its original content using git
+git checkout src/main/resources/db/migration/V3__add_user_profile.sql
+
+# Option 3: Use repair to update the stored checksum to match the current file
+# ONLY if you intentionally changed the file AND it was only on your local machine
+mvn flyway:repair</code></pre>
+    </div>
+
+    <h3>Problem 2: Out-of-Order Migrations in a Team</h3>
+    <div class="info-box warning">
+      <strong>Scenario:</strong> Alice creates <code>V4__add_posts.sql</code> and merges to main. Bob was working on <code>V4__add_categories.sql</code> simultaneously. Now there are two V4 migrations — Flyway refuses to run.
+    </div>
+    <p><strong>Solution:</strong> Bob must rename his file to <code>V5__add_categories.sql</code>. Establish a team convention: always check with your team before reserving a version number. Or switch to date-based versioning (<code>V20240115__add_posts.sql</code>) to eliminate the coordination problem entirely.</p>
+    <div class="code-block-wrap">
+      <div class="code-label">yaml — Allow out-of-order during active development<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml"># application-dev.yml only — never in production
+spring:
+  flyway:
+    out-of-order: true  # Allows V3 to run even if V4 was already applied locally
+                        # Useful when developers create migrations in parallel branches</code></pre>
+    </div>
+
+    <h3>Problem 3: Failed Migration Leaves DB in a Bad State</h3>
+    <div class="info-box danger">
+      <strong>Error:</strong> <code>Migration V5 failed! Caused by: ERROR: column "nonexistent" does not exist</code><br>
+      Next startup: <code>Validate failed: Resolved migration with version 5 is still pending but is marked as failed in the schema history table</code>
+    </div>
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Recover from a failed migration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Step 1: Manually undo any partial changes the failed migration made
+#         (connect to psql and roll back what was partially done)
+docker exec -it postgres-dev psql -U postgres -d myapp
+
+# Step 2: Fix the SQL error in your migration file
+
+# Step 3: Remove the failed entry from flyway_schema_history
+mvn flyway:repair
+
+# Step 4: Flyway re-attempts the migration on next startup (or run manually)
+mvn flyway:migrate</code></pre>
+    </div>
+
+    <h3>Problem 4: Adding Flyway to an Existing Database</h3>
+    <p>If your app already has a database with a schema that Flyway did not create, you cannot just add Flyway and run migrations — V1 would try to create tables that already exist.</p>
+    <div class="code-block-wrap">
+      <div class="code-label">yaml — Baseline an existing production database<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  flyway:
+    # Tells Flyway: "treat the current state of the database as version 1 —
+    # do not run V1, just mark it as already applied and start tracking from here."
+    # Only effective on the FIRST startup when flyway_schema_history does not exist.
+    baseline-on-migrate: true
+    baseline-version: 1  # The version to treat as baseline</code></pre>
+    </div>
+    <p>After the first successful startup, remove <code>baseline-on-migrate: true</code>. Flyway only respects it when the schema history table does not yet exist.</p>
+
+    <h3>Problem 5: flyway:clean in Production</h3>
+    <div class="info-box danger">
+      <strong>Prevention is the only cure.</strong> There is no undo for <code>flyway:clean</code>. Add this to every production config file now and make it part of your onboarding checklist.
+    </div>
+    <div class="code-block-wrap">
+      <div class="code-label">yaml + xml — Disable clean everywhere except local dev<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml"># application-prod.yml (and application-staging.yml)
+spring:
+  flyway:
+    clean-disabled: true  # Throws FlywayException if flyway:clean is ever called</code></pre>
+    </div>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Also lock down the Maven plugin in non-local environments<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;plugin&gt;
+    &lt;groupId&gt;org.flywaydb&lt;/groupId&gt;
+    &lt;artifactId&gt;flyway-maven-plugin&lt;/artifactId&gt;
+    &lt;configuration&gt;
+        &lt;!-- Use Maven profile to set this per environment --&gt;
+        &lt;cleanDisabled&gt;${flyway.cleanDisabled}&lt;/cleanDisabled&gt;
+    &lt;/configuration&gt;
+&lt;/plugin&gt;
+
+&lt;!-- profiles: --&gt;
+&lt;profiles&gt;
+    &lt;profile&gt;
+        &lt;id&gt;local&lt;/id&gt;
+        &lt;properties&gt;&lt;flyway.cleanDisabled&gt;false&lt;/flyway.cleanDisabled&gt;&lt;/properties&gt;
+    &lt;/profile&gt;
+    &lt;profile&gt;
+        &lt;id&gt;prod&lt;/id&gt;
+        &lt;properties&gt;&lt;flyway.cleanDisabled&gt;true&lt;/flyway.cleanDisabled&gt;&lt;/properties&gt;
+    &lt;/profile&gt;
+&lt;/profiles&gt;</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 10: Spring Boot Integration -->
+  <div class="section">
+    <h2><span class="num">10</span> Flyway + Spring Boot Integration Deep Dive</h2>
+    <p class="section-intro">Spring Boot auto-configures Flyway when <code>flyway-core</code> is on the classpath. Understanding the startup order and the <code>flyway_schema_history</code> table helps you troubleshoot and customize the integration.</p>
+
+    <h3>Auto-Configuration Startup Order</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring Boot Startup — Flyway Integration Order</div>
+      <div class="startup-flow">
+        <div class="startup-step dark">Spring Boot Application Starts</div>
+        <div class="startup-connector"></div>
+        <div class="startup-step blue">1. DataSource configured (HikariCP connection pool)</div>
+        <div class="startup-connector"></div>
+        <div class="startup-step orange">2. FlywayAutoConfiguration detects flyway-core on classpath</div>
+        <div class="startup-connector"></div>
+        <div class="startup-step green">3. Flyway scans classpath:db/migration for SQL and Java files</div>
+        <div class="startup-connector"></div>
+        <div class="startup-step green">4. Validates checksums of every previously applied migration</div>
+        <div class="startup-connector"></div>
+        <div class="startup-step green">5. Applies all pending migrations in version order</div>
+        <div class="startup-connector"></div>
+        <div class="startup-step blue">6. Hibernate EntityManagerFactory created — validates schema</div>
+        <div class="startup-connector"></div>
+        <div class="startup-step dark">Application is ready to serve requests</div>
+      </div>
+      <div style="text-align:center;font-size:0.78rem;color:var(--gray-500);margin-top:14px;">
+        Flyway always runs <em>before</em> Hibernate. The schema must exist before JPA validates entity mappings against it.
+      </div>
+    </div>
+
+    <h3>Inspecting the flyway_schema_history Table</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">SQL — What Flyway stores in the tracking table<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">-- See the full migration history
+SELECT
+    installed_rank,
+    version,
+    description,
+    type,
+    script,
+    checksum,
+    installed_on,
+    execution_time,
+    success
+FROM flyway_schema_history
+ORDER BY installed_rank;
+
+-- Typical output:
+-- rank | version | description           | type | script                        | checksum   | success
+--   1  |    1    | create users table    | SQL  | V1__create_users_table.sql    | 1234567890 | true
+--   2  |    2    | create posts table    | SQL  | V2__create_posts_table.sql    | 2345678901 | true
+--   3  |    3    | add user profile      | SQL  | V3__add_user_profile.sql      | 3456789012 | true
+--   4  |    4    | create indexes        | SQL  | V4__create_indexes.sql        | 4567890123 | true
+--   5  |    5    | seed initial data     | SQL  | V5__seed_initial_data.sql     | 5678901234 | true
+--   6  |  null   | create user view      | SQL  | R__create_user_view.sql       | 6789012345 | true</code></pre>
+    </div>
+
+    <h3>Programmatic Flyway Customization</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — FlywayConfigurationCustomizer for advanced config<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.config;
+
+import org.flywaydb.core.api.configuration.FluentConfiguration;
+import org.springframework.boot.autoconfigure.flyway.FlywayConfigurationCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class FlywayConfig {
+
+    /**
+     * FlywayConfigurationCustomizer lets you programmatically add to what is in application.yml.
+     * Useful for: dynamic locations, SQL placeholder values, custom resolvers.
+     */
+    @Bean
+    public FlywayConfigurationCustomizer flywayConfigCustomizer() {
+        return (FluentConfiguration config) -> {
+            // SQL placeholder replacements — use ${schema} in your SQL files
+            // like: SELECT * FROM ${schema}.users
+            config.placeholders(java.util.Map.of(
+                "schema", "public",
+                "appVersion", "1.0.0"
+            ));
+
+            // Encoding for SQL files (default is UTF-8 — listed for clarity)
+            config.encoding("UTF-8");
+        };
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Do not manually modify flyway_schema_history</strong> except through <code>mvn flyway:repair</code>. Direct edits to the tracking table can leave Flyway in an inconsistent state where it refuses to run any further migrations.
+    </div>
+  </div>
+
+  <!-- SECTION 11: Practice Tasks -->
+  <div class="practice-section">
+    <h2>Practice Tasks</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Hands-on Setup</div>
+        <div class="task-title">Build a Full Migration Stack from Scratch</div>
+        <div class="task-desc">Take the Spring Boot project from Day 8. Remove <code>ddl-auto: update</code> and replace it with <code>ddl-auto: validate</code>. Add the Flyway dependency to pom.xml. Create the five versioned migration files (V1 through V5) and the repeatable view migration (R__create_user_view.sql) in <code>src/main/resources/db/migration/</code>. Start the app and verify in the logs that Flyway runs all migrations successfully. Then connect to psql and query <code>flyway_schema_history</code> to confirm all entries have <code>success = true</code> and correct checksums stored.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Break and Repair</div>
+        <div class="task-title">Intentionally Cause a Checksum Mismatch and Fix It</div>
+        <div class="task-desc">After completing Task 1, open <code>V2__create_posts_table.sql</code> and add a comment at the top: <code>-- edited after apply</code>. Save and restart the app. Observe the checksum mismatch error in the logs. Restore the file using <code>git checkout</code> and confirm clean startup. As a bonus: write a new V6 migration with an intentional SQL error (reference a column that does not exist). Observe the failure. Run <code>mvn flyway:repair</code>, fix the SQL, and run <code>mvn flyway:migrate</code> to successfully apply it.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Multi-Environment Config</div>
+        <div class="task-title">Separate Dev and Prod Flyway Configuration</div>
+        <div class="task-desc">Create <code>application-dev.yml</code> with <code>out-of-order: true</code>, <code>clean-disabled: false</code>, and two migration locations: the shared <code>classpath:db/migration</code> and a dev-specific <code>classpath:db/migration/dev</code>. Inside the dev folder, create <code>V1__dev_seed_users.sql</code> that inserts 10 test users with hashed passwords. Create <code>application-prod.yml</code> with <code>clean-disabled: true</code>, <code>out-of-order: false</code>, and only the shared migration location. Start the app with <code>-Dspring.profiles.active=dev</code> and verify the test users are present. Start with <code>-Dspring.profiles.active=prod</code> and verify the test users are NOT inserted.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 12: Interview Q&A -->
+  <div class="interview-section">
+    <h2>Interview Q&amp;A</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+          What is the difference between versioned and repeatable migrations in Flyway?
+          <span class="arrow">&#8964;</span>
+        </div>
+        <div class="qa-a">
+          <p><strong>Versioned migrations (V prefix)</strong> run exactly once, in ascending version order, and are never re-applied. Version numbers must be unique. Once applied, the file must not be modified — the checksum is stored and validated on every startup. They are used for schema changes: CREATE TABLE, ALTER TABLE, CREATE INDEX, DROP COLUMN.</p>
+          <p><strong>Repeatable migrations (R prefix)</strong> are re-applied whenever their file content changes — whenever the checksum changes. They have no version number and always run after all versioned migrations. They are used for objects that can be safely dropped and recreated: views (<code>CREATE OR REPLACE VIEW</code>), stored procedures, functions, and reference data.</p>
+          <p>The Node.js analogy: versioned migrations are like numbered Knex migrations that run exactly once. Repeatable migrations are like running <code>CREATE OR REPLACE VIEW</code> in a deploy script on every release — idempotent, always reflecting the latest definition.</p>
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+          What happens if you modify an already-applied migration script?
+          <span class="arrow">&#8964;</span>
+        </div>
+        <div class="qa-a">
+          <p>Flyway throws a validation error on the next application startup: <code>Validate failed: Migration checksum mismatch for migration version X</code>. The application refuses to start until the issue is resolved.</p>
+          <p>Flyway stores a CRC32 checksum of every applied migration file in <code>flyway_schema_history</code>. On startup, it recomputes the checksum for each file and compares against the stored value. Even adding a single space or changing a comment will cause a mismatch.</p>
+          <p><strong>The fix:</strong> Revert the file to its original content using git. If you need the change in the database, create a new versioned migration with the next version number. <code>mvn flyway:repair</code> can update the stored checksum to match the modified file, but only do this on your local machine if you are absolutely sure the actual SQL was not applied in any other environment.</p>
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+          How does Flyway track which migrations have been applied?
+          <span class="arrow">&#8964;</span>
+        </div>
+        <div class="qa-a">
+          <p>Flyway maintains a table called <code>flyway_schema_history</code> in the target database schema. This table stores one row per applied migration with: version number, description, migration type (SQL or Java), script filename, CRC32 checksum, who applied it, when (timestamp), execution time in milliseconds, and whether it succeeded (<code>success</code> boolean).</p>
+          <p>On every startup, Flyway queries this table to determine which migrations have been applied. It then scans the configured <code>locations</code> for migration files. It compares the two lists: files already in <code>schema_history</code> get checksum-validated, files not yet in the table are the pending migrations to apply in order.</p>
+          <p>This is conceptually identical to how Knex uses <code>knex_migrations</code> or TypeORM uses <code>migrations</code> — a database-side record of what has been executed, serving as the source of truth across all environments.</p>
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+          How do you handle database migrations in a CI/CD pipeline?
+          <span class="arrow">&#8964;</span>
+        </div>
+        <div class="qa-a">
+          <p>Two common patterns:</p>
+          <p><strong>Pattern 1 — Auto-migrate on startup (simpler):</strong> Leave <code>spring.flyway.enabled=true</code> and deploy the application. Flyway runs migrations before the app serves traffic. Works well for single-instance deployments. The risk is that if the migration fails, the app fails to start — which is actually the desired behavior (fail fast rather than start with an inconsistent schema).</p>
+          <p><strong>Pattern 2 — Separate migration step (safer for zero-downtime):</strong> Run <code>mvn flyway:migrate</code> as a dedicated CI/CD step before deploying the new app version. This allows you to validate the migration succeeded, run smoke tests against the updated schema, and only then route traffic to the new version. Preferred for blue-green or canary deployments.</p>
+          <p>Key CI/CD practices: (1) run <code>mvn flyway:validate</code> in CI to catch checksum mismatches before any deployment, (2) use environment variables for database credentials, (3) never run <code>flyway:clean</code> in any automated pipeline, (4) test migrations against a staging database that mirrors production data volume.</p>
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+          What is the difference between flyway:repair and flyway:clean?
+          <span class="arrow">&#8964;</span>
+        </div>
+        <div class="qa-a">
+          <p><strong>flyway:repair</strong> is targeted and non-destructive. It performs two things: (1) removes failed migration entries from <code>flyway_schema_history</code> — migrations that ran but threw an error and are marked <code>success = false</code>; (2) re-aligns checksums of applied migrations to match the current files on disk, useful after an authorized edit. It does NOT re-run any SQL or touch your actual database tables or data.</p>
+          <p><strong>flyway:clean</strong> is completely and irreversibly destructive. It drops every single object in the configured schema — all tables, views, sequences, functions, types, and triggers — and then removes the <code>flyway_schema_history</code> table itself. After clean, the schema is empty. You must run <code>flyway:migrate</code> to rebuild it from scratch.</p>
+          <p>Mental model: <code>repair</code> fixes the Flyway history table metadata. <code>clean</code> destroys your entire database. Use <code>repair</code> in production environments to recover from failures. Use <code>clean</code> only on your local development machine. Disable <code>clean</code> in production with <code>spring.flyway.clean-disabled=true</code>.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Resources -->
+  <div class="resources-section">
+    <h2>Resources</h2>
+    <div class="resource-list">
+      <a href="https://flywaydb.org/documentation/" class="resource-link" target="_blank" rel="noopener">
+        <div class="resource-icon">&#128218;</div>
+        <div>
+          <div class="resource-name">Flyway Official Documentation</div>
+          <div class="resource-desc">Complete reference for all configuration options, migration types, Maven/Gradle plugin commands, and database support matrix.</div>
+        </div>
+      </a>
+      <a href="https://docs.spring.io/spring-boot/docs/current/reference/html/data.html#data.sql.flyway" class="resource-link" target="_blank" rel="noopener">
+        <div class="resource-icon">&#127807;</div>
+        <div>
+          <div class="resource-name">Spring Boot Flyway Auto-Configuration Reference</div>
+          <div class="resource-desc">Official Spring Boot docs covering FlywayAutoConfiguration, all spring.flyway.* properties, and integration with Spring profiles.</div>
+        </div>
+      </a>
+      <a href="https://flywaydb.org/documentation/concepts/migrations" class="resource-link" target="_blank" rel="noopener">
+        <div class="resource-icon">&#128268;</div>
+        <div>
+          <div class="resource-name">Flyway Migration Concepts</div>
+          <div class="resource-desc">Deep dive into versioned, repeatable, and undo migrations with examples and naming convention rules from the Flyway team.</div>
+        </div>
+      </a>
+      <a href="https://testcontainers.com/guides/testing-spring-boot-rest-api-using-testcontainers/" class="resource-link" target="_blank" rel="noopener">
+        <div class="resource-icon">&#128187;</div>
+        <div>
+          <div class="resource-name">Testcontainers + Spring Boot Guide</div>
+          <div class="resource-desc">How to spin up a real PostgreSQL container in integration tests — the most production-accurate testing strategy for Flyway migrations.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <a href="day8.html" class="bottom-btn">
+      &#8592; Day 8: PostgreSQL &amp; Transactions
+    </a>
+    <a href="day10.html" class="bottom-btn next">
+      Day 10: Spring Data JPA Deep Dive &#8594;
+    </a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function copyCode(btn) {
+    const pre = btn.closest('.code-label').nextElementSibling;
+    const text = pre ? pre.textContent : '';
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.style.color = '#a8e063';
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.style.color = '';
+      }, 2000);
+    });
+  }
+</script>
+</body>
+</html>

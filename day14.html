@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 14 — RBAC &amp; Method-Level Security | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* RBAC diagram */
+    .rbac-diagram { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+    .rbac-node { border-radius: 10px; padding: 14px 20px; text-align: center; font-size: 0.82rem; font-weight: 700; min-width: 110px; }
+    .rbac-node.user { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .rbac-node.role { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .rbac-node.perm { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .rbac-arrow { font-size: 1.6rem; color: var(--gray-500); padding: 0 10px; }
+    .rbac-stack { display: flex; flex-direction: column; gap: 8px; }
+
+    /* URL security pattern diagram */
+    .url-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; font-size: 0.83rem; }
+    .url-row.admin { background: #fdecea; border-left: 4px solid var(--red); }
+    .url-row.user { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .url-row.public { background: var(--green-light); border-left: 4px solid var(--green); }
+    .url-pattern { font-family: monospace; font-weight: 700; flex: 1; font-size: 0.8rem; }
+    .url-rule { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+    .url-rule.red { background: var(--red); color: #fff; }
+    .url-rule.blue { background: var(--blue); color: #fff; }
+    .url-rule.green { background: var(--green); color: #fff; }
+
+    /* Pre/Post authorize comparison */
+    .annotation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .annotation-grid { grid-template-columns: 1fr; } }
+    .annotation-card { border-radius: 10px; overflow: hidden; border: 2px solid var(--gray-200); }
+    .annotation-card-header { padding: 12px 16px; font-weight: 800; font-size: 0.85rem; }
+    .annotation-card-header.pre { background: var(--blue); color: #fff; }
+    .annotation-card-header.post { background: var(--orange); color: #fff; }
+    .annotation-card-body { padding: 14px 16px; font-size: 0.82rem; background: var(--gray-50); }
+    .annotation-card-body li { margin-bottom: 6px; margin-left: 16px; }
+
+    /* Warning mistake boxes */
+    .mistake-list { display: flex; flex-direction: column; gap: 12px; }
+    .mistake { background: var(--red-light); border: 1px solid #fca5a5; border-left: 4px solid var(--red); border-radius: 10px; padding: 14px 18px; font-size: 0.87rem; }
+    .mistake strong { color: var(--red); display: block; margin-bottom: 4px; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 14 of 30</span>
+  <div class="nav-right">
+    <a href="day13.html" class="nav-btn">&#8592; Day 13</a>
+    <a href="day15.html" class="nav-btn">Day 15 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 3: Security &amp; Auth &bull; Day 14</div>
+  <h1>RBAC &amp; Method-Level Security</h1>
+  <div class="hero-sub">Control access at every layer — URLs, methods, and individual objects</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">@PreAuthorize</span>
+    <span class="hero-tag">@PostAuthorize</span>
+    <span class="hero-tag">SpEL</span>
+    <span class="hero-tag">PermissionEvaluator</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand Role-Based Access Control (RBAC) and how Spring Security models it</li>
+      <li>Know the crucial difference between hasRole() and hasAuthority()</li>
+      <li>Store roles in the database and map them to GrantedAuthority</li>
+      <li>Secure URLs with requestMatchers and rule ordering</li>
+      <li>Use @PreAuthorize and @PostAuthorize with SpEL expressions</li>
+      <li>Filter collections with @PreFilter and @PostFilter</li>
+      <li>Implement a custom PermissionEvaluator for complex authorization</li>
+      <li>Get the current user in both the controller and service layers</li>
+      <li>Test method security with @WithMockUser</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> What is RBAC?</h2>
+    <p class="section-intro">Role-Based Access Control (RBAC) is an authorization model where permissions are grouped into roles, and roles are assigned to users. Instead of granting individual permissions directly to each user, you say "User Alice has the ADMIN role" and the ADMIN role carries all admin permissions.</p>
+
+    <h3>The Core Concept</h3>
+    <p>Rather than checking "can user Alice delete posts?" everywhere in code, you declare "ADMIN role can delete posts" once and then simply check if the current user is an ADMIN. This scales cleanly — adding a new admin just means assigning the ADMIN role, not updating a hundred permission checks.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">RBAC: User &rarr; Roles &rarr; Permissions</div>
+      <div class="rbac-diagram">
+        <div class="rbac-node user">
+          <div style="font-size:0.7rem;font-weight:800;margin-bottom:6px;">USER</div>
+          <div>alice@example.com</div>
+        </div>
+        <div class="rbac-arrow">&#8594;</div>
+        <div class="rbac-stack">
+          <div class="rbac-node role">ADMIN</div>
+          <div class="rbac-node role">MODERATOR</div>
+        </div>
+        <div class="rbac-arrow">&#8594;</div>
+        <div class="rbac-stack">
+          <div class="rbac-node perm">read:users</div>
+          <div class="rbac-node perm">write:posts</div>
+          <div class="rbac-node perm">delete:comments</div>
+          <div class="rbac-node perm">ban:users</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Node.js Parallel: Role Middleware in Express</h3>
+    <p>In Express you probably wrote a middleware like this and placed it on protected routes:</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js / Express — Role Middleware</div>
+        <pre><code class="language-javascript">// Middleware factory
+function requireRole(...roles) {
+  return (req, res, next) => {
+    const userRoles = req.user?.roles ?? [];
+    const hasRole = roles.some(r =>
+      userRoles.includes(r)
+    );
+    if (!hasRole) {
+      return res.status(403).json({
+        error: 'Forbidden'
+      });
+    }
+    next();
+  };
+}
+
+// Usage on routes
+router.delete(
+  '/users/:id',
+  requireRole('ADMIN'),
+  deleteUser
+);
+
+router.post(
+  '/posts',
+  requireRole('ADMIN', 'EDITOR'),
+  createPost
+);</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot — @PreAuthorize</div>
+        <pre><code class="language-java">// Same concept, but declarative on the method
+// No manual middleware wiring needed
+
+@RestController
+public class UserController {
+
+  // Only ADMIN can delete users
+  @DeleteMapping("/users/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
+  public void deleteUser(@PathVariable Long id) {
+    userService.delete(id);
+  }
+
+  // ADMIN or EDITOR can create posts
+  @PostMapping("/posts")
+  @PreAuthorize("hasAnyRole('ADMIN','EDITOR')")
+  public Post createPost(
+    @RequestBody CreatePostRequest req) {
+    return postService.create(req);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Key Insight:</strong> Spring Security's approach is declarative. Instead of writing middleware functions that inspect <code>req.user</code>, you annotate the method and Spring's AOP proxy intercepts the call, checks the security context, and either allows or blocks execution — before your code runs.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Role vs Authority — The Crucial Distinction</h2>
+    <p class="section-intro">This is one of the most common sources of bugs for Spring Security newcomers. hasRole() and hasAuthority() look similar but behave differently because of a prefix convention.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Concept</th>
+          <th>Examples</th>
+          <th>Stored as (in Spring Security)</th>
+          <th>Check with</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Role</strong></td>
+          <td>ADMIN, USER, MODERATOR</td>
+          <td><code>ROLE_ADMIN</code> (prefixed)</td>
+          <td><code>hasRole('ADMIN')</code></td>
+        </tr>
+        <tr>
+          <td><strong>Authority / Permission</strong></td>
+          <td>read:users, write:posts, delete:comments</td>
+          <td><code>read:users</code> (exact string)</td>
+          <td><code>hasAuthority('read:users')</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>The ROLE_ Prefix Rule</h3>
+    <p>Spring Security automatically prepends <code>ROLE_</code> when using <code>hasRole()</code>. This means <code>hasRole('ADMIN')</code> checks for <code>ROLE_ADMIN</code> in the user's granted authorities. If you store <code>ROLE_ADMIN</code> in your database and call <code>hasRole('ROLE_ADMIN')</code> — it will check for <code>ROLE_ROLE_ADMIN</code> and always fail.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — hasRole vs hasAuthority<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// hasRole('ADMIN') checks for GrantedAuthority "ROLE_ADMIN"
+// The ROLE_ prefix is added automatically
+@PreAuthorize("hasRole('ADMIN')")
+public void adminOnly() { }
+
+// hasAuthority('ROLE_ADMIN') checks for EXACT string "ROLE_ADMIN"
+// Both of these are equivalent:
+@PreAuthorize("hasAuthority('ROLE_ADMIN')")
+public void adminOnly2() { }
+
+// Fine-grained permissions — use hasAuthority with exact string
+@PreAuthorize("hasAuthority('write:posts')")
+public Post createPost(CreatePostRequest request) { return null; }
+
+// WRONG — this checks for "ROLE_write:posts" which doesn't exist!
+// @PreAuthorize("hasRole('write:posts')")  // Bug!</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Best Practice:</strong> Use <code>hasRole()</code> for coarse-grained role checks (ADMIN, USER, MODERATOR). Use <code>hasAuthority()</code> for fine-grained permission checks (read:users, write:posts). For most applications, roles alone are sufficient. Add fine-grained permissions only when different users with the same role need different access to specific resources.
+    </div>
+
+    <div class="info-box warning">
+      <strong>Common Bug Alert:</strong> If you store roles as <code>ROLE_ADMIN</code> in your DB, map them as <code>new SimpleGrantedAuthority(role.getName())</code> (no extra prefix) and use <code>hasRole('ADMIN')</code> in annotations. If you store just <code>ADMIN</code>, map them as <code>new SimpleGrantedAuthority("ROLE_" + role.getName())</code>. Never mix both approaches.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Storing Roles in the Database</h2>
+    <p class="section-intro">Roles are almost always stored in a database, typically in a many-to-many relationship between users and roles. The key integration point is the UserDetails.getAuthorities() method which Spring Security calls to determine what a user can do.</p>
+
+    <h3>User-Role Many-to-Many Relationship</h3>
+    <p>Recall the JPA many-to-many pattern from Day 7. Users and roles have a classic join-table relationship:</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Role Entity<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Entity
+@Table(name = "roles")
+public class Role {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(unique = true, nullable = false)
+    private String name; // Store as "ADMIN", "USER", "MODERATOR"
+                         // (without ROLE_ prefix — we add it in getAuthorities())
+
+    // getters, setters...
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — User Entity implementing UserDetails<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Entity
+@Table(name = "users")
+public class User implements UserDetails {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(unique = true, nullable = false)
+    private String email;
+
+    @Column(nullable = false)
+    private String password; // BCrypt hashed
+
+    // Many-to-many: one user can have many roles
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "user_roles",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "role_id")
+    )
+    private Set&lt;Role&gt; roles = new HashSet&lt;&gt;();
+
+    // THIS is the critical method Spring Security calls
+    @Override
+    public Collection&lt;? extends GrantedAuthority&gt; getAuthorities() {
+        return roles.stream()
+            .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getName()))
+            .collect(Collectors.toList());
+        // Produces: [ROLE_ADMIN, ROLE_MODERATOR]
+        // hasRole('ADMIN') will match ROLE_ADMIN
+    }
+
+    @Override
+    public String getUsername() { return email; }
+
+    @Override
+    public boolean isAccountNonExpired() { return true; }
+
+    @Override
+    public boolean isAccountNonLocked() { return true; }
+
+    @Override
+    public boolean isCredentialsNonExpired() { return true; }
+
+    @Override
+    public boolean isEnabled() { return true; }
+
+    // other getters/setters...
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is equivalent to storing <code>user.roles = ['ADMIN', 'MODERATOR']</code> in your database and then in your JWT payload including <code>roles: ['ADMIN', 'MODERATOR']</code>. Spring Security reads from <code>getAuthorities()</code> the same way your Express middleware reads from <code>req.user.roles</code>.
+    </div>
+
+    <div class="info-box warning">
+      <strong>FetchType.EAGER on Roles:</strong> <code>FetchType.EAGER</code> on roles is acceptable here because the roles set is small (usually 1–3 per user) and Spring Security needs them on every request. For large collections, EAGER would cause performance issues — but for roles, it is appropriate.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> URL-Level Security in SecurityFilterChain</h2>
+    <p class="section-intro">The first line of defense is securing URLs in your SecurityFilterChain configuration. Before requests even reach your controllers, Spring Security checks URL-level rules. Think of this as your Express router-level middleware but centralized in one place.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">URL Security Rules — Specific Before General (Order Matters!)</div>
+      <div class="url-row admin">
+        <span class="url-pattern">/api/admin/**</span>
+        <span class="url-rule red">hasRole('ADMIN')</span>
+      </div>
+      <div class="url-row admin">
+        <span class="url-pattern">/api/users/{id}/delete</span>
+        <span class="url-rule red">hasAnyRole('ADMIN','MODERATOR')</span>
+      </div>
+      <div class="url-row user">
+        <span class="url-pattern">/api/users/**</span>
+        <span class="url-rule blue">authenticated()</span>
+      </div>
+      <div class="url-row public">
+        <span class="url-pattern">/api/auth/**</span>
+        <span class="url-rule green">permitAll()</span>
+      </div>
+      <div class="url-row public">
+        <span class="url-pattern">/actuator/health</span>
+        <span class="url-rule green">permitAll()</span>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — SecurityFilterChain URL Authorization<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity  // Required for @PreAuthorize to work!
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                // IMPORTANT: Most specific rules FIRST
+                // If you put permitAll() for /** first, nothing else is checked
+
+                // Admin-only endpoints
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/users/**").hasRole("ADMIN")
+
+                // Multiple roles allowed
+                .requestMatchers("/api/moderation/**")
+                    .hasAnyRole("ADMIN", "MODERATOR")
+
+                // Fine-grained authority check
+                .requestMatchers(HttpMethod.POST, "/api/posts")
+                    .hasAuthority("write:posts")
+
+                // Any authenticated user
+                .requestMatchers("/api/profile/**").authenticated()
+
+                // Public endpoints — no auth required
+                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/public/**").permitAll()
+                .requestMatchers("/actuator/health").permitAll()
+
+                // Everything else requires authentication
+                .anyRequest().authenticated()
+            )
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box danger">
+      <strong>Rule Ordering is Critical:</strong> Spring Security evaluates rules in order and uses the FIRST match. If you put <code>.anyRequest().permitAll()</code> before specific rules, everything becomes public. Always put specific paths before wildcards, and more restrictive rules before less restrictive ones.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> @EnableMethodSecurity</h2>
+    <p class="section-intro">URL-level security is good but coarse. What if you need the same endpoint to behave differently based on the caller's role? Or what if you want security tied to the business logic, not the URL structure? Method-level security solves this.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Enabling Method Security<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity(
+    prePostEnabled = true,  // Enables @PreAuthorize, @PostAuthorize (default: true)
+    securedEnabled = true,  // Enables @Secured (default: false)
+    jsr250Enabled = true    // Enables @RolesAllowed (default: false)
+)
+public class SecurityConfig {
+    // ...
+}
+
+// @EnableMethodSecurity replaces the DEPRECATED:
+// @EnableGlobalMethodSecurity(prePostEnabled = true)
+// If you see @EnableGlobalMethodSecurity in older code, update it!</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Most Common Mistake:</strong> @PreAuthorize annotations silently do nothing if <code>@EnableMethodSecurity</code> is missing from your configuration. There is no error — the method just executes for everyone. Always add this annotation to your security configuration class.
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is similar to registering your role-checking middleware globally in Express. Without <code>app.use(roleMiddleware)</code>, route-level <code>router.get('/', requireRole('ADMIN'), handler)</code> calls would never trigger the middleware. <code>@EnableMethodSecurity</code> is that global registration.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> @PreAuthorize — Guard Before Execution</h2>
+    <p class="section-intro">@PreAuthorize evaluates a Spring Expression Language (SpEL) expression BEFORE the method executes. If the expression returns false, Spring throws AccessDeniedException and the method body never runs. This is the annotation you will use most often.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @PreAuthorize Examples<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    // Simple role check
+    @PreAuthorize("hasRole('ADMIN')")
+    public void deleteUser(Long id) {
+        userRepository.deleteById(id);
+    }
+
+    // Fine-grained authority
+    @PreAuthorize("hasAuthority('write:posts')")
+    public Post createPost(CreatePostRequest request) {
+        return postRepository.save(mapper.toEntity(request));
+    }
+
+    // Multiple roles — OR logic
+    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    public void moderateContent(Long contentId) {
+        // ...
+    }
+
+    // SpEL: admin can access any user, regular user can only access their own data
+    // #userId refers to the method parameter named userId
+    // authentication.principal.id is the logged-in user's id from UserDetails
+    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
+    public User getUserById(Long userId) {
+        return userRepository.findById(userId).orElseThrow();
+    }
+
+    // Delegate to a Spring bean method for complex logic
+    // @postService is the Spring bean named "postService"
+    // authentication.name is the logged-in username
+    @PreAuthorize("@postService.isOwner(#postId, authentication.name)")
+    public void deletePost(Long postId) {
+        postRepository.deleteById(postId);
+    }
+
+    // Combined: must be authenticated AND have permission
+    @PreAuthorize("isAuthenticated() and hasAuthority('read:reports')")
+    public List&lt;Report&gt; getReports() {
+        return reportRepository.findAll();
+    }
+}</code></pre>
+    </div>
+
+    <h3>SpEL Variables Available in @PreAuthorize</h3>
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>SpEL Expression</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>authentication</code></td>
+          <td>The Authentication object from the security context</td>
+        </tr>
+        <tr>
+          <td><code>authentication.name</code></td>
+          <td>The username (result of getUsername())</td>
+        </tr>
+        <tr>
+          <td><code>authentication.principal</code></td>
+          <td>The UserDetails object — cast to your custom User class for custom fields</td>
+        </tr>
+        <tr>
+          <td><code>#paramName</code></td>
+          <td>Method parameter by name — requires <code>-parameters</code> compiler flag or Spring 6</td>
+        </tr>
+        <tr>
+          <td><code>@beanName</code></td>
+          <td>Reference any Spring bean — great for complex logic</td>
+        </tr>
+        <tr>
+          <td><code>returnObject</code></td>
+          <td>The method's return value — available only in @PostAuthorize</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>Accessing Custom User Fields:</strong> If your <code>User</code> class has a custom field like <code>id</code> or <code>organizationId</code>, cast the principal: <code>"(T(com.example.User) authentication.principal).organizationId == #orgId"</code>. Alternatively, use <code>@beanName.method(authentication)</code> to avoid messy SpEL casts.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> @PostAuthorize — Guard After Execution</h2>
+    <p class="section-intro">@PostAuthorize evaluates AFTER the method executes. The method runs, produces a return value, and then the SpEL expression is checked. If the check fails, AccessDeniedException is thrown and the return value is discarded. Use this when you need to inspect the returned object to decide if the caller should see it.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @PostAuthorize Example<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// The method runs, fetches the Post from DB
+// THEN checks: is the logged-in user the owner of this post?
+// If not, throws AccessDeniedException (even though DB was already queried)
+@PostAuthorize("returnObject.ownerEmail == authentication.name")
+public Post getPost(Long id) {
+    return postRepository.findById(id)
+        .orElseThrow(() -> new EntityNotFoundException("Post not found"));
+}
+
+// More complex: admin sees all, user sees only their own
+@PostAuthorize("hasRole('ADMIN') or returnObject.ownerEmail == authentication.name")
+public Document getDocument(Long id) {
+    return documentRepository.findById(id).orElseThrow();
+}</code></pre>
+    </div>
+
+    <div class="annotation-grid">
+      <div class="annotation-card">
+        <div class="annotation-card-header pre">@PreAuthorize — Use When</div>
+        <div class="annotation-card-body">
+          <ul>
+            <li>You can determine access from the method parameters alone</li>
+            <li>No DB query needed to make the decision</li>
+            <li>You want to avoid executing expensive logic if unauthorized</li>
+            <li>90% of your use cases — prefer this over @PostAuthorize</li>
+          </ul>
+        </div>
+      </div>
+      <div class="annotation-card">
+        <div class="annotation-card-header post">@PostAuthorize — Use When</div>
+        <div class="annotation-card-body">
+          <ul>
+            <li>You need to inspect the returned object to decide access</li>
+            <li>The returned object has ownership/tenant info not in parameters</li>
+            <li>You want to hide the existence of a resource (always returns 403, not 404)</li>
+            <li>Use sparingly — the method ALWAYS executes even if access is denied</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> @PreFilter / @PostFilter — Filtering Collections</h2>
+    <p class="section-intro">When a method returns a collection, @PostFilter filters the elements, keeping only those for which the SpEL expression returns true. @PreFilter does the same for input collections. The variable <code>filterObject</code> refers to each element in the collection.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @PostFilter and @PreFilter<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Returns ALL posts from DB, then filters in Java memory
+// Only posts owned by the current user are returned
+@PostFilter("filterObject.ownerEmail == authentication.name")
+public List&lt;Post&gt; getAllPosts() {
+    return postRepository.findAll(); // Loads EVERYTHING from DB first
+}
+
+// Better approach: filter in the DB query, not in memory
+// @PostFilter is redundant here but shown for illustration
+public List&lt;Post&gt; getMyPosts(String email) {
+    return postRepository.findByOwnerEmail(email); // DB-level filter
+}
+
+// @PreFilter: filter a collection BEFORE passing to the method
+// Removes any post IDs from the input list that the user doesn't own
+@PreFilter("@postService.isOwner(filterObject, authentication.name)")
+public void deletePosts(List&lt;Long&gt; postIds) {
+    postRepository.deleteAllById(postIds);
+}</code></pre>
+    </div>
+
+    <div class="info-box danger">
+      <strong>Performance Warning — @PostFilter Anti-Pattern:</strong> @PostFilter loads ALL records from the database and then filters them in Java memory. For a table with 1 million rows and a user who owns 10 of them, this loads 1 million rows just to return 10. Always prefer filtering at the database level (Spring Data query method or JPQL WHERE clause). Use @PostFilter only for small, bounded collections where a DB query would be more complex.
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> @Secured — Simpler Annotation</h2>
+    <p class="section-intro">@Secured is a simpler, older annotation that only supports role-based checks with no SpEL. You must use the full role string including the ROLE_ prefix. It is enabled with <code>securedEnabled = true</code> in @EnableMethodSecurity.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">@Secured — Simple but Limited</div>
+        <pre><code class="language-java">// Must include ROLE_ prefix explicitly
+// No SpEL, no complex expressions
+// Multiple values = OR logic
+@Secured({"ROLE_ADMIN", "ROLE_MODERATOR"})
+public void moderateContent(Long id) {
+    // Only ADMIN or MODERATOR can call this
+}
+
+// Single role
+@Secured("ROLE_ADMIN")
+public void adminAction() { }</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">@PreAuthorize — Flexible and Preferred</div>
+        <pre><code class="language-java">// Equivalent to @Secured({"ROLE_ADMIN","ROLE_MODERATOR"})
+// No ROLE_ prefix needed — hasRole() adds it
+@PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+public void moderateContent(Long id) { }
+
+// Goes far beyond what @Secured can do:
+@PreAuthorize(
+  "hasRole('ADMIN') or #userId == authentication.principal.id"
+)
+public User getUser(Long userId) { return null; }</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>When to Use @Secured:</strong> Prefer <code>@PreAuthorize</code> for all new code — it is more powerful and consistent. @Secured is useful only in legacy codebases where you want to avoid migrating, or when you intentionally want to restrict your security annotations to role-only checks to prevent accidental complexity in SpEL expressions.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Custom PermissionEvaluator</h2>
+    <p class="section-intro">For complex authorization logic that does not fit cleanly into a SpEL expression, implement PermissionEvaluator. This is the Spring Security equivalent of writing a full authorization service — your logic lives in a testable Java class, not embedded in annotation strings.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — CustomPermissionEvaluator<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class CustomPermissionEvaluator implements PermissionEvaluator {
+
+    @Autowired
+    private PostRepository postRepository;
+
+    // Called when target is the domain object itself:
+    // @PreAuthorize("hasPermission(#post, 'edit')")
+    @Override
+    public boolean hasPermission(
+            Authentication auth,
+            Object targetDomainObject,
+            Object permission) {
+        if (auth == null || targetDomainObject == null) return false;
+
+        if (targetDomainObject instanceof Post post) {
+            return switch (permission.toString()) {
+                case "edit"   -> post.getOwnerEmail().equals(auth.getName())
+                                 || hasRole(auth, "ADMIN");
+                case "delete" -> hasRole(auth, "ADMIN");
+                case "view"   -> true; // public posts visible to all authenticated users
+                default       -> false;
+            };
+        }
+        return false;
+    }
+
+    // Called when target is identified by ID and type:
+    // @PreAuthorize("hasPermission(#postId, 'Post', 'edit')")
+    @Override
+    public boolean hasPermission(
+            Authentication auth,
+            Serializable targetId,
+            String targetType,
+            Object permission) {
+        if ("Post".equals(targetType)) {
+            Post post = postRepository.findById((Long) targetId).orElse(null);
+            if (post == null) return false;
+            return hasPermission(auth, post, permission);
+        }
+        return false;
+    }
+
+    private boolean hasRole(Authentication auth, String role) {
+        return auth.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_" + role));
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Register and Use CustomPermissionEvaluator<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Register the evaluator in your MethodSecurityConfig
+@Configuration
+@EnableMethodSecurity
+public class MethodSecurityConfig {
+
+    @Autowired
+    private CustomPermissionEvaluator permissionEvaluator;
+
+    @Bean
+    public MethodSecurityExpressionHandler methodSecurityExpressionHandler() {
+        DefaultMethodSecurityExpressionHandler handler =
+            new DefaultMethodSecurityExpressionHandler();
+        handler.setPermissionEvaluator(permissionEvaluator);
+        return handler;
+    }
+}
+
+// Now use hasPermission() in annotations:
+@Service
+public class PostService {
+
+    // Pass the domain object — uses the first hasPermission() overload
+    @PreAuthorize("hasPermission(#post, 'edit')")
+    public Post updatePost(Post post) {
+        return postRepository.save(post);
+    }
+
+    // Pass just the ID — uses the second overload, loads the object internally
+    @PreAuthorize("hasPermission(#postId, 'Post', 'delete')")
+    public void deletePost(Long postId) {
+        postRepository.deleteById(postId);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is equivalent to an authorization service in Node.js — something like <code>casl</code> or <code>accesscontrol</code> library where you define rules as objects and check them programmatically. The advantage over raw SpEL expressions is testability: you can unit test <code>CustomPermissionEvaluator.hasPermission()</code> directly without needing a Spring context.
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Getting the Current User</h2>
+    <p class="section-intro">You often need to know WHO is making a request — to personalize a response, check ownership, or audit an action. Spring Security provides several ways depending on where in the stack you are.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Three Ways to Get the Current User<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// ---- OPTION 1: @AuthenticationPrincipal in Controllers (PREFERRED) ----
+// Spring injects the UserDetails object from the security context directly
+@RestController
+public class ProfileController {
+
+    @GetMapping("/api/profile")
+    public ResponseEntity&lt;UserProfile&gt; getProfile(
+            @AuthenticationPrincipal UserDetails userDetails) {
+        // userDetails is your User entity implementing UserDetails
+        // Cast to your specific User type if you have custom fields:
+        User user = (User) userDetails;
+        return ResponseEntity.ok(profileService.getProfile(user.getId()));
+    }
+
+    // If using a custom UserDetails, Spring auto-casts:
+    @GetMapping("/api/me")
+    public ResponseEntity&lt;User&gt; getMe(
+            @AuthenticationPrincipal User currentUser) {
+        return ResponseEntity.ok(currentUser);
+    }
+}
+
+// ---- OPTION 2: SecurityContextHolder in Service Layer ----
+// Use when you cannot pass the user as a parameter (legacy code, deep service)
+@Service
+public class AuditService {
+
+    public void logAction(String action) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null &amp;&amp; auth.isAuthenticated()) {
+            String username = auth.getName();
+            User user = (User) auth.getPrincipal();
+            // log action with user info...
+        }
+    }
+}
+
+// ---- OPTION 3: Inject Authentication directly (Controller or Service) ----
+@GetMapping("/api/dashboard")
+public Dashboard getDashboard(Authentication authentication) {
+    String username = authentication.getName();
+    User user = (User) authentication.getPrincipal();
+    return dashboardService.buildFor(user);
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Best Practice:</strong> Use <code>@AuthenticationPrincipal</code> in controllers — it is clean, declarative, and easily testable with <code>@WithMockUser</code>. Use <code>SecurityContextHolder.getContext().getAuthentication()</code> in service or utility classes that do not have HTTP context injected. Avoid passing the entire <code>HttpServletRequest</code> down into service layers just to extract the user — that tightly couples your services to HTTP.
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Testing Method Security</h2>
+    <p class="section-intro">Method security only works correctly if you test it. Spring Security's test support makes it easy to simulate authenticated users with specific roles in both MockMvc tests and unit tests.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Spring Security Test Dependency<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.security&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-security-test&lt;/artifactId&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+    &lt;!-- Version managed by Spring Boot parent --&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Testing with @WithMockUser and MockMvc<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@SpringBootTest
+@AutoConfigureMockMvc
+class UserControllerSecurityTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    // Test: unauthenticated request is rejected
+    @Test
+    void deleteUser_unauthenticated_returns401() throws Exception {
+        mockMvc.perform(delete("/api/users/1"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    // Test: authenticated but wrong role returns 403
+    @Test
+    @WithMockUser(roles = "USER")
+    void deleteUser_wrongRole_returns403() throws Exception {
+        mockMvc.perform(delete("/api/users/1"))
+            .andExpect(status().isForbidden());
+    }
+
+    // Test: correct role allows access
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void deleteUser_adminRole_returns200() throws Exception {
+        mockMvc.perform(delete("/api/users/1"))
+            .andExpect(status().isOk());
+    }
+
+    // Test: specific username and authorities
+    @Test
+    @WithMockUser(username = "alice@example.com", authorities = {"ROLE_USER", "write:posts"})
+    void createPost_withWritePostsAuthority_returns201() throws Exception {
+        mockMvc.perform(post("/api/posts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Test\",\"body\":\"Content\"}"))
+            .andExpect(status().isCreated());
+    }
+}
+
+// Testing service-layer method security directly
+@SpringBootTest
+class PostServiceSecurityTest {
+
+    @Autowired
+    private PostService postService;
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void deletePost_notOwner_throwsAccessDeniedException() {
+        // Setup: post owned by "admin@example.com"
+        assertThrows(AccessDeniedException.class, () ->
+            postService.deletePost(1L)
+        );
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> In Node.js you would mock <code>req.user</code> in your Express tests by injecting a middleware that sets <code>req.user = { roles: ['ADMIN'] }</code> before your handler. <code>@WithMockUser</code> does the same — it populates the Spring Security context with a fake user so your security checks run as if a real user were logged in, without needing a real JWT or database user.
+    </div>
+  </div>
+
+  <!-- SECTION 13 -->
+  <div class="section">
+    <h2><span class="num">13</span> Common Mistakes</h2>
+    <p class="section-intro">These are the mistakes Spring Security beginners — and experienced developers migrating from Node.js — most frequently make with RBAC and method-level security.</p>
+
+    <div class="mistake-list">
+      <div class="mistake">
+        <strong>@PreAuthorize not working — @EnableMethodSecurity is missing</strong>
+        Your security annotations silently do nothing without <code>@EnableMethodSecurity</code> on your configuration class. There is no startup error — the method just runs for everyone. Always verify this annotation is present. The old <code>@EnableGlobalMethodSecurity(prePostEnabled = true)</code> is deprecated; use <code>@EnableMethodSecurity</code> instead.
+      </div>
+      <div class="mistake">
+        <strong>hasRole('ADMIN') vs hasAuthority('ROLE_ADMIN') confusion</strong>
+        <code>hasRole('ADMIN')</code> checks for <code>ROLE_ADMIN</code> (adds prefix automatically). <code>hasAuthority('ROLE_ADMIN')</code> checks for the exact string <code>ROLE_ADMIN</code>. Both are equivalent — but mixing them inconsistently, or using <code>hasRole('ROLE_ADMIN')</code> (which checks for <code>ROLE_ROLE_ADMIN</code>!), causes silent failures where no one passes the check.
+      </div>
+      <div class="mistake">
+        <strong>@PostFilter causes N+1 / full table scans</strong>
+        <code>@PostFilter</code> loads ALL rows from the database, then filters in Java memory. For large tables this is a severe performance bug. Always prefer a Spring Data query method with a WHERE clause or a custom JPQL/criteria query that filters at the database level. Use @PostFilter only for small, bounded collections.
+      </div>
+      <div class="mistake">
+        <strong>Security context lost in @Async methods</strong>
+        Spring Security stores the Authentication in a ThreadLocal. When <code>@Async</code> runs your method on a different thread, the ThreadLocal is empty — <code>SecurityContextHolder.getContext().getAuthentication()</code> returns null. Fix: configure <code>SecurityContextHolder.setStrategyName(SecurityContextHolder.MODE_INHERITABLETHREADLOCAL)</code> or pass the SecurityContext explicitly to your async method using <code>DelegatingSecurityContextExecutor</code>.
+      </div>
+      <div class="mistake">
+        <strong>@PreAuthorize on private or self-invoked methods has no effect</strong>
+        Spring Security method security uses AOP proxies. A call to a private method or a <code>this.method()</code> call within the same class bypasses the proxy entirely. @PreAuthorize on a private method is silently ignored. Always put security annotations on public methods and ensure they are called from outside the class (through the proxy).
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Role Database &amp; URL Security (20 min)</div>
+        <div class="task-title">Create User, Role entities with a many-to-many relationship and secure your endpoints by URL.</div>
+        <div class="task-desc">Create a Role entity and update your User entity to have a ManyToMany relationship with roles. Implement getAuthorities() mapping roles to SimpleGrantedAuthority("ROLE_" + name). Add three roles to the DB: ADMIN, MODERATOR, USER. Configure your SecurityFilterChain to restrict /api/admin/** to ADMIN only, /api/users/** to authenticated users, and /api/auth/** to permitAll. Verify with Postman by calling with and without a JWT that has the correct roles.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Method Security with @PreAuthorize (20 min)</div>
+        <div class="task-title">Annotate service methods with @PreAuthorize including a row-level security expression.</div>
+        <div class="task-desc">Add @EnableMethodSecurity to your config. Annotate a deletePost() service method with <code>@PreAuthorize("hasRole('ADMIN') or @postService.isOwner(#postId, authentication.name)")</code>. Implement the isOwner() helper method in PostService that queries the DB for the post owner. Write a MockMvc test using @WithMockUser(roles = "USER") to verify a non-owner gets 403, and @WithMockUser(username = "owner@example.com") to verify the owner gets 200.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Custom PermissionEvaluator (20 min)</div>
+        <div class="task-title">Implement a CustomPermissionEvaluator for Post entities and use hasPermission() in annotations.</div>
+        <div class="task-desc">Create a CustomPermissionEvaluator implementing PermissionEvaluator. Support "view", "edit", and "delete" permissions on Post objects. Rules: view = all authenticated users; edit = post owner OR admin; delete = admin only. Register it in a MethodSecurityConfig bean. Update PostService methods to use <code>@PreAuthorize("hasPermission(#postId, 'Post', 'edit')")</code>. Write tests for each permission scenario.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between hasRole() and hasAuthority()?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The key difference is the <code>ROLE_</code> prefix. <code>hasRole('ADMIN')</code> automatically prepends <code>ROLE_</code> and checks for <code>ROLE_ADMIN</code> in the user's granted authorities. <code>hasAuthority('ROLE_ADMIN')</code> performs an exact string match — it checks for precisely <code>ROLE_ADMIN</code> with no modification.<br><br>
+          This means <code>hasRole('ADMIN')</code> and <code>hasAuthority('ROLE_ADMIN')</code> are equivalent. The dangerous mistake is <code>hasRole('ROLE_ADMIN')</code> — this checks for <code>ROLE_ROLE_ADMIN</code> which never exists and silently denies everyone.<br><br>
+          <strong>Convention:</strong> Use <code>hasRole()</code> for coarse-grained role checks (ADMIN, USER, MODERATOR) stored with the <code>ROLE_</code> prefix in GrantedAuthority. Use <code>hasAuthority()</code> for fine-grained permissions (read:users, write:posts) stored as exact strings. In your <code>getAuthorities()</code> implementation, map roles as <code>ROLE_ADMIN</code> and permissions as plain strings like <code>write:posts</code>.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @PreAuthorize and @PostAuthorize?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>@PreAuthorize</strong> evaluates a SpEL expression BEFORE the method executes. If the expression returns false, Spring throws AccessDeniedException immediately and the method body never runs. This is the most common annotation — use it when you can make the access decision from the method parameters or from the current user's roles/authorities alone, without needing to load data.<br><br>
+          <strong>@PostAuthorize</strong> evaluates AFTER the method executes and produces a return value. The method runs fully (including any DB queries), and then the SpEL expression is checked against <code>returnObject</code>. If it returns false, AccessDeniedException is thrown and the caller receives nothing. Use this when you need to inspect the returned object to make the access decision — for example, verifying that the fetched post belongs to the current user.<br><br>
+          <strong>Key trade-off:</strong> @PostAuthorize always executes the method. If the method is expensive (complex queries, external API calls), you pay that cost even when access is ultimately denied. Prefer @PreAuthorize whenever possible.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you implement row-level security (users can only access their own data)?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Row-level security — where a user can only access records they own — is one of the most common authorization requirements. There are three main approaches in Spring Security:<br><br>
+          <strong>1. SpEL parameter check (simplest):</strong> <code>@PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")</code>. This works when the owner ID is a method parameter.<br><br>
+          <strong>2. Bean method delegation:</strong> <code>@PreAuthorize("@postService.isOwner(#postId, authentication.name)")</code>. The isOwner method queries the DB and returns true/false. This keeps complex logic in testable Java code rather than SpEL strings.<br><br>
+          <strong>3. Custom PermissionEvaluator:</strong> <code>@PreAuthorize("hasPermission(#postId, 'Post', 'edit')")</code>. The evaluator loads the entity and checks ownership. Best for complex multi-entity authorization logic.<br><br>
+          <strong>For filtering lists:</strong> Avoid @PostFilter (loads everything then filters in memory). Instead use a Spring Data method like <code>findByOwnerEmail(authentication.name)</code> which filters at the SQL level.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is PermissionEvaluator and when would you use it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <code>PermissionEvaluator</code> is an interface with two <code>hasPermission()</code> methods that you implement to provide complex, object-level authorization logic. It is used via the <code>hasPermission()</code> SpEL function in @PreAuthorize and @PostAuthorize annotations.<br><br>
+          <strong>Two overloads:</strong><br>
+          1. <code>hasPermission(auth, targetDomainObject, permission)</code> — when you already have the domain object (e.g., @PreAuthorize("hasPermission(#post, 'edit')")).<br>
+          2. <code>hasPermission(auth, targetId, targetType, permission)</code> — when you only have an ID and need to load the object inside the evaluator (e.g., @PreAuthorize("hasPermission(#postId, 'Post', 'delete')")).<br><br>
+          <strong>When to use it:</strong> When your authorization logic is complex enough that it does not fit cleanly in a SpEL expression. Benefits: the logic is in a proper Java class that is unit-testable, can be injected with Spring beans (repositories), and can handle multiple entity types in one place using a switch on targetType. This is the most maintainable approach for applications with non-trivial access control requirements.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How does Spring Security propagate the security context in @Async methods?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          By default, Spring Security stores the Authentication in a <code>ThreadLocal</code> — a variable scoped to the current thread. When <code>@Async</code> runs a method on a different thread from a thread pool, that new thread has no access to the calling thread's ThreadLocal, so <code>SecurityContextHolder.getContext().getAuthentication()</code> returns null and any @PreAuthorize checks on async methods fail.<br><br>
+          <strong>Solutions:</strong><br><br>
+          <strong>1. InheritableThreadLocal strategy:</strong> <code>SecurityContextHolder.setStrategyName(SecurityContextHolder.MODE_INHERITABLETHREADLOCAL)</code>. Child threads inherit the parent's context. Works for threads spawned directly but not for thread pool threads that are reused.<br><br>
+          <strong>2. DelegatingSecurityContextExecutor:</strong> Wrap your Executor with <code>new DelegatingSecurityContextExecutor(executor)</code>. This copies the security context from the calling thread to the async thread before execution and clears it after.<br><br>
+          <strong>3. DelegatingSecurityContextRunnable / Callable:</strong> Manually wrap the async task: <code>new DelegatingSecurityContextRunnable(task)</code>.<br><br>
+          <strong>Best practice:</strong> Configure your <code>@Async</code> executor bean with <code>DelegatingSecurityContextExecutor</code> so propagation is automatic for all async methods. Always test async security behavior explicitly since failures are silent (returning null rather than throwing an exception).
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day13.html" class="bottom-btn">&#8592; Day 13</a>
+    <a href="day15.html" class="bottom-btn next">Day 15: OAuth2 &amp; OpenID Connect &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

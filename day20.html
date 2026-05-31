@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 20 — HTTP Clients &amp; Resilience | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s, box-shadow 0.2s; }
+    .resource-link:hover { border-color: var(--green); box-shadow: 0 2px 8px rgba(109,179,63,0.15); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* HTTP Client Timeline */
+    .timeline { display: flex; flex-direction: column; gap: 0; }
+    .tl-item { display: flex; gap: 0; align-items: stretch; }
+    .tl-left { width: 120px; text-align: right; padding: 14px 16px 14px 0; font-size: 0.78rem; font-weight: 700; color: var(--gray-500); flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; }
+    .tl-center { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+    .tl-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; margin-top: 18px; }
+    .tl-dot.deprecated { background: var(--red); }
+    .tl-dot.reactive { background: var(--blue); }
+    .tl-dot.modern { background: var(--green); }
+    .tl-line { width: 2px; background: var(--gray-200); flex: 1; }
+    .tl-right { flex: 1; padding: 10px 0 10px 16px; }
+    .tl-title { font-weight: 800; font-size: 0.92rem; color: var(--gray-900); margin-bottom: 4px; }
+    .tl-badge { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }
+    .tl-badge.deprecated { background: var(--red-light); color: var(--red); }
+    .tl-badge.reactive { background: var(--blue-light); color: var(--blue); }
+    .tl-badge.modern { background: var(--green-light); color: var(--green-dark); }
+    .tl-desc { font-size: 0.82rem; color: var(--gray-500); }
+
+    /* Resilience decorator diagram */
+    .resilience-stack { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .res-layer { border-radius: 10px; padding: 10px 28px; text-align: center; font-size: 0.82rem; font-weight: 700; width: 280px; position: relative; }
+    .res-layer.cb { background: #fdecea; border: 2px solid var(--red); color: var(--red); }
+    .res-layer.rl { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .res-layer.retry { background: var(--yellow-light); border: 2px solid var(--yellow); color: #92400e; }
+    .res-layer.bh { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .res-layer.tl { background: #f3e8ff; border: 2px solid #7c3aed; color: #7c3aed; }
+    .res-layer.call { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .res-arrow { width: 2px; height: 14px; background: var(--gray-300); }
+    .res-label { font-size: 0.65rem; font-weight: 600; color: var(--gray-500); margin-top: 2px; }
+
+    /* Circuit Breaker state diagram */
+    .cb-states { display: flex; gap: 16px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    .cb-state { border-radius: 50%; width: 90px; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; text-align: center; border: 3px solid; }
+    .cb-state.closed { background: var(--green-light); border-color: var(--green); color: var(--green-dark); }
+    .cb-state.open { background: var(--red-light); border-color: var(--red); color: var(--red); }
+    .cb-state.half { background: var(--yellow-light); border-color: var(--yellow); color: #92400e; }
+    .cb-transition { display: flex; flex-direction: column; align-items: center; font-size: 0.68rem; color: var(--gray-500); gap: 2px; }
+    .cb-arrow { font-size: 1.2rem; color: var(--gray-500); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 20 of 30</span>
+  <div class="nav-right">
+    <a href="day19.html" class="nav-btn">&#8592; Day 19</a>
+    <a href="day21.html" class="nav-btn">Day 21 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 4: Advanced Spring Boot &bull; Day 20</div>
+  <h1>HTTP Clients &amp; Resilience</h1>
+  <div class="hero-sub">Call external APIs reliably with RestClient, WebClient, and Resilience4j</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">RestClient</span>
+    <span class="hero-tag">WebClient</span>
+    <span class="hero-tag">Resilience4j</span>
+    <span class="hero-tag">CircuitBreaker</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand when to use RestClient vs WebClient vs RestTemplate</li>
+      <li>Make synchronous HTTP calls with the modern RestClient API</li>
+      <li>Use declarative HTTP Interface clients (Spring 6+)</li>
+      <li>Configure connection and read timeouts</li>
+      <li>Protect your app with CircuitBreaker, Retry, RateLimiter, and Bulkhead</li>
+      <li>Combine resilience patterns correctly with Resilience4j</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> HTTP Client Evolution in Spring</h2>
+    <p class="section-intro">Spring has had three generations of HTTP clients. Knowing which one to reach for — and why the others exist — prevents confusion when you encounter them in existing codebases.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring HTTP Client Evolution</div>
+      <div class="timeline">
+
+        <div class="tl-item">
+          <div class="tl-left">Spring 3</div>
+          <div class="tl-center">
+            <div class="tl-dot deprecated"></div>
+            <div class="tl-line"></div>
+          </div>
+          <div class="tl-right">
+            <div class="tl-title">RestTemplate</div>
+            <span class="tl-badge deprecated">Deprecated — avoid for new code</span>
+            <div class="tl-desc">Synchronous, blocking, template-method style API. Still works, but Spring has officially deprecated it in favour of RestClient. You will find it everywhere in older codebases.</div>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-left">Spring 5</div>
+          <div class="tl-center">
+            <div class="tl-dot reactive"></div>
+            <div class="tl-line"></div>
+          </div>
+          <div class="tl-right">
+            <div class="tl-title">WebClient</div>
+            <span class="tl-badge reactive">Reactive / Non-blocking</span>
+            <div class="tl-desc">Part of Spring WebFlux. Supports reactive streams (Mono/Flux) for truly non-blocking I/O. Excellent for parallel calls or reactive pipelines. Can also be used in blocking mode. Node parallel: like async/await with Promise.all() for parallel fetching.</div>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-left">Spring 6.1+</div>
+          <div class="tl-center">
+            <div class="tl-dot modern"></div>
+            <div class="tl-line" style="background:transparent;"></div>
+          </div>
+          <div class="tl-right">
+            <div class="tl-title">RestClient</div>
+            <span class="tl-badge modern">Recommended for new code</span>
+            <div class="tl-desc">Modern synchronous HTTP client with a fluent, readable API. Same programming model as WebClient but synchronous. No reactive dependencies needed. Node parallel: axios or got for synchronous-style HTTP calls with typed responses.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> If you have used <code>axios</code> for simple HTTP calls, <code>node-fetch</code> for fetch-like API, and <code>got</code> for advanced use — RestClient is your axios, WebClient is your Promise.all() pattern, and RestTemplate is the old <code>http.get()</code> callback style you stopped writing years ago.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> RestClient (Recommended for Spring Boot 3.2+)</h2>
+    <p class="section-intro">RestClient is the go-to choice for synchronous HTTP calls in modern Spring Boot applications. It has a clean fluent API, first-class error handling, and no reactive overhead.</p>
+
+    <h3>Bean Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RestClient Bean Setup<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class HttpClientConfig {
+
+    @Bean
+    public RestClient restClient(RestClient.Builder builder) {
+        return builder
+            .baseUrl("https://api.example.com")
+            .defaultHeader("Accept", "application/json")
+            .build();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>RestClient.Builder is auto-configured:</strong> Spring Boot auto-configures a <code>RestClient.Builder</code> bean with sensible defaults (including any registered <code>ClientHttpRequestInterceptor</code> beans for logging/tracing). Always inject the builder, not a raw <code>RestClient.create()</code>, so you benefit from auto-configuration.
+    </div>
+
+    <h3>Making GET and POST Requests</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RestClient GET and POST<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class UserApiClient {
+
+    private final RestClient restClient;
+
+    // GET — returns deserialized body directly
+    public UserDTO getUser(Long userId) {
+        return restClient.get()
+            .uri("/users/{id}", userId)
+            .retrieve()
+            .body(UserDTO.class);
+    }
+
+    // GET — returns full ResponseEntity (status + headers + body)
+    public ResponseEntity&lt;List&lt;UserDTO&gt;&gt; getAllUsers() {
+        return restClient.get()
+            .uri("/users")
+            .retrieve()
+            .toEntity(new ParameterizedTypeReference&lt;List&lt;UserDTO&gt;&gt;() {});
+    }
+
+    // POST — send a body, receive a response entity
+    public ResponseEntity&lt;OrderDTO&gt; createOrder(CreateOrderRequest createOrderRequest) {
+        return restClient.post()
+            .uri("/orders")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(createOrderRequest)
+            .retrieve()
+            .toEntity(OrderDTO.class);
+    }
+
+    // PUT — update a resource
+    public UserDTO updateUser(Long id, UpdateUserRequest req) {
+        return restClient.put()
+            .uri("/users/{id}", id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(req)
+            .retrieve()
+            .body(UserDTO.class);
+    }
+
+    // DELETE
+    public void deleteUser(Long id) {
+        restClient.delete()
+            .uri("/users/{id}", id)
+            .retrieve()
+            .toBodilessEntity();
+    }
+}</code></pre>
+    </div>
+
+    <h3>Error Handling with onStatus()</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RestClient Error Handling<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">public UserDTO getUser(Long userId) {
+    return restClient.get()
+        .uri("/users/{id}", userId)
+        .retrieve()
+        .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
+            if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
+                throw new UserNotFoundException("User " + userId + " not found");
+            }
+            throw new BadRequestException("Client error: " + response.getStatusCode());
+        })
+        .onStatus(HttpStatusCode::is5xxServerError, (request, response) -> {
+            throw new ExternalServiceException("Upstream service error: " + response.getStatusCode());
+        })
+        .body(UserDTO.class);
+}
+
+// Using exchange() for full control over the response (including error bodies)
+public UserDTO getUserWithExchange(Long userId) {
+    return restClient.get()
+        .uri("/users/{id}", userId)
+        .exchange((request, response) -> {
+            if (response.getStatusCode().is2xxSuccessful()) {
+                return response.bodyTo(UserDTO.class);
+            } else {
+                ErrorResponse error = response.bodyTo(ErrorResponse.class);
+                throw new ApiException(error.getMessage(), response.getStatusCode());
+            }
+        });
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — axios</div>
+        <pre><code class="language-javascript">const axios = require('axios');
+const client = axios.create({
+  baseURL: 'https://api.example.com',
+  headers: { Accept: 'application/json' }
+});
+
+async function getUser(userId) {
+  try {
+    const response = await client.get(`/users/${userId}`);
+    return response.data;
+  } catch (err) {
+    if (err.response?.status === 404) {
+      throw new UserNotFoundException();
+    }
+    throw err;
+  }
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot — RestClient</div>
+        <pre><code class="language-java">// RestClient bean is injected via DI
+
+public UserDTO getUser(Long userId) {
+    return restClient.get()
+        .uri("/users/{id}", userId)
+        .retrieve()
+        .onStatus(
+          s -> s == HttpStatus.NOT_FOUND,
+          (req, res) -> {
+            throw new UserNotFoundException();
+          })
+        .body(UserDTO.class);
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> WebClient (For Reactive and Async Use Cases)</h2>
+    <p class="section-intro">WebClient is the reactive HTTP client from Spring WebFlux. You do not need a fully reactive application to benefit from it — its killer feature is parallel HTTP calls with <code>Mono.zip()</code>, which lets you fetch two independent resources simultaneously.</p>
+
+    <h3>When to Use WebClient vs RestClient</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Scenario</th><th>Use</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Simple synchronous API calls</td><td>RestClient</td></tr>
+        <tr><td>Fully reactive application (WebFlux)</td><td>WebClient</td></tr>
+        <tr><td>Parallel independent HTTP calls</td><td>WebClient + Mono.zip()</td></tr>
+        <tr><td>Streaming responses (Server-Sent Events)</td><td>WebClient</td></tr>
+        <tr><td>Calling .block() from a servlet thread</td><td>RestClient (simpler)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>WebClient Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — WebClient Bean<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Bean
+public WebClient webClient(WebClient.Builder builder) {
+    return builder
+        .baseUrl("https://api.example.com")
+        .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+        .build();
+}</code></pre>
+    </div>
+
+    <h3>Synchronous Call (blocking)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — WebClient Synchronous with .block()<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Works fine in a regular servlet (MVC) context
+// NEVER call .block() inside a reactive pipeline — deadlock risk
+UserDTO user = webClient.get()
+    .uri("/users/{id}", id)
+    .retrieve()
+    .bodyToMono(UserDTO.class)
+    .block();  // blocks the calling thread until response arrives</code></pre>
+    </div>
+
+    <h3>Parallel Calls — The Main Advantage of WebClient</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — WebClient Parallel HTTP Calls<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class DashboardService {
+
+    private final WebClient webClient;
+
+    // Both calls execute IN PARALLEL — total time = max(t1, t2), not t1 + t2
+    public DashboardDTO getDashboard(Long userId) {
+        Mono&lt;UserDTO&gt; userMono = webClient.get()
+            .uri("/users/{id}", userId)
+            .retrieve()
+            .bodyToMono(UserDTO.class);
+
+        Mono&lt;List&lt;OrderDTO&gt;&gt; ordersMono = webClient.get()
+            .uri("/orders?userId={id}", userId)
+            .retrieve()
+            .bodyToFlux(OrderDTO.class)
+            .collectList();
+
+        // Zip waits for BOTH to complete, then combines results
+        return Mono.zip(userMono, ordersMono)
+            .map(tuple -> new DashboardDTO(tuple.getT1(), tuple.getT2()))
+            .block();  // Block at the outermost layer only
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is identical to <code>const [user, orders] = await Promise.all([fetchUser(id), fetchOrders(id)])</code>. <code>Mono.zip()</code> is the Java equivalent of <code>Promise.all()</code>.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> HTTP Interface Clients (Spring 6+)</h2>
+    <p class="section-intro">Spring 6 introduced declarative HTTP clients using Java interfaces. Define the API as an interface with annotations, and Spring generates the implementation automatically. No boilerplate HTTP code in your service layer.</p>
+
+    <h3>Defining the Interface</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — HTTP Interface Client Definition<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@HttpExchange("https://api.github.com")
+public interface GithubClient {
+
+    @GetExchange("/users/{username}")
+    GithubUser getUser(@PathVariable String username);
+
+    @GetExchange("/repos/{owner}/{repo}")
+    GithubRepo getRepo(@PathVariable String owner, @PathVariable String repo);
+
+    @PostExchange("/repos/{owner}/{repo}/issues")
+    GithubIssue createIssue(
+        @PathVariable String owner,
+        @PathVariable String repo,
+        @RequestBody CreateIssueRequest request
+    );
+
+    @DeleteExchange("/repos/{owner}/{repo}/issues/{number}")
+    void closeIssue(
+        @PathVariable String owner,
+        @PathVariable String repo,
+        @PathVariable int number
+    );
+}</code></pre>
+    </div>
+
+    <h3>Registering the Client as a Bean</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — HTTP Interface Client Bean Registration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class GithubClientConfig {
+
+    @Bean
+    GithubClient githubClient(RestClient.Builder builder) {
+        RestClient restClient = builder
+            .baseUrl("https://api.github.com")
+            .defaultHeader("Authorization", "Bearer " + githubToken)
+            .defaultHeader("Accept", "application/vnd.github+json")
+            .build();
+
+        RestClientAdapter adapter = RestClientAdapter.create(restClient);
+        HttpServiceProxyFactory factory = HttpServiceProxyFactory
+            .builderFor(adapter)
+            .build();
+
+        return factory.createClient(GithubClient.class);
+    }
+}
+
+// Usage — inject like any other bean, call like a local method
+@Service
+@RequiredArgsConstructor
+public class RepoService {
+
+    private final GithubClient githubClient;
+
+    public GithubUser findUser(String username) {
+        return githubClient.getUser(username); // HTTP call happens here
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is like using a typed SDK or creating a class where each method wraps a <code>got.get()</code> call — except Spring generates the entire implementation. Similar to what OpenAPI generators produce, but built into the framework with no code generation step.
+    </div>
+
+    <div class="info-box tip">
+      <strong>Supported Annotations:</strong> <code>@GetExchange</code>, <code>@PostExchange</code>, <code>@PutExchange</code>, <code>@PatchExchange</code>, <code>@DeleteExchange</code>, <code>@HttpExchange</code> (for all methods). Parameters: <code>@PathVariable</code>, <code>@RequestParam</code>, <code>@RequestHeader</code>, <code>@RequestBody</code>.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> Timeout Configuration</h2>
+    <p class="section-intro">Without timeouts, a slow or unresponsive external service will hold your threads indefinitely, eventually exhausting your thread pool and taking down your entire application. Always configure timeouts.</p>
+
+    <h3>Connection Timeout vs Read Timeout</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Timeout Type</th><th>What it covers</th><th>Typical value</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Connection timeout</td><td>Time to establish the TCP connection</td><td>2–5 seconds</td></tr>
+        <tr><td>Read timeout (response timeout)</td><td>Time to receive the full response after connecting</td><td>5–30 seconds</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RestClient with Timeouts (Apache HttpClient 5)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Bean
+public RestClient restClientWithTimeout(RestClient.Builder builder) {
+    // Apache HttpClient 5 request factory with explicit timeouts
+    HttpComponentsClientHttpRequestFactory factory =
+        new HttpComponentsClientHttpRequestFactory(
+            HttpClientBuilder.create()
+                // Time allowed to establish a TCP connection to the server
+                .setConnectionRequestTimeout(Timeout.ofSeconds(3))
+                // Time allowed for server to respond once connected
+                .setResponseTimeout(Timeout.ofSeconds(10))
+                .build()
+        );
+
+    return builder
+        .baseUrl("https://api.example.com")
+        .requestFactory(factory)
+        .build();
+}
+
+// Maven dependency needed:
+// &lt;dependency&gt;
+//   &lt;groupId&gt;org.apache.httpcomponents.client5&lt;/groupId&gt;
+//   &lt;artifactId&gt;httpclient5&lt;/artifactId&gt;
+// &lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — WebClient with Timeouts (Netty)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Bean
+public WebClient webClientWithTimeout(WebClient.Builder builder) {
+    HttpClient httpClient = HttpClient.create()
+        .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 3000)
+        .responseTimeout(Duration.ofSeconds(10));
+
+    return builder
+        .baseUrl("https://api.example.com")
+        .clientConnector(new ReactorClientHttpConnector(httpClient))
+        .build();
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Default is no timeout:</strong> Both RestClient and WebClient have no read timeout by default. An unresponsive server will hang your thread forever. Always set timeouts in production-bound code.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Resilience4j Overview</h2>
+    <p class="section-intro">Resilience4j is a lightweight fault-tolerance library designed for Java 8+ and functional programming. It provides decorators you wrap around any function call to add resilience behaviour. Think of each pattern as a layer of protection around your actual HTTP call.</p>
+
+    <h3>Resilience Patterns as Decorators</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Resilience4j — Decorator Stack (outer to inner)</div>
+      <div class="resilience-stack">
+        <div class="res-layer cb">CircuitBreaker — stops calls when failure rate is too high</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div class="res-layer rl">RateLimiter — throttles outbound call rate</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div class="res-layer retry">Retry — retries on failure with backoff</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div class="res-layer bh">Bulkhead — limits concurrent calls</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div class="res-layer tl">TimeLimiter — enforces a maximum duration</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div class="res-layer call">Actual HTTP call to external service</div>
+      </div>
+    </div>
+
+    <h3>Maven Dependencies</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Resilience4j Starter<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;io.github.resilience4j&lt;/groupId&gt;
+    &lt;artifactId&gt;resilience4j-spring-boot3&lt;/artifactId&gt;
+    &lt;version&gt;2.2.0&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-aop&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;!-- AOP is REQUIRED for annotations to work --&gt;</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> CircuitBreaker</h2>
+    <p class="section-intro">A circuit breaker monitors calls to a remote service. When the failure rate exceeds a threshold, it "opens" the circuit and immediately returns a fallback response — no more calls are sent to the failing service, giving it time to recover.</p>
+
+    <h3>Circuit Breaker States</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">CircuitBreaker State Machine</div>
+      <div class="cb-states">
+        <div class="cb-state closed">CLOSED<br><span style="font-size:0.62rem;font-weight:600;">Calls pass through<br>Monitoring failures</span></div>
+        <div class="cb-transition">
+          <span>failure rate &gt; threshold</span>
+          <span class="cb-arrow">&#8594;</span>
+        </div>
+        <div class="cb-state open">OPEN<br><span style="font-size:0.62rem;font-weight:600;">Calls BLOCKED<br>Returns fallback</span></div>
+        <div class="cb-transition">
+          <span>wait duration elapsed</span>
+          <span class="cb-arrow">&#8594;</span>
+        </div>
+        <div class="cb-state half">HALF-OPEN<br><span style="font-size:0.62rem;font-weight:600;">Probing calls<br>allowed</span></div>
+      </div>
+      <div style="text-align:center;font-size:0.75rem;color:var(--gray-500);margin-top:12px;">HALF-OPEN: if probe calls succeed &#8594; CLOSED &nbsp;|&nbsp; if probe calls fail &#8594; OPEN again</div>
+    </div>
+
+    <h3>Configuration and Usage</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — CircuitBreaker Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  circuitbreaker:
+    instances:
+      paymentService:
+        # How many recent calls to monitor (sliding window)
+        slidingWindowSize: 10
+        # Open circuit when 50%+ of last 10 calls failed
+        failureRateThreshold: 50
+        # Stay open for 30s, then switch to HALF-OPEN
+        waitDurationInOpenState: 30s
+        # Allow 5 probe calls in HALF-OPEN state
+        permittedNumberOfCallsInHalfOpenState: 5
+        # Slow calls (> 5s) also count as failures
+        slowCallDurationThreshold: 5s
+        slowCallRateThreshold: 100</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @CircuitBreaker Annotation with Fallback<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class PaymentService {
+
+    private final PaymentClient paymentClient;
+
+    // Primary method — calls the external payment API
+    @CircuitBreaker(name = "paymentService", fallbackMethod = "paymentFallback")
+    public PaymentResult processPayment(PaymentRequest request) {
+        return paymentClient.charge(request);
+    }
+
+    // Fallback — called when circuit is OPEN or call fails
+    // MUST have same parameters + a Throwable (or specific exception subtype) parameter
+    public PaymentResult paymentFallback(PaymentRequest request, Exception ex) {
+        log.warn("Payment service unavailable, queuing payment: {}", ex.getMessage());
+        return PaymentResult.queued("Payment queued for retry — reference: " + UUID.randomUUID());
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Fallback Method Signature:</strong> The fallback method must have the exact same parameters as the original method, plus a <code>Throwable</code> (or a specific exception type) as the last parameter. If the signature does not match, Spring will throw a <code>NoSuchMethodException</code> at startup. Make it <code>Exception ex</code> to catch everything.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Retry</h2>
+    <p class="section-intro">Retry automatically retries a failed operation. Use exponential backoff to avoid hammering a recovering service. Crucially, only retry idempotent operations — retrying a payment charge is dangerous.</p>
+
+    <h3>Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Retry with Exponential Backoff<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  retry:
+    instances:
+      emailService:
+        # Total attempts (1 original + 2 retries)
+        maxAttempts: 3
+        # Initial wait between retries
+        waitDuration: 1s
+        # Enable exponential backoff: 1s, 2s, 4s
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        # Only retry on these specific exceptions
+        retryExceptions:
+          - java.net.ConnectException
+          - java.net.SocketTimeoutException
+          - java.util.concurrent.TimeoutException
+        # Never retry on these (don't retry 404 Not Found)
+        ignoreExceptions:
+          - com.example.exceptions.UserNotFoundException
+          - com.example.exceptions.BadRequestException</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Retry Annotation Usage<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class EmailService {
+
+    private final EmailApiClient emailApiClient;
+
+    // Retried up to 3 times with exponential backoff on transient failures
+    @Retry(name = "emailService", fallbackMethod = "emailFallback")
+    public void sendWelcomeEmail(String toAddress, String name) {
+        emailApiClient.send(new EmailRequest(toAddress, "Welcome", "Hi " + name));
+    }
+
+    // Fallback if all retries are exhausted
+    public void emailFallback(String toAddress, String name, Exception ex) {
+        log.error("All retries exhausted for email to {}. Saving to outbox.", toAddress);
+        outboxRepository.save(new OutboxEvent("WELCOME_EMAIL", toAddress, name));
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box danger">
+      <strong>Idempotency Warning:</strong> Never use <code>@Retry</code> on non-idempotent operations like payment charges or order creation without first checking for duplicates. If the external service processes the request but the response times out, a retry will double-charge the customer. Use idempotency keys: send a unique <code>X-Idempotency-Key</code> header on every request so the server can detect and deduplicate retries.
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> RateLimiter</h2>
+    <p class="section-intro">A rate limiter throttles how many calls your application makes to an external API per time period. Essential when you use third-party APIs with rate limits (GitHub: 60 req/hr unauthenticated, Stripe: 100 req/s).</p>
+
+    <h3>Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — RateLimiter Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  ratelimiter:
+    instances:
+      githubApi:
+        # Maximum number of calls allowed per refresh period
+        limitForPeriod: 60
+        # How often the limit resets (token bucket refresh)
+        limitRefreshPeriod: 1m
+        # How long to wait for a permit before throwing RequestNotPermitted
+        timeoutDuration: 5s
+
+      stripeApi:
+        limitForPeriod: 90        # stay under 100/s limit with headroom
+        limitRefreshPeriod: 1s
+        timeoutDuration: 500ms</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @RateLimiter Annotation Usage<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class GithubService {
+
+    private final GithubClient githubClient;
+
+    // Will throw RequestNotPermitted if rate limit is exceeded
+    // and no permit is available within timeoutDuration
+    @RateLimiter(name = "githubApi", fallbackMethod = "githubFallback")
+    public GithubUser getUser(String username) {
+        return githubClient.getUser(username);
+    }
+
+    public GithubUser githubFallback(String username, RequestNotPermitted ex) {
+        log.warn("GitHub rate limit hit, returning cached data for: {}", username);
+        return cache.get(username);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is equivalent to using <code>bottleneck</code> or <code>p-limit</code> in Node.js to throttle outbound API calls. Resilience4j handles it declaratively with just a YAML config entry and one annotation.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Bulkhead</h2>
+    <p class="section-intro">A bulkhead limits the number of concurrent calls to a dependency. If a slow service is processing calls, it caps how many threads can be waiting — preventing one slow dependency from consuming all of your application's threads and blocking everything else.</p>
+
+    <h3>Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Bulkhead Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  bulkhead:
+    instances:
+      inventoryService:
+        # Maximum concurrent calls allowed through at any time
+        maxConcurrentCalls: 10
+        # How long to wait for a slot to open before throwing BulkheadFullException
+        maxWaitDuration: 500ms
+
+      slowReportService:
+        maxConcurrentCalls: 3   # Reports are slow — limit aggressively
+        maxWaitDuration: 100ms</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Bulkhead Annotation Usage<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class InventoryService {
+
+    private final InventoryClient inventoryClient;
+
+    // At most 10 threads can call this simultaneously
+    // Thread 11+ waits 500ms then gets BulkheadFullException
+    @Bulkhead(name = "inventoryService", fallbackMethod = "inventoryFallback")
+    public InventoryStatus checkStock(String sku) {
+        return inventoryClient.getStatus(sku);
+    }
+
+    public InventoryStatus inventoryFallback(String sku, BulkheadFullException ex) {
+        log.warn("Inventory service bulkhead full for SKU: {}", sku);
+        return InventoryStatus.unknown("Inventory check unavailable — please retry");
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Bulkhead vs Thread Pool Bulkhead:</strong> The default <code>@Bulkhead</code> is a semaphore bulkhead — it limits concurrent calls on the current thread. There is also a <code>ThreadPoolBulkhead</code> type that runs calls in a dedicated thread pool, truly isolating the caller thread. Use <code>type = Bulkhead.Type.THREADPOOL</code> for full isolation.
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Combining Resilience Patterns</h2>
+    <p class="section-intro">You can stack multiple Resilience4j annotations on the same method. The order of execution matters: annotations are applied from outermost to innermost. The default Resilience4j order is: CircuitBreaker wraps Retry, Retry wraps RateLimiter, etc.</p>
+
+    <h3>Default Annotation Execution Order</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Stacked Annotation Execution Order (outer wraps inner)</div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div style="background:var(--red-light);border:2px solid var(--red);border-radius:8px;padding:10px 32px;font-size:0.82rem;font-weight:700;color:var(--red);width:320px;text-align:center;">1. @CircuitBreaker (outermost)</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div style="background:var(--yellow-light);border:2px solid var(--yellow);border-radius:8px;padding:10px 32px;font-size:0.82rem;font-weight:700;color:#92400e;width:320px;text-align:center;">2. @Retry</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div style="background:var(--orange-light);border:2px solid var(--orange);border-radius:8px;padding:10px 32px;font-size:0.82rem;font-weight:700;color:var(--orange);width:320px;text-align:center;">3. @RateLimiter</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div style="background:var(--blue-light);border:2px solid var(--blue);border-radius:8px;padding:10px 32px;font-size:0.82rem;font-weight:700;color:var(--blue);width:320px;text-align:center;">4. @Bulkhead (innermost)</div>
+        <div style="width:2px;height:10px;background:var(--gray-200);"></div>
+        <div style="background:var(--green-light);border:2px solid var(--green);border-radius:8px;padding:10px 32px;font-size:0.82rem;font-weight:700;color:var(--green-dark);width:320px;text-align:center;">Actual HTTP call</div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Stacked Resilience4j Annotations<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class PaymentService {
+
+    private final StripeClient stripeClient;
+
+    // Outermost: CircuitBreaker — stops calls if too many failures
+    // Middle: Retry — retries on transient failures (before CB sees the failure count)
+    // Innermost: RateLimiter — enforces rate limit on each attempt
+    @CircuitBreaker(name = "stripe", fallbackMethod = "stripeFallback")
+    @Retry(name = "stripe")
+    @RateLimiter(name = "stripeApi")
+    public ChargeResult charge(ChargeRequest request) {
+        return stripeClient.createCharge(request);
+    }
+
+    public ChargeResult stripeFallback(ChargeRequest request, Exception ex) {
+        return ChargeResult.failed("Payment temporarily unavailable: " + ex.getMessage());
+    }
+}
+
+// application.yml for the above:
+// resilience4j:
+//   circuitbreaker.instances.stripe:
+//     slidingWindowSize: 10
+//     failureRateThreshold: 50
+//     waitDurationInOpenState: 60s
+//   retry.instances.stripe:
+//     maxAttempts: 2        # Only 1 retry — idempotency keys MUST be used
+//     waitDuration: 500ms
+//   ratelimiter.instances.stripeApi:
+//     limitForPeriod: 90
+//     limitRefreshPeriod: 1s</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Why order matters:</strong> With CircuitBreaker wrapping Retry, if all retries fail, the CB sees <em>one</em> failed call (the whole retry sequence). If you reversed it, the CB would see each individual retry attempt as a separate failure, opening the circuit prematurely. The default Resilience4j order is intentional and correct for most use cases.
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Common Mistakes</h2>
+
+    <div class="info-box danger">
+      <strong>Using deprecated RestTemplate for new code.</strong> RestTemplate is still functional but officially deprecated. For new services and new features, use RestClient (synchronous) or WebClient (reactive/parallel). RestTemplate will not receive new features.
+    </div>
+
+    <div class="info-box danger">
+      <strong>Calling .block() inside a reactive pipeline.</strong> If you are inside a Mono/Flux chain and call <code>.block()</code>, you risk a deadlock on Netty's event loop threads. Only call <code>.block()</code> at the very outermost layer in a traditional MVC context. Never inside another reactive subscriber.
+    </div>
+
+    <div class="info-box danger">
+      <strong>Retrying non-idempotent operations without idempotency keys.</strong> Retrying a POST that creates an order or charges a card can result in duplicate orders or double charges. Always use idempotency keys for payment operations, and prefer retrying only GET requests or explicitly idempotent endpoints.
+    </div>
+
+    <div class="info-box danger">
+      <strong>CircuitBreaker not configured for timeouts.</strong> If you use <code>@CircuitBreaker</code> without setting <code>slowCallDurationThreshold</code>, a slow service that never times out will not trip the circuit — your threads will still hang. Always pair the circuit breaker with either a TimeLimiter or a read timeout on the HTTP client.
+    </div>
+
+    <div class="info-box danger">
+      <strong>Fallback method signature mismatch.</strong> The fallback method must have exactly the same parameters as the original method, plus one <code>Throwable</code>-type parameter at the end. If any parameter type or count is wrong, you will get a <code>NoSuchMethodException</code> or silent ignoring of the fallback — verified only at runtime, not compile time.
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — RestClient with HTTP Interface (25 min)</div>
+        <div class="task-title">Create a typed HTTP Interface client for a public API (e.g., JSONPlaceholder or GitHub).</div>
+        <div class="task-desc">Define a <code>@HttpExchange</code> interface with at least two <code>@GetExchange</code> methods. Register it as a bean using <code>RestClientAdapter</code> and <code>HttpServiceProxyFactory</code>. Inject it into a service and call it from a REST endpoint. Verify the response with Postman or curl. Add a 5-second read timeout using <code>HttpComponentsClientHttpRequestFactory</code>.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — CircuitBreaker with Fallback (20 min)</div>
+        <div class="task-title">Add a CircuitBreaker to an external service call with a meaningful fallback response.</div>
+        <div class="task-desc">Pick any external HTTP call in your project (or simulate one). Annotate it with <code>@CircuitBreaker(name = "myService", fallbackMethod = "myFallback")</code>. Configure it in <code>application.yml</code> with a <code>slidingWindowSize: 5</code> and <code>failureRateThreshold: 40</code>. Test it by stopping the external service and calling your endpoint — confirm the fallback response is returned. Check circuit breaker events at <code>/actuator/circuitbreakers</code>.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Retry with Exponential Backoff (15 min)</div>
+        <div class="task-title">Add a Retry to an email-sending service call with exponential backoff and a logged fallback.</div>
+        <div class="task-desc">Add <code>@Retry(name = "emailService")</code> to a method that calls an external email API. Configure 3 attempts with 1s initial wait and exponential multiplier of 2 in <code>application.yml</code>. Simulate failure by calling a non-existent URL. Observe the retry logs — confirm you see 3 attempts with increasing delays. Add a fallback that saves the email to an <code>outbox</code> table.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://docs.spring.io/spring-framework/reference/integration/rest-clients.html" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Spring Official Docs — REST Clients</div>
+          <div class="resource-desc">Official reference for RestClient, WebClient, and HTTP Interface clients with comprehensive examples.</div>
+        </div>
+      </a>
+      <a href="https://resilience4j.readme.io/docs/getting-started-3" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128279;</span>
+        <div>
+          <div class="resource-name">Resilience4j Official Docs — Spring Boot Integration</div>
+          <div class="resource-desc">Complete guide to all Resilience4j patterns with Spring Boot 3 configuration examples and Actuator integration.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-6-http-interface" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Spring 6 HTTP Interfaces</div>
+          <div class="resource-desc">Step-by-step tutorial on creating declarative HTTP clients using @HttpExchange with RestClient and WebClient adapters.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/resilience4j" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Guide to Resilience4j</div>
+          <div class="resource-desc">Hands-on tutorial covering CircuitBreaker, Retry, RateLimiter, Bulkhead, and TimeLimiter with practical examples.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between RestTemplate, WebClient, and RestClient?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>RestTemplate</strong> is the original Spring HTTP client (Spring 3). It is synchronous and blocking, uses a template-method design, and is officially deprecated as of Spring 5.5. It still works but receives no new features. You will find it in many older codebases.<br><br>
+          <strong>WebClient</strong> (Spring 5) is the reactive HTTP client from Spring WebFlux. It supports non-blocking I/O with Mono/Flux return types. Its main strength is parallel HTTP calls using <code>Mono.zip()</code> — the equivalent of <code>Promise.all()</code>. It can also be used in blocking mode with <code>.block()</code> in traditional MVC apps, though RestClient is simpler for that use case.<br><br>
+          <strong>RestClient</strong> (Spring 6.1, Spring Boot 3.2) is the modern synchronous HTTP client with a fluent API that mirrors WebClient's readability. It is the recommended choice for new synchronous HTTP calls. It has no reactive dependency overhead and provides clean error handling with <code>onStatus()</code>. Think of it as the official replacement for RestTemplate.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What are the three states of a circuit breaker?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>CLOSED:</strong> The normal operating state. All calls pass through to the remote service. The circuit breaker monitors call outcomes. When the failure rate exceeds the configured threshold (e.g., 50% of the last 10 calls), it transitions to OPEN.<br><br>
+          <strong>OPEN:</strong> The circuit is tripped. All calls are immediately rejected and the configured fallback method is called. No calls reach the remote service, giving it time to recover. After a configured wait duration (e.g., 30 seconds), it transitions to HALF-OPEN.<br><br>
+          <strong>HALF-OPEN:</strong> A probe state. A limited number of calls are allowed through (e.g., 5 probe calls). If the probe calls succeed, the circuit closes back to CLOSED and normal operation resumes. If the probe calls fail, it returns to OPEN and the wait period begins again.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between Retry and CircuitBreaker?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Retry</strong> handles transient failures — temporary blips like a brief network hiccup or a momentary server overload. It retries the same call a configurable number of times with a delay between attempts, assuming the service will recover quickly. It does not stop subsequent requests from being sent.<br><br>
+          <strong>CircuitBreaker</strong> handles persistent failures — when a service is down, degraded, or overwhelmed for an extended period. It monitors failure rates and proactively stops all calls to the failing service after the threshold is crossed, preventing your application from wasting resources on doomed requests and giving the downstream service space to recover.<br><br>
+          <strong>Used together:</strong> Retry is inside CircuitBreaker (CB wraps Retry). A single logical call may be retried up to N times. If all retries fail, the CircuitBreaker records one failure event. When enough logical calls fail, the CB opens. This prevents the retry loop from repeatedly hammering an already-failing service.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is a Bulkhead pattern and when would you use it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The Bulkhead pattern (named after ship compartments that prevent a single leak from sinking the whole vessel) limits the number of concurrent calls to a single dependency, so one slow service cannot exhaust all threads and starve every other feature in your application.<br><br>
+          <strong>Example scenario:</strong> Your app calls three external services: Payments, Inventory, and Email. If Inventory becomes slow (say, 10-second responses), without a bulkhead, all 200 threads could end up waiting for Inventory responses. Now Payments and Email also fail because there are no threads available to handle those requests. With a Bulkhead of 10 concurrent calls on Inventory, at most 10 threads are consumed — the other 190 remain available for Payments and Email.<br><br>
+          Use bulkheads on any external call that could become slow, especially third-party services outside your control. The semaphore bulkhead (default) limits concurrency. The thread pool bulkhead (type = THREADPOOL) runs the call in a separate pool, completely isolating it from your application's main thread pool.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you implement a declarative HTTP client in Spring Boot 3?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Spring Boot 3 (Spring 6) supports HTTP Interface clients — declarative HTTP clients defined as Java interfaces.<br><br>
+          <strong>Step 1:</strong> Annotate an interface with <code>@HttpExchange("https://base-url.com")</code>.<br>
+          <strong>Step 2:</strong> Declare methods using <code>@GetExchange</code>, <code>@PostExchange</code>, <code>@PutExchange</code>, <code>@DeleteExchange</code> annotations. Use <code>@PathVariable</code>, <code>@RequestParam</code>, <code>@RequestHeader</code>, <code>@RequestBody</code> for parameters.<br>
+          <strong>Step 3:</strong> Register it as a Spring bean: create a <code>RestClient</code> (or <code>WebClient</code>), wrap it in a <code>RestClientAdapter</code>, pass it to <code>HttpServiceProxyFactory</code>, and call <code>factory.createClient(YourInterface.class)</code>.<br>
+          <strong>Step 4:</strong> Inject the interface as a normal Spring bean in your services.<br><br>
+          Spring generates a proxy implementation that makes the actual HTTP calls. No boilerplate code required — it is similar to how Spring Data JPA generates repository implementations from interfaces.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day19.html" class="bottom-btn">&#8592; Day 19</a>
+    <a href="day21.html" class="bottom-btn next">Day 21: Testing in Spring Boot &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

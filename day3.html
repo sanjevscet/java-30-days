@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 3 — Spring Boot Basics | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '✓'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; }
+    .compare-header.old { background: #64748b; color: #fff; }
+    .compare-header.new { background: var(--green); color: #fff; }
+    .compare-header.props { background: #6b7280; color: #fff; }
+    .compare-header.yaml { background: var(--blue); color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; display: flex; justify-content: space-between; align-items: center; }
+    .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s; }
+    .resource-link:hover { border-color: var(--green); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Annotation breakdown diagram */
+    .annotation-breakdown { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .ann-box { border-radius: 10px; padding: 14px 24px; text-align: center; font-family: monospace; font-size: 0.9rem; font-weight: 700; min-width: 280px; }
+    .ann-main { background: #1a3a1a; color: #a8e063; border: 2px solid #a8e063; font-size: 1rem; }
+    .ann-equals { font-size: 1.5rem; color: var(--gray-500); padding: 4px 0; }
+    .ann-parts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .ann-part { border-radius: 8px; padding: 10px 16px; text-align: center; font-family: monospace; font-size: 0.78rem; }
+    .ann-part.config { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .ann-part.scan { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .ann-part.enable { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .ann-desc { font-size: 0.72rem; font-weight: 400; font-family: sans-serif; margin-top: 4px; }
+    .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+    .profile-card { border-radius: 10px; padding: 16px; border: 2px solid transparent; }
+    .profile-card.dev { background: #e8f5d9; border-color: var(--green); }
+    .profile-card.prod { background: #fdecea; border-color: #e53935; }
+    .profile-card.test { background: var(--blue-light); border-color: var(--blue); }
+    .profile-name { font-family: monospace; font-weight: 800; font-size: 0.85rem; margin-bottom: 8px; }
+    .profile-card.dev .profile-name { color: var(--green-dark); }
+    .profile-card.prod .profile-name { color: #b91c1c; }
+    .profile-card.test .profile-name { color: var(--blue); }
+    .profile-detail { font-size: 0.78rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 3 of 30</span>
+  <div style="display:flex;gap:12px;">
+    <a href="day2.html" class="nav-btn">&#8592; Day 2</a>
+    <a href="day4.html" class="nav-btn">Day 4 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 1 &bull; Day 3</div>
+  <h1>Spring Boot Basics &amp; Auto-Configuration</h1>
+  <div class="hero-sub">Why Spring Boot is a game-changer — and how its magic actually works</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Configuration</span>
+    <span class="hero-tag">Profiles</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand the difference between Spring and Spring Boot</li>
+      <li>Know what @SpringBootApplication actually does under the hood</li>
+      <li>Understand how auto-configuration works (the "magic")</li>
+      <li>Configure your app using application.yml</li>
+      <li>Create and switch between dev, prod, test profiles</li>
+      <li>Bootstrap a project using Spring Initializr</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1: Spring vs Spring Boot -->
+  <div class="section">
+    <h2><span class="num">1</span> Spring vs Spring Boot — What's the Difference?</h2>
+    <p class="section-intro">This is the most common source of confusion for beginners. Spring and Spring Boot are related but different. Understanding this will clarify everything you learn going forward.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header old">Spring Framework (Old way)</div>
+        <pre><code class="language-xml">&lt;!-- 1. Add 10+ dependencies manually --&gt;
+&lt;dependency&gt;spring-core&lt;/dependency&gt;
+&lt;dependency&gt;spring-web&lt;/dependency&gt;
+&lt;dependency&gt;spring-webmvc&lt;/dependency&gt;
+&lt;dependency&gt;jackson-databind&lt;/dependency&gt;
+&lt;!-- ... 6 more ... --&gt;
+
+&lt;!-- 2. Configure XML or Java Config (lots!) --&gt;
+&lt;bean id="viewResolver" ...&gt;
+&lt;bean id="dataSource" ...&gt;
+&lt;bean id="entityManagerFactory" ...&gt;
+
+&lt;!-- 3. Set up Tomcat separately --&gt;
+&lt;!-- 4. Deploy WAR file --&gt;
+&lt;!-- = hours of boilerplate setup --&gt;</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header new">Spring Boot (New way)</div>
+        <pre><code class="language-xml">&lt;!-- 1. Add ONE starter dependency --&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+  &lt;!-- Pulls in: spring-core, spring-web,
+   spring-webmvc, jackson, tomcat, etc. --&gt;
+&lt;/dependency&gt;
+
+// 2. Zero XML config needed
+// 3. Embedded Tomcat included
+// 4. Runs as JAR: java -jar app.jar
+// = minutes to get running</code></pre>
+      </div>
+    </div>
+
+    <table class="styled-table">
+      <thead><tr><th>Feature</th><th>Spring Framework</th><th>Spring Boot</th></tr></thead>
+      <tbody>
+        <tr><td>Configuration</td><td>Manual XML or Java Config — lots of it</td><td>Auto-configured with smart defaults</td></tr>
+        <tr><td>Dependencies</td><td>Manage each dependency + version yourself</td><td>Starters bundle compatible dependencies</td></tr>
+        <tr><td>Server</td><td>Deploy WAR to external Tomcat/JBoss</td><td>Embedded Tomcat/Jetty — just run the JAR</td></tr>
+        <tr><td>Node.js analogy</td><td>Setting up Express from scratch each time</td><td>Like NestJS — structured, batteries-included</td></tr>
+        <tr><td>Production ready</td><td>Need to add monitoring, health checks manually</td><td>Actuator included for health/metrics</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>Key insight:</strong> Spring Boot is NOT a replacement for Spring. It IS Spring, with a layer on top that eliminates boilerplate setup. All the Spring concepts (IoC, DI, MVC) are still there — Spring Boot just sets them up for you automatically.
+    </div>
+  </div>
+
+  <!-- SECTION 2: @SpringBootApplication -->
+  <div class="section">
+    <h2><span class="num">2</span> @SpringBootApplication — The Entry Point</h2>
+    <p class="section-intro">Every Spring Boot app starts with one file: the main class annotated with <code>@SpringBootApplication</code>. This single annotation does the work of three powerful annotations combined.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">What @SpringBootApplication Actually Is</div>
+      <div class="annotation-breakdown">
+        <div class="ann-box ann-main">@SpringBootApplication</div>
+        <div class="ann-equals">=</div>
+        <div class="ann-parts">
+          <div class="ann-part config">
+            <div>@SpringBootConfiguration</div>
+            <div class="ann-desc">Marks this as a configuration class<br>(extends @Configuration)</div>
+          </div>
+          <div class="ann-part scan">
+            <div>@ComponentScan</div>
+            <div class="ann-desc">Scans current package and sub-packages<br>for @Component, @Service, etc.</div>
+          </div>
+          <div class="ann-part enable">
+            <div>@EnableAutoConfiguration</div>
+            <div class="ann-desc">Enables Spring Boot's auto-config magic<br>based on what's on the classpath</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — The Main Class<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">package com.sanjeev.myapp;  // ← ALL your code should be UNDER this package!
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication  // ← The three annotations in one
+public class MyAppApplication {
+
+    public static void main(String[] args) {
+        // This starts the Spring container, runs auto-config,
+        // starts embedded Tomcat, and your app is live.
+        SpringApplication.run(MyAppApplication.class, args);
+    }
+}
+
+// IMPORTANT: @ComponentScan scans from THIS package downward.
+// Structure your code like this:
+// com.sanjeev.myapp/           ← main class here
+// com.sanjeev.myapp.controller/
+// com.sanjeev.myapp.service/
+// com.sanjeev.myapp.repository/
+// com.sanjeev.myapp.model/
+// All of these are auto-scanned ✓</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Common Beginner Mistake:</strong> If you put a @Service class in a package that is NOT under the main class's package, Spring won't find it and injection will fail with <code>NoSuchBeanDefinitionException</code>. Always keep all your code under the package of your main class.
+    </div>
+  </div>
+
+  <!-- SECTION 3: Auto-Configuration -->
+  <div class="section">
+    <h2><span class="num">3</span> Auto-Configuration — How the Magic Works</h2>
+    <p class="section-intro">Auto-configuration is what makes Spring Boot feel like magic. When you add a dependency, Spring Boot automatically configures it with sensible defaults — you don't write any setup code. Here's exactly how it works.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Auto-Configuration Flow</div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:0.85rem;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="background:#e8f0fc;border:2px solid #3b6fce;border-radius:8px;padding:10px 16px;min-width:220px;text-align:center;font-weight:600;color:#3b6fce;">You add spring-boot-starter-data-jpa</div>
+          <div style="font-size:1.2rem;color:#64748b;">&#8594;</div>
+          <div style="flex:1;font-size:0.82rem;color:#64748b;">Maven downloads JPA, Hibernate, HikariCP, and their dependencies</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="background:#fef0e4;border:2px solid #f07820;border-radius:8px;padding:10px 16px;min-width:220px;text-align:center;font-weight:600;color:#f07820;">App starts up</div>
+          <div style="font-size:1.2rem;color:#64748b;">&#8594;</div>
+          <div style="flex:1;font-size:0.82rem;color:#64748b;">Spring Boot reads <code style="background:#f1f5f9;padding:1px 5px;border-radius:3px;">META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> — a list of 130+ auto-config classes</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="background:#e8f5d9;border:2px solid #6db33f;border-radius:8px;padding:10px 16px;min-width:220px;text-align:center;font-weight:600;color:#4a7c22;">@ConditionalOnClass check</div>
+          <div style="font-size:1.2rem;color:#64748b;">&#8594;</div>
+          <div style="flex:1;font-size:0.82rem;color:#64748b;">For each auto-config: "Is Hibernate on the classpath?" YES → Apply JPA auto-configuration. NO → Skip it.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="background:#1a3a1a;border:2px solid #a8e063;border-radius:8px;padding:10px 16px;min-width:220px;text-align:center;font-weight:600;color:#a8e063;">Auto-config runs</div>
+          <div style="font-size:1.2rem;color:#64748b;">&#8594;</div>
+          <div style="flex:1;font-size:0.82rem;color:#64748b;">Spring creates DataSource (HikariCP pool), EntityManagerFactory, TransactionManager — all configured automatically!</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="background:#fffbeb;border:2px solid #f59e0b;border-radius:8px;padding:10px 16px;min-width:220px;text-align:center;font-weight:600;color:#92400e;">Your config wins</div>
+          <div style="font-size:1.2rem;color:#64748b;">&#8594;</div>
+          <div style="flex:1;font-size:0.82rem;color:#64748b;"><code style="background:#f1f5f9;padding:1px 5px;border-radius:3px;">@ConditionalOnMissingBean</code> — If YOU define a DataSource @Bean, Spring's auto-config backs off. Your config always takes priority.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">How to see what auto-configuration is active<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-yaml"># In application.yml — enable auto-config report
+logging:
+  level:
+    org.springframework.boot.autoconfigure: DEBUG
+
+# Run your app and look for "CONDITIONS EVALUATION REPORT"
+# It shows which auto-configs were applied and why</code></pre>
+    </div>
+
+    <h3>Spring Boot Starters — Pre-packaged Dependencies</h3>
+    <table class="styled-table">
+      <thead><tr><th>Starter</th><th>What it includes</th><th>npm equivalent</th></tr></thead>
+      <tbody>
+        <tr><td><code>spring-boot-starter-web</code></td><td>Spring MVC, Tomcat, Jackson (JSON)</td><td>express + body-parser + cors</td></tr>
+        <tr><td><code>spring-boot-starter-data-jpa</code></td><td>JPA, Hibernate, Spring Data JPA</td><td>typeorm + pg</td></tr>
+        <tr><td><code>spring-boot-starter-security</code></td><td>Spring Security (auth/authz)</td><td>passport + jsonwebtoken</td></tr>
+        <tr><td><code>spring-boot-starter-test</code></td><td>JUnit 5, Mockito, AssertJ, MockMvc</td><td>jest + supertest</td></tr>
+        <tr><td><code>spring-boot-starter-validation</code></td><td>Bean Validation, Hibernate Validator</td><td>joi + class-validator</td></tr>
+        <tr><td><code>spring-boot-starter-actuator</code></td><td>Health, metrics, monitoring endpoints</td><td>express-status-monitor</td></tr>
+        <tr><td><code>spring-boot-starter-cache</code></td><td>Spring Cache abstraction + adapters</td><td>node-cache / ioredis</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 4: application.yml -->
+  <div class="section">
+    <h2><span class="num">4</span> application.yml — Your Configuration File</h2>
+    <p class="section-intro">Spring Boot reads <code>application.yml</code> (or <code>application.properties</code>) at startup. This is like your <code>.env</code> file, but more powerful. It configures everything: server port, database, logging, third-party libraries.</p>
+
+    <h3>YAML vs Properties — Both Work</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header props">application.properties (flat)</div>
+        <pre><code class="language-bash">server.port=8080
+server.servlet.context-path=/api
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/mydb
+spring.datasource.username=postgres
+spring.datasource.password=secret
+spring.jpa.show-sql=true
+spring.jpa.hibernate.ddl-auto=validate
+
+logging.level.com.sanjeev=DEBUG</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header yaml">application.yml (structured — preferred)</div>
+        <pre><code class="language-yaml">server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mydb
+    username: postgres
+    password: secret
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: validate
+
+logging:
+  level:
+    com.sanjeev: DEBUG</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Recommendation:</strong> Use YAML (<code>application.yml</code>). It's cleaner, supports nested structure, and is easier to read. The hierarchy mirrors the config keys naturally.
+    </div>
+
+    <h3>Reading Custom Config Values in Your Code</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Custom properties<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-yaml"># application.yml
+app:
+  name: "My Spring App"
+  max-upload-size: 10485760   # 10MB in bytes
+  allowed-origins:
+    - "http://localhost:3000"
+    - "https://myapp.com"
+  jwt:
+    secret: "your-super-secret-key"
+    expiration: 86400000        # 24 hours in ms</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Value (simple injection)<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@Service
+public class JwtService {
+
+    // Injects value from application.yml
+    @Value("${app.jwt.secret}")
+    private String jwtSecret;
+
+    @Value("${app.jwt.expiration}")
+    private long jwtExpiration;
+
+    @Value("${app.name:DefaultApp}")  // with default value
+    private String appName;
+
+    public String generateToken(String username) {
+        return Jwts.builder()
+            .subject(username)
+            .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
+            .signWith(Keys.hmacShaKeyFor(jwtSecret.getBytes()))
+            .compact();
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @ConfigurationProperties (recommended for grouped config)<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// Better approach: group related config into a class
+@ConfigurationProperties(prefix = "app")
+@Component
+public class AppProperties {
+    private String name;
+    private long maxUploadSize;
+    private List&lt;String&gt; allowedOrigins = new ArrayList&lt;&gt;();
+    private Jwt jwt = new Jwt();
+
+    // Getters and setters (or use @Data from Lombok)
+
+    public static class Jwt {
+        private String secret;
+        private long expiration;
+        // getters + setters
+    }
+}
+
+// Usage — injected as a whole object
+@Service
+public class SomeService {
+    private final AppProperties appProps;
+
+    public SomeService(AppProperties appProps) {
+        this.appProps = appProps;
+    }
+
+    public void doSomething() {
+        System.out.println(appProps.getName());
+        System.out.println(appProps.getJwt().getSecret());
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 5: Profiles -->
+  <div class="section">
+    <h2><span class="num">5</span> Spring Profiles — Different Config per Environment</h2>
+    <p class="section-intro">Profiles let you have different configurations for different environments. It's like having <code>.env.development</code>, <code>.env.production</code>, and <code>.env.test</code> files in Node.js, but more powerful.</p>
+
+    <div class="profile-grid">
+      <div class="profile-card dev">
+        <div class="profile-name">application-dev.yml</div>
+        <div class="profile-detail">Local development settings. H2 in-memory DB or local Postgres. Detailed logging. Mock external services.</div>
+      </div>
+      <div class="profile-card prod">
+        <div class="profile-name">application-prod.yml</div>
+        <div class="profile-detail">Production settings. Real PostgreSQL URL from env vars. Minimal logging. Connection pooling tuned. SSL enabled.</div>
+      </div>
+      <div class="profile-card test">
+        <div class="profile-name">application-test.yml</div>
+        <div class="profile-detail">Test settings. H2 in-memory DB. DDL auto-create. No real external calls. Used by JUnit tests.</div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Base config (shared across all profiles)<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-yaml"># application.yml — base settings
+spring:
+  application:
+    name: my-spring-app
+  profiles:
+    active: dev   # Default profile if none specified
+
+server:
+  port: 8080
+
+app:
+  name: "My App"</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application-dev.yml — Development profile<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-yaml"># application-dev.yml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/myapp_dev
+    username: postgres
+    password: postgres
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update  # Auto-create/update tables in dev
+
+logging:
+  level:
+    com.sanjeev: DEBUG
+    org.hibernate.SQL: DEBUG</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application-prod.yml — Production profile<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-yaml"># application-prod.yml
+spring:
+  datasource:
+    url: ${DATABASE_URL}           # From environment variable
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate  # NEVER auto-create in prod!
+
+logging:
+  level:
+    root: WARN
+    com.sanjeev: INFO</code></pre>
+    </div>
+
+    <h3>Activating Profiles</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Terminal — Different ways to activate a profile<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-bash"># Option 1: Command line argument (overrides application.yml)
+java -jar myapp.jar --spring.profiles.active=prod
+
+# Option 2: Environment variable (good for containers/CI)
+export SPRING_PROFILES_ACTIVE=prod
+java -jar myapp.jar
+
+# Option 3: In application.yml (default)
+# spring.profiles.active: dev
+
+# Option 4: Maven during run
+mvn spring-boot:run -Dspring-boot.run.profiles=dev</code></pre>
+    </div>
+
+    <h3>Profile-Specific Beans with @Profile</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Profile annotation on beans<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// Different email service per profile
+public interface EmailService {
+    void send(String to, String subject, String body);
+}
+
+@Service
+@Profile("dev")  // Only active in dev — logs email instead of sending
+public class MockEmailService implements EmailService {
+    public void send(String to, String subject, String body) {
+        System.out.println("📧 MOCK EMAIL to: " + to + " | " + subject);
+    }
+}
+
+@Service
+@Profile("prod")  // Only active in prod — sends real emails via SMTP
+public class SmtpEmailService implements EmailService {
+    public void send(String to, String subject, String body) {
+        // Real SMTP sending code here
+    }
+}
+
+// Spring automatically injects the right one based on active profile!</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 6: Spring Initializr -->
+  <div class="section">
+    <h2><span class="num">6</span> Spring Initializr — Bootstrap in 2 Minutes</h2>
+    <p class="section-intro"><a href="https://start.spring.io" target="_blank" rel="noopener" style="color:var(--green-dark);font-weight:700;">start.spring.io</a> is the fastest way to create a new Spring Boot project. Think of it like <code>npm create</code> or <code>npx create-react-app</code> but for Spring.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring Initializr Settings for Today's Practice</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;font-size:0.85rem;">
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+          <div style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Project</div>
+          <div style="font-weight:600;">Maven</div>
+        </div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+          <div style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Language</div>
+          <div style="font-weight:600;">Java</div>
+        </div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+          <div style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Spring Boot</div>
+          <div style="font-weight:600;">3.3.x (latest)</div>
+        </div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+          <div style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Java Version</div>
+          <div style="font-weight:600;">21</div>
+        </div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+          <div style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Group ID</div>
+          <div style="font-weight:600;">com.sanjeev</div>
+        </div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+          <div style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Artifact</div>
+          <div style="font-weight:600;">demo</div>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:8px;">Dependencies to Add</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span style="background:#e8f5d9;color:#4a7c22;padding:5px 12px;border-radius:999px;font-size:0.78rem;font-weight:600;border:1px solid #6db33f;">Spring Web</span>
+          <span style="background:#e8f0fc;color:#3b6fce;padding:5px 12px;border-radius:999px;font-size:0.78rem;font-weight:600;border:1px solid #3b6fce;">Spring Data JPA</span>
+          <span style="background:#fef0e4;color:#f07820;padding:5px 12px;border-radius:999px;font-size:0.78rem;font-weight:600;border:1px solid #f07820;">PostgreSQL Driver</span>
+          <span style="background:#fffbeb;color:#92400e;padding:5px 12px;border-radius:999px;font-size:0.78rem;font-weight:600;border:1px solid #f59e0b;">Lombok</span>
+          <span style="background:#f0ebff;color:#5b21b6;padding:5px 12px;border-radius:999px;font-size:0.78rem;font-weight:600;border:1px solid #7c3aed;">Spring Boot DevTools</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>What is Lombok?</strong> Lombok is a library that auto-generates boilerplate Java code (getters, setters, constructors, toString) via annotations. With <code>@Data</code>, a class gets all getters/setters; with <code>@Builder</code>, you get a builder pattern. It saves a lot of typing. Very common in Spring Boot projects.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Lombok in action<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// WITHOUT Lombok — 30+ lines of boilerplate
+public class User {
+    private Long id;
+    private String name;
+    private String email;
+    // + constructor, getters, setters, equals, hashCode, toString...
+}
+
+// WITH Lombok — 5 lines
+@Data           // generates: getters + setters + equals + hashCode + toString
+@Builder        // generates: User.builder().name("x").email("y").build()
+@NoArgsConstructor  // generates: new User()
+@AllArgsConstructor // generates: new User(id, name, email)
+public class User {
+    private Long id;
+    private String name;
+    private String email;
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (45 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Bootstrap Project (15 min)</div>
+        <div class="task-title">Create a new project using Spring Initializr</div>
+        <div class="task-desc">Go to start.spring.io. Add dependencies: Spring Web, Spring Data JPA, PostgreSQL Driver, Lombok. Download and open in IntelliJ. Verify it starts with: mvn spring-boot:run</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Profiles Setup (15 min)</div>
+        <div class="task-title">Create dev and prod profiles with different configs</div>
+        <div class="task-desc">Create application.yml (base), application-dev.yml (H2 in-memory DB, show-sql: true), application-prod.yml (reads from env vars). Switch profiles and verify different behavior in logs.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — @ConfigurationProperties (15 min)</div>
+        <div class="task-title">Create an AppProperties class for custom config</div>
+        <div class="task-desc">Add custom properties to application.yml (app.name, app.version, app.max-items). Create an AppProperties @ConfigurationProperties class. Inject it into a controller and return the properties via GET /api/info.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://start.spring.io" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128640;</span>
+        <div>
+          <div class="resource-name">start.spring.io — Spring Initializr</div>
+          <div class="resource-desc">Bootstrap your Spring Boot project in 2 minutes. Select dependencies, download, and code.</div>
+        </div>
+      </a>
+      <a href="https://docs.spring.io/spring-boot/docs/current/reference/html/using.html#using.auto-configuration" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Spring Boot Docs — Auto Configuration</div>
+          <div class="resource-desc">Official explanation of how auto-configuration works and how to customize it.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-profiles" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Spring Profiles</div>
+          <div class="resource-desc">Comprehensive guide to environment profiles with practical examples.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/configuration-properties-in-spring-boot" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#9881;</span>
+        <div>
+          <div class="resource-name">Baeldung — @ConfigurationProperties Guide</div>
+          <div class="resource-desc">How to use @ConfigurationProperties vs @Value. Best practices for config management.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between Spring and Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">Spring Framework is the core framework providing IoC, DI, MVC, etc. It requires significant manual configuration — XML or Java Config, dependency version management, external server setup.<br><br>Spring Boot is built on top of Spring and eliminates boilerplate through: (1) <strong>Auto-configuration</strong> — configures things automatically based on classpath, (2) <strong>Starters</strong> — curated dependency bundles with compatible versions, (3) <strong>Embedded server</strong> — Tomcat/Jetty bundled so you run as a JAR, (4) <strong>Actuator</strong> — production monitoring out of the box.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How does Spring Boot auto-configuration work?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">Auto-configuration works through <code>@EnableAutoConfiguration</code> (part of @SpringBootApplication). Spring Boot reads a file listing 130+ auto-configuration classes. Each class has <code>@ConditionalOnClass</code>, <code>@ConditionalOnMissingBean</code>, or <code>@ConditionalOnProperty</code> annotations.<br><br>Example: If <code>HikariDataSource</code> is on the classpath (because you added spring-boot-starter-data-jpa), Spring Boot's <code>DataSourceAutoConfiguration</code> applies, creating a connection pool using your application.yml properties. If YOU define your own DataSource @Bean, the auto-config backs off (<code>@ConditionalOnMissingBean</code>), so your custom config wins.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is @SpringBootApplication?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a"><code>@SpringBootApplication</code> is a convenience annotation that combines:<br><br>
+        1. <code>@SpringBootConfiguration</code> — marks the class as a configuration source (like @Configuration)<br>
+        2. <code>@EnableAutoConfiguration</code> — enables Spring Boot's auto-configuration mechanism<br>
+        3. <code>@ComponentScan</code> — tells Spring to scan the current package and all sub-packages for @Component, @Service, @Repository, @Controller classes<br><br>
+        The main class is also the starting point — <code>SpringApplication.run()</code> starts the IoC container, triggers auto-config, starts the embedded server, and deploys your application.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @Value and @ConfigurationProperties?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a"><code>@Value("${property.key}")</code> injects individual property values directly into a field. Good for one or two simple properties but becomes messy when you have many related properties.<br><br><code>@ConfigurationProperties(prefix="app")</code> maps a whole group of related properties into a POJO class. Benefits: type-safe, IDE auto-completion, validated with @Validated, grouped logically, easily testable, no typos in property names. For anything beyond 2–3 properties, always prefer @ConfigurationProperties.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day2.html" class="bottom-btn">&#8592; Day 2: IoC &amp; DI</a>
+    <a href="day4.html" class="bottom-btn next">Day 4: REST API with Spring MVC &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

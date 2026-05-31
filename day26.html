@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 26 — Spring WebFlux &amp; Reactive Programming | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-header.node { background: #68a063; color: #fff; }
+    .compare-header.webflux { background: #6db33f; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s, box-shadow 0.2s; }
+    .resource-link:hover { border-color: var(--green); box-shadow: 0 2px 8px rgba(109,179,63,0.15); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Reactive vs Imperative diagram */
+    .model-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 16px 0; }
+    @media(max-width: 600px) { .model-compare { grid-template-columns: 1fr; } }
+    .model-box { border-radius: 10px; overflow: hidden; }
+    .model-header { padding: 12px 18px; font-weight: 800; font-size: 0.85rem; text-align: center; }
+    .model-header.mvc { background: #3b6fce; color: #fff; }
+    .model-header.webflux { background: #6db33f; color: #fff; }
+    .model-body { padding: 16px; font-size: 0.8rem; }
+    .model-body.mvc-body { background: var(--blue-light); border: 2px solid var(--blue); border-top: none; }
+    .model-body.webflux-body { background: var(--green-light); border: 2px solid var(--green); border-top: none; }
+    .model-thread { display: flex; flex-direction: column; gap: 6px; }
+    .model-thread-row { display: flex; align-items: center; gap: 8px; }
+    .thread-label { font-size: 0.72rem; font-weight: 700; min-width: 60px; }
+    .thread-bar { height: 22px; border-radius: 4px; display: flex; align-items: center; padding: 0 8px; font-size: 0.68rem; font-weight: 700; }
+    .thread-bar.blocked { background: #fca5a5; color: #b91c1c; }
+    .thread-bar.active { background: #86efac; color: #15803d; }
+    .thread-bar.waiting { background: #fde68a; color: #92400e; }
+    .event-loop-box { background: #1a3a1a; border-radius: 8px; padding: 14px; margin-top: 8px; text-align: center; color: #a8e063; font-size: 0.8rem; font-weight: 700; }
+    .event-loop-items { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+    .event-item { background: rgba(109,179,63,0.25); border: 1px solid #6db33f; border-radius: 6px; padding: 4px 10px; font-size: 0.68rem; color: #a8e063; font-weight: 600; }
+
+    /* Decision table */
+    .decision-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin: 16px 0; }
+    .decision-table th { background: #1a3a1a; color: #fff; padding: 10px 14px; text-align: left; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
+    .decision-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .decision-table tr:nth-child(even) td { background: var(--gray-50); }
+    .badge-webflux { background: var(--green-light); color: var(--green-dark); padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-mvc { background: var(--blue-light); color: var(--blue); padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+
+    /* Operators cheat sheet */
+    .operator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
+    .operator-card { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; padding: 14px; }
+    .operator-category { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--green-dark); margin-bottom: 8px; }
+    .operator-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .operator-list li { font-size: 0.78rem; display: flex; align-items: flex-start; gap: 6px; }
+    .operator-list li code { font-family: monospace; background: #e2e8f0; padding: 1px 5px; border-radius: 3px; font-size: 0.75em; color: #c7253e; flex-shrink: 0; }
+
+    /* Backpressure strategies */
+    .bp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+    .bp-card { border-radius: 8px; padding: 14px; text-align: center; }
+    .bp-card.buffer { background: var(--blue-light); border: 2px solid var(--blue); }
+    .bp-card.drop { background: var(--red-light); border: 2px solid var(--red); }
+    .bp-card.latest { background: var(--yellow-light); border: 2px solid var(--yellow); }
+    .bp-card.error { background: var(--orange-light); border: 2px solid var(--orange); }
+    .bp-name { font-weight: 800; font-size: 0.82rem; margin-bottom: 6px; }
+    .bp-desc { font-size: 0.74rem; }
+    .bp-card.buffer .bp-name { color: var(--blue); }
+    .bp-card.drop .bp-name { color: var(--red); }
+    .bp-card.latest .bp-name { color: #92400e; }
+    .bp-card.error .bp-name { color: var(--orange); }
+
+    /* Warning box list */
+    .warning-list { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+    .warning-item { background: var(--red-light); border-left: 4px solid var(--red); border-radius: 6px; padding: 12px 16px; font-size: 0.85rem; }
+    .warning-item strong { color: var(--red); display: block; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 26 of 30</span>
+  <div class="nav-right">
+    <a href="day25.html" class="nav-btn">&#8592; Day 25</a>
+    <a href="day27.html" class="nav-btn">Day 27 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 5: Microservices &amp; Production &bull; Day 26</div>
+  <h1>Spring WebFlux &amp; Reactive Programming</h1>
+  <div class="hero-sub">Bring the Node.js event-loop model to Java with Project Reactor and WebFlux</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">WebFlux</span>
+    <span class="hero-tag">Project Reactor</span>
+    <span class="hero-tag">Mono / Flux</span>
+    <span class="hero-tag">R2DBC</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand reactive vs imperative programming models</li>
+      <li>Know when to choose WebFlux over Spring MVC</li>
+      <li>Use Mono and Flux — the two core reactive types</li>
+      <li>Apply the most important reactive operators</li>
+      <li>Build WebFlux controllers and functional endpoints</li>
+      <li>Connect reactively to PostgreSQL using R2DBC</li>
+      <li>Handle backpressure and errors in reactive chains</li>
+      <li>Test reactive code with StepVerifier</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Reactive vs Imperative — The Core Difference</h2>
+    <p class="section-intro">This is the single most important conceptual shift. Spring MVC uses a thread-per-request model — one thread is blocked waiting for the database while doing nothing else. WebFlux uses an event loop — one thread handles thousands of requests, never blocking, just registering callbacks. If you know Node.js, you already know this model!</p>
+
+    <div class="info-box tip">
+      <strong>Node.js Developers: You Are Already Reactive!</strong> Node.js IS a reactive, non-blocking, event-loop-based runtime. Every <code>await db.query()</code> you write in Node is non-blocking under the hood. Spring WebFlux brings that exact same model to the JVM. The biggest difference is that in Java it is explicit — you must return <code>Mono</code> or <code>Flux</code> instead of a plain value. WebFlux will feel familiar because you have been thinking reactively for years.
+    </div>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring MVC (Thread-Per-Request) vs WebFlux (Event Loop)</div>
+      <div class="model-compare">
+        <div class="model-box">
+          <div class="model-header mvc">Spring MVC — Thread-Per-Request (Blocking)</div>
+          <div class="model-body mvc-body">
+            <div style="font-size:0.76rem;color:var(--blue);font-weight:700;margin-bottom:10px;">Each request occupies one thread until complete</div>
+            <div class="model-thread">
+              <div class="model-thread-row">
+                <span class="thread-label">Thread-1</span>
+                <span class="thread-bar active" style="flex:1;">handle req</span>
+                <span class="thread-bar blocked" style="flex:2;">BLOCKED waiting for DB</span>
+                <span class="thread-bar active" style="flex:1;">respond</span>
+              </div>
+              <div class="model-thread-row">
+                <span class="thread-label">Thread-2</span>
+                <span class="thread-bar waiting" style="flex:1;">queue</span>
+                <span class="thread-bar active" style="flex:1;">handle</span>
+                <span class="thread-bar blocked" style="flex:2;">BLOCKED waiting for DB</span>
+              </div>
+              <div class="model-thread-row">
+                <span class="thread-label">Thread-3</span>
+                <span class="thread-bar waiting" style="flex:2;">queue...</span>
+                <span class="thread-bar active" style="flex:2;">handle</span>
+              </div>
+              <div style="margin-top:8px;font-size:0.72rem;color:var(--blue);">200 threads = 200 concurrent requests max. Each blocked thread wastes memory (~1MB stack each).</div>
+            </div>
+          </div>
+        </div>
+        <div class="model-box">
+          <div class="model-header webflux">WebFlux — Event Loop (Non-Blocking)</div>
+          <div class="model-body webflux-body">
+            <div style="font-size:0.76rem;color:var(--green-dark);font-weight:700;margin-bottom:10px;">One thread handles many requests — never blocks</div>
+            <div class="event-loop-box">
+              <div>Event Loop Thread (1 per CPU core)</div>
+              <div class="event-loop-items">
+                <span class="event-item">req-1 parse</span>
+                <span class="event-item">req-2 parse</span>
+                <span class="event-item">req-1 respond</span>
+                <span class="event-item">req-3 parse</span>
+                <span class="event-item">req-2 respond</span>
+                <span class="event-item">req-4 parse</span>
+              </div>
+            </div>
+            <div style="margin-top:10px;font-size:0.72rem;color:var(--green-dark);">DB calls register a callback and free the thread immediately. Thread returns when DB responds. 4 threads = 10,000+ concurrent requests.</div>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:0.78rem;color:var(--gray-500);margin-top:8px;">Node.js parallel: Node's libuv event loop is exactly the WebFlux model. You switched from callbacks to async/await — Reactor switches from callbacks to Mono/Flux chains.</div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Node.js — Always Non-Blocking</div>
+        <pre><code class="language-javascript">// Node is non-blocking by default
+// This is async even without you thinking about it
+app.get('/users/:id', async (req, res) => {
+  // await frees the event loop thread
+  // while the DB query runs
+  const user = await db.query(
+    'SELECT * FROM users WHERE id = $1',
+    [req.params.id]
+  );
+  res.json(user.rows[0]);
+});
+// Node handles OTHER requests while waiting for DB</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header webflux">Spring WebFlux — Explicit Reactive</div>
+        <pre><code class="language-java">// WebFlux requires explicit reactive types
+// Mono&lt;T&gt; is like Promise&lt;T&gt; in Node
+@GetMapping("/users/{id}")
+public Mono&lt;User&gt; getUser(@PathVariable Long id) {
+    // Returns a Mono (like returning a Promise)
+    // Nothing executes until subscribed
+    // Event loop thread is freed while DB query runs
+    return userRepository.findById(id);
+    // WebFlux handles other requests
+    // while waiting for DB — just like Node!
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> When to Choose WebFlux vs Spring MVC</h2>
+    <p class="section-intro">WebFlux is NOT always better. It adds significant complexity and its benefits are only realized when your bottleneck is I/O — network calls, database queries, file reads. Choose the right tool for your situation.</p>
+
+    <table class="decision-table">
+      <thead>
+        <tr>
+          <th>Scenario</th>
+          <th>Recommendation</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>High-concurrency API with many DB / HTTP calls</td>
+          <td><span class="badge-webflux">WebFlux</span></td>
+          <td>Event loop handles 10k+ concurrent connections with few threads</td>
+        </tr>
+        <tr>
+          <td>Server-Sent Events (SSE) or WebSocket streaming</td>
+          <td><span class="badge-webflux">WebFlux</span></td>
+          <td>Flux naturally represents infinite event streams; MVC would block threads</td>
+        </tr>
+        <tr>
+          <td>Microservice making many downstream HTTP calls</td>
+          <td><span class="badge-webflux">WebFlux</span></td>
+          <td>WebClient (reactive) + Flux.zip allows parallel I/O without threads</td>
+        </tr>
+        <tr>
+          <td>Reactive database (R2DBC) required</td>
+          <td><span class="badge-webflux">WebFlux</span></td>
+          <td>R2DBC is the only fully non-blocking DB driver for JVM</td>
+        </tr>
+        <tr>
+          <td>CRUD API with standard DB access (JPA)</td>
+          <td><span class="badge-mvc">Spring MVC</span></td>
+          <td>JPA is blocking — WebFlux provides no benefit, adds complexity</td>
+        </tr>
+        <tr>
+          <td>CPU-intensive computation (image processing, ML)</td>
+          <td><span class="badge-mvc">Spring MVC</span></td>
+          <td>CPU-bound work saturates cores regardless of threading model</td>
+        </tr>
+        <tr>
+          <td>Team new to reactive programming</td>
+          <td><span class="badge-mvc">Spring MVC</span></td>
+          <td>Reactive debugging is hard; stack traces are difficult to follow</td>
+        </tr>
+        <tr>
+          <td>Using blocking third-party libraries</td>
+          <td><span class="badge-mvc">Spring MVC</span></td>
+          <td>Any blocking call in the reactive chain kills performance</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box danger">
+      <strong>Critical Warning: Never Block in a Reactive Chain!</strong> Calling <code>.block()</code>, <code>Thread.sleep()</code>, or any blocking JDBC/JPA call inside a WebFlux handler defeats the entire purpose. It blocks the event loop thread and can cause a deadlock. If you must call blocking code, wrap it: <code>Mono.fromCallable(() -> blockingCall()).subscribeOn(Schedulers.boundedElastic())</code>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is exactly why you should never run CPU-intensive synchronous loops in Node without moving them to a worker thread. The same rule applies: never block the event loop.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Project Reactor Basics — Mono and Flux</h2>
+    <p class="section-intro">Project Reactor is the reactive library that powers WebFlux. It provides two publisher types: Mono (0 or 1 element) and Flux (0 to N elements). Both are lazy — nothing happens until someone subscribes, just like an unstarted Promise chain.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Node.js Equivalents</div>
+        <pre><code class="language-javascript">// Mono&lt;T&gt; === Promise&lt;T&gt;
+const userPromise = Promise.resolve(user);
+
+// Flux&lt;T&gt; === AsyncIterable&lt;T&gt; / Observable&lt;T&gt;
+async function* streamUsers() {
+  for (const user of users) {
+    yield user;
+  }
+}
+
+// map (sync transform)
+const emailPromise = userPromise
+  .then(u => u.email);
+
+// flatMap (async transform = Promise.then)
+const orderPromise = userPromise
+  .then(u => getLatestOrder(u.id));
+
+// Promise.all (combine)
+const [user, orders] = await Promise.all([
+  getUser(id),
+  getOrders(id)
+]);</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Project Reactor — Mono and Flux</div>
+        <pre><code class="language-java">// Mono&lt;T&gt; — 0 or 1 element (like Promise)
+Mono&lt;User&gt; userMono = Mono.just(new User("john@example.com"));
+Mono&lt;User&gt; empty = Mono.empty();
+Mono&lt;User&gt; fromDb = userRepository.findById(1L);
+
+// Flux&lt;T&gt; — 0 to N elements (like AsyncIterable)
+Flux&lt;User&gt; usersFlux = Flux.fromIterable(userList);
+Flux&lt;Integer&gt; range = Flux.range(1, 100);
+Flux&lt;User&gt; fromDb2 = userRepository.findAll();
+
+// map (sync transform — like Array.map or .then)
+Mono&lt;String&gt; emailMono = userMono.map(User::getEmail);
+
+// flatMap (async transform — like Promise.then with async fn)
+Mono&lt;Order&gt; orderMono = userMono
+    .flatMap(user -> orderService.findLatest(user.getId()));
+
+// zip (combine — like Promise.all)
+Mono&lt;UserDashboard&gt; dashboard = Mono.zip(userMono, ordersMono)
+    .map(tuple -> new UserDashboard(tuple.getT1(), tuple.getT2()));</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Cold Publishers — Nothing Happens Until Subscribe!</strong> A <code>Mono</code> or <code>Flux</code> does nothing until subscribed. In a WebFlux controller, Spring subscribes automatically when you return a Mono/Flux. In tests, you must subscribe explicitly or use <code>StepVerifier</code>. This is the most common "why is nothing happening?" mistake.
+    </div>
+
+    <h3>Creating Mono and Flux</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Creating Reactive Publishers<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// --- Mono creation ---
+Mono.just(value)                    // emit one value
+Mono.empty()                        // complete without value (like Promise.resolve(undefined))
+Mono.error(new RuntimeException())  // emit an error (like Promise.reject)
+Mono.fromCallable(() -> blockingOp()) // wrap blocking code
+Mono.delay(Duration.ofSeconds(1))   // emit after delay (like setTimeout)
+
+// --- Flux creation ---
+Flux.just(1, 2, 3)                  // emit fixed values
+Flux.fromIterable(list)             // from any Iterable
+Flux.fromArray(arr)                 // from array
+Flux.range(1, 100)                  // integers 1..100
+Flux.interval(Duration.ofSeconds(1)) // tick every second (infinite)
+Flux.empty()                        // completes immediately
+
+// --- From CompletableFuture (bridge from old async code) ---
+Mono.fromFuture(completableFuture)  // wraps CompletableFuture&lt;T&gt;
+// Node parallel: Wrapping a callback-based API in a Promise</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Reactive Operators Cheat Sheet</h2>
+    <p class="section-intro">Operators transform, filter, combine, and handle errors in reactive chains. They are composable — each operator returns a new publisher, forming a pipeline similar to array method chaining in JavaScript.</p>
+
+    <div class="operator-grid">
+      <div class="operator-card">
+        <div class="operator-category">Transform</div>
+        <ul class="operator-list">
+          <li><code>map</code> sync 1-to-1 transform (like Array.map)</li>
+          <li><code>flatMap</code> async transform, allows concurrent (like Promise.then)</li>
+          <li><code>concatMap</code> async transform, preserves order (sequential)</li>
+          <li><code>switchMap</code> cancels previous, subscribes to latest</li>
+          <li><code>cast</code> cast type without transform</li>
+        </ul>
+      </div>
+      <div class="operator-card">
+        <div class="operator-category">Filter / Slice</div>
+        <ul class="operator-list">
+          <li><code>filter</code> keep only matching elements</li>
+          <li><code>take(n)</code> take first N elements</li>
+          <li><code>skip(n)</code> skip first N elements</li>
+          <li><code>distinct</code> deduplicate by value</li>
+          <li><code>distinctUntilChanged</code> skip consecutive duplicates</li>
+          <li><code>defaultIfEmpty</code> fallback if empty</li>
+        </ul>
+      </div>
+      <div class="operator-card">
+        <div class="operator-category">Combine</div>
+        <ul class="operator-list">
+          <li><code>zip</code> combine N publishers element-by-element</li>
+          <li><code>zipWith</code> zip with one other publisher</li>
+          <li><code>merge</code> merge publishers, interleaved</li>
+          <li><code>concat</code> subscribe sequentially, in order</li>
+          <li><code>combineLatest</code> emit when any source updates</li>
+        </ul>
+      </div>
+      <div class="operator-card">
+        <div class="operator-category">Error Handling</div>
+        <ul class="operator-list">
+          <li><code>onErrorReturn</code> fallback value on error</li>
+          <li><code>onErrorResume</code> fallback publisher on error</li>
+          <li><code>onErrorMap</code> transform error type</li>
+          <li><code>retry(n)</code> retry up to N times on error</li>
+          <li><code>timeout</code> error if no emission within duration</li>
+        </ul>
+      </div>
+      <div class="operator-card">
+        <div class="operator-category">Side Effects</div>
+        <ul class="operator-list">
+          <li><code>doOnNext</code> inspect each element (like tap)</li>
+          <li><code>doOnError</code> inspect errors without handling</li>
+          <li><code>doOnComplete</code> run on stream completion</li>
+          <li><code>doFinally</code> always run (like try/finally)</li>
+          <li><code>log</code> log all signals for debugging</li>
+        </ul>
+      </div>
+      <div class="operator-card">
+        <div class="operator-category">Collect / Reduce</div>
+        <ul class="operator-list">
+          <li><code>collectList</code> Flux to Mono&lt;List&gt;</li>
+          <li><code>collectMap</code> Flux to Mono&lt;Map&gt;</li>
+          <li><code>reduce</code> accumulate into single value</li>
+          <li><code>count</code> count elements</li>
+          <li><code>buffer(n)</code> batch into lists of N</li>
+          <li><code>window(n)</code> batch into Flux of Flux</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Operator Chain Example<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Node.js equivalent in comment above each line
+userRepository.findAll()              // like: db.query('SELECT * FROM users')
+    .filter(user -> user.isActive())  // like: .filter(u => u.active)
+    .take(10)                         // like: .slice(0, 10)
+    .flatMap(user ->                  // like: .flatMap(u => getOrders(u.id)) — concurrent!
+        orderService.findByUser(user.getId())
+            .collectList()
+            .map(orders -> new UserSummary(user, orders)))
+    .doOnNext(summary ->              // like: .map(s => { console.log(s); return s; })
+        log.info("Processing: {}", summary.userId()))
+    .onErrorResume(DatabaseException.class,
+        ex -> Flux.empty())           // like: .catch(() => [])
+    .collectList()                    // like: await Promise.all(...)
+    .map(list -> new PageResponse&lt;&gt;(list, list.size()));</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> WebFlux Controllers</h2>
+    <p class="section-intro">WebFlux controllers look almost identical to Spring MVC controllers — you use the same @RestController and @GetMapping annotations. The only difference is the return types: instead of User, you return Mono&lt;User&gt;; instead of List&lt;User&gt;, you return Flux&lt;User&gt;.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> Your Express route handlers already return something implicitly. In WebFlux, you make the async nature explicit by wrapping the return type. <code>Mono&lt;ResponseEntity&lt;UserDTO&gt;&gt;</code> is equivalent to <code>Promise&lt;Response&gt;</code> in a Node.js handler.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — WebFlux REST Controller<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    private final UserService userService;
+
+    // GET /api/users/{id} — Mono = 0 or 1 result (like Promise&lt;User | null&gt;)
+    @GetMapping("/{id}")
+    public Mono&lt;ResponseEntity&lt;UserDTO&gt;&gt; getUser(@PathVariable Long id) {
+        return userService.findById(id)
+            .map(ResponseEntity::ok)                          // found: 200 OK
+            .defaultIfEmpty(ResponseEntity.notFound().build()); // not found: 404
+    }
+
+    // GET /api/users — Flux = stream of all users (like AsyncIterable)
+    @GetMapping
+    public Flux&lt;UserDTO&gt; getAllUsers() {
+        return userService.findAll();
+        // Spring subscribes and writes each element as it arrives
+    }
+
+    // POST /api/users — accept reactive body
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Mono&lt;UserDTO&gt; createUser(@RequestBody @Valid Mono&lt;CreateUserRequest&gt; request) {
+        return request.flatMap(userService::create);
+        // flatMap because userService::create returns Mono&lt;UserDTO&gt;
+    }
+
+    // PUT /api/users/{id}
+    @PutMapping("/{id}")
+    public Mono&lt;ResponseEntity&lt;UserDTO&gt;&gt; updateUser(
+            @PathVariable Long id,
+            @RequestBody @Valid Mono&lt;UpdateUserRequest&gt; request) {
+        return request.flatMap(req -> userService.update(id, req))
+            .map(ResponseEntity::ok)
+            .defaultIfEmpty(ResponseEntity.notFound().build());
+    }
+
+    // DELETE /api/users/{id}
+    @DeleteMapping("/{id}")
+    public Mono&lt;ResponseEntity&lt;Void&gt;&gt; deleteUser(@PathVariable Long id) {
+        return userService.delete(id)
+            .then(Mono.just(ResponseEntity.&lt;Void&gt;noContent().build()))
+            .defaultIfEmpty(ResponseEntity.notFound().build());
+    }
+
+    // Server-Sent Events — stream with delay (think Node SSE or WebSocket)
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux&lt;UserDTO&gt; streamUsers() {
+        return userService.findAll()
+            .delayElements(Duration.ofMillis(100)); // emit one every 100ms
+        // Client receives real-time stream of events
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Functional Endpoints — RouterFunction</h2>
+    <p class="section-intro">WebFlux offers an alternative to @Controller: the functional style using RouterFunction. Instead of annotations, you define routes with a builder DSL and handle requests with handler functions. This is very similar to Express's router.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Node.js Express Router</div>
+        <pre><code class="language-javascript">const router = express.Router();
+
+router.get('/users/:id', userHandler.getUser);
+router.post('/users', userHandler.createUser);
+
+// Handler function
+const getUser = async (req, res) => {
+  const user = await userService.findById(
+    req.params.id
+  );
+  if (!user) return res.status(404).json({});
+  res.json(user);
+};</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header webflux">WebFlux RouterFunction</div>
+        <pre><code class="language-java">@Bean
+public RouterFunction&lt;ServerResponse&gt; routes(
+        UserHandler handler) {
+    return RouterFunctions.route()
+        .GET("/api/users/{id}", handler::getUser)
+        .POST("/api/users", handler::createUser)
+        .DELETE("/api/users/{id}", handler::deleteUser)
+        .build();
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Handler Component (functional style)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class UserHandler {
+
+    private final UserService userService;
+
+    // GET /api/users/{id}
+    public Mono&lt;ServerResponse&gt; getUser(ServerRequest request) {
+        Long id = Long.parseLong(request.pathVariable("id"));
+        return userService.findById(id)
+            .flatMap(user -> ServerResponse.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(user))
+            .switchIfEmpty(ServerResponse.notFound().build());
+    }
+
+    // POST /api/users
+    public Mono&lt;ServerResponse&gt; createUser(ServerRequest request) {
+        return request.bodyToMono(CreateUserRequest.class)
+            .flatMap(userService::create)
+            .flatMap(created -> ServerResponse
+                .created(URI.create("/api/users/" + created.id()))
+                .bodyValue(created));
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>@Controller vs RouterFunction:</strong> Use @Controller for most cases — less boilerplate, familiar to the team, integrates with Spring Security and validation cleanly. Use RouterFunction when you want a functional style with explicit request/response handling, or when building a lightweight gateway with complex routing logic.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> R2DBC — Reactive Database Access</h2>
+    <p class="section-intro">JPA/Hibernate uses JDBC, which is fundamentally blocking — it parks the thread while waiting for a query result. In a WebFlux application, this blocks your event loop thread. R2DBC (Reactive Relational Database Connectivity) is the non-blocking alternative.</p>
+
+    <div class="info-box danger">
+      <strong>JPA Does Not Work with WebFlux!</strong> Using JPA inside a WebFlux controller means your "reactive" app is actually blocking the event loop thread on every DB call. You lose all performance benefits. Use R2DBC for reactive DB access, or move to Spring MVC if your team is not ready for R2DBC.
+    </div>
+
+    <h3>Maven Dependencies</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — WebFlux + R2DBC + PostgreSQL<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;!-- Reactive web framework --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-webflux&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- Spring Data R2DBC --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-data-r2dbc&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- R2DBC PostgreSQL driver --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.postgresql&lt;/groupId&gt;
+    &lt;artifactId&gt;r2dbc-postgresql&lt;/artifactId&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <h3>Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — R2DBC Connection<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/myapp
+    username: postgres
+    password: secret
+    pool:
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 10m
+
+  # R2DBC has no DDL auto — use Flyway (blocking) at startup
+  # or spring.sql.init for schema.sql
+  sql:
+    init:
+      schema-locations: classpath:schema.sql
+      mode: always</code></pre>
+    </div>
+
+    <h3>ReactiveCrudRepository</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — R2DBC Repository (reactive Spring Data)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Entity — use @Table and @Id from Spring Data R2DBC
+// NOT @Entity from JPA (different annotation!)
+@Table("users")
+public record User(
+    @Id Long id,
+    String email,
+    String name,
+    boolean active,
+    LocalDateTime createdAt
+) {}
+
+// Repository — returns Mono/Flux, not plain types
+public interface UserRepository extends ReactiveCrudRepository&lt;User, Long&gt; {
+
+    // Spring Data generates reactive implementations automatically
+    Flux&lt;User&gt; findByActive(boolean active);         // like findAll where active=?
+    Mono&lt;User&gt; findByEmail(String email);            // 0 or 1 result
+    Flux&lt;User&gt; findByNameContaining(String name);   // LIKE %name%
+    Mono&lt;Long&gt; countByActive(boolean active);       // count query
+
+    // Custom query with @Query annotation
+    @Query("SELECT * FROM users WHERE email = :email AND active = true")
+    Mono&lt;User&gt; findActiveByEmail(String email);
+}
+
+// Service — chain repository calls reactively
+@Service
+@RequiredArgsConstructor
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    public Mono&lt;UserDTO&gt; findById(Long id) {
+        return userRepository.findById(id)
+            .map(UserDTO::from)
+            .switchIfEmpty(Mono.error(new UserNotFoundException(id)));
+    }
+
+    public Flux&lt;UserDTO&gt; findAll() {
+        return userRepository.findByActive(true)
+            .map(UserDTO::from);
+    }
+
+    public Mono&lt;UserDTO&gt; create(CreateUserRequest req) {
+        User user = new User(null, req.email(), req.name(), true, LocalDateTime.now());
+        return userRepository.save(user)
+            .map(UserDTO::from);
+    }
+}</code></pre>
+    </div>
+
+    <h3>R2DBC vs JPA Trade-offs</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Feature</th><th>JPA / Hibernate</th><th>Spring Data R2DBC</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Threading model</td><td>Blocking (JDBC)</td><td>Non-blocking</td></tr>
+        <tr><td>ORM features</td><td>Full ORM — lazy loading, caching, relationships</td><td>Minimal — no lazy loading, no @OneToMany auto-join</td></tr>
+        <tr><td>Relationships</td><td>Automatic via @ManyToOne, @OneToMany</td><td>Manual — query separately, zip results</td></tr>
+        <tr><td>@Transactional</td><td>Works normally</td><td>Use TransactionalOperator (reactive tx management)</td></tr>
+        <tr><td>DDL auto</td><td>ddl-auto in config</td><td>Not supported — use schema.sql or Flyway</td></tr>
+        <tr><td>Maturity</td><td>Very mature, rich ecosystem</td><td>Newer, fewer features, but actively developed</td></tr>
+        <tr><td>When to use</td><td>Most CRUD apps, complex domain model</td><td>High-concurrency reactive apps, streaming</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> R2DBC is like using the <code>pg</code> library's non-blocking query API. JPA is like using an ORM (TypeORM, Sequelize) in synchronous mode — it has more features but makes assumptions that don't fit a reactive model.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Backpressure — Controlling Data Flow</h2>
+    <p class="section-intro">Backpressure is what happens when a data producer emits faster than the consumer can process. Without backpressure handling, you get buffer overflow, out-of-memory errors, or dropped data. Reactive Streams (the spec underlying Reactor) has backpressure built into the protocol.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> Node.js Readable streams have <code>highWaterMark</code> — when the buffer fills, the stream automatically calls <code>pause()</code> on the source. When the consumer processes the buffer, it calls <code>resume()</code>. This is backpressure. Reactor's approach is the same concept, made explicit and configurable.
+    </div>
+
+    <h3>Backpressure Strategies in Project Reactor</h3>
+    <div class="bp-grid">
+      <div class="bp-card buffer">
+        <div class="bp-name">BUFFER</div>
+        <div class="bp-desc">Queue overflow items in memory. Risk: OOM if producer is much faster. Default strategy.</div>
+      </div>
+      <div class="bp-card drop">
+        <div class="bp-name">DROP</div>
+        <div class="bp-desc">Discard items the consumer cannot keep up with. Acceptable for real-time metrics where stale data has no value.</div>
+      </div>
+      <div class="bp-card latest">
+        <div class="bp-name">LATEST</div>
+        <div class="bp-desc">Keep only the most recent item. When consumer is ready, it gets the latest state. Good for live data updates.</div>
+      </div>
+      <div class="bp-card error">
+        <div class="bp-name">ERROR</div>
+        <div class="bp-desc">Throw OverflowException when consumer cannot keep up. Forces explicit handling. Good for critical data pipelines.</div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Applying Backpressure Strategies<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Fast producer: emit 1000 items immediately
+Flux&lt;Integer&gt; fastProducer = Flux.range(1, 1000);
+
+// BUFFER (default) — queue everything
+fastProducer
+    .onBackpressureBuffer(100)  // max buffer 100 items
+    .subscribe(item -> slowProcess(item));
+
+// DROP — discard if consumer busy
+fastProducer
+    .onBackpressureDrop(dropped -> log.warn("Dropped: {}", dropped))
+    .subscribe(item -> slowProcess(item));
+
+// LATEST — keep only most recent
+fastProducer
+    .onBackpressureLatest()
+    .subscribe(item -> slowProcess(item));
+
+// Limit request rate using limitRate
+// Consumer requests 10 items at a time
+fastProducer
+    .limitRate(10)              // request 10, then request 10 more when done
+    .subscribe(item -> slowProcess(item));
+
+// Real-world: reading from a large database table
+userRepository.findAll()        // R2DBC handles backpressure automatically
+    .limitRate(50)              // fetch 50 rows at a time from DB
+    .map(UserDTO::from)
+    .subscribe(dto -> sendToQueue(dto));</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Error Handling in Reactive Chains</h2>
+    <p class="section-intro">Error handling in reactive code is declarative — you attach error handlers to the chain rather than using try/catch. This keeps the chain clean and composable, similar to Promise catch chains in Node.js.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Node.js — Promise Error Handling</div>
+        <pre><code class="language-javascript">getUserById(id)
+  .catch(err => {
+    if (err instanceof NotFoundError) {
+      return null; // fallback value
+    }
+    if (err instanceof DatabaseError) {
+      return fallbackService.getUser(id);
+    }
+    throw err; // re-throw
+  })
+  // retry is manual in Node
+  .catch(retry(3, getUserById, id))
+  // timeout with Promise.race
+  .then(withTimeout(5000));</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Project Reactor — Declarative Error Handling</div>
+        <pre><code class="language-java">userService.findById(id)
+    // fallback value on specific error
+    .onErrorReturn(UserNotFoundException.class,
+        UserDTO.empty())
+    // fallback publisher on specific error
+    .onErrorResume(DatabaseException.class,
+        ex -> fallbackService.getUser(id))
+    // transform error type
+    .onErrorMap(TimeoutException.class,
+        ex -> new ServiceUnavailableException())
+    // retry up to 3 times on error
+    .retry(3)
+    // error if no response in 5 seconds
+    .timeout(Duration.ofSeconds(5));</code></pre>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Full Error Handling Example with Retry and Timeout<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    public Mono&lt;UserDTO&gt; findById(Long id) {
+        return userRepository.findById(id)
+            .map(UserDTO::from)
+            // If not found, emit UserNotFoundException
+            .switchIfEmpty(Mono.error(new UserNotFoundException(id)))
+            // Retry up to 2 times on transient errors (network blip, etc.)
+            .retryWhen(Retry.backoff(2, Duration.ofMillis(200))
+                .filter(ex -> ex instanceof TransientException))
+            // Timeout after 3 seconds total (including retries)
+            .timeout(Duration.ofSeconds(3))
+            // Map timeout to a meaningful business exception
+            .onErrorMap(TimeoutException.class,
+                ex -> new ServiceUnavailableException("User service timeout"))
+            // Log all errors for observability without consuming them
+            .doOnError(ex -> log.error("Failed to fetch user {}: {}", id, ex.getMessage()));
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>doOnError vs onErrorResume:</strong> <code>doOnError</code> is a side-effect — it observes the error (e.g., for logging) but does not handle it; the error still propagates. <code>onErrorResume</code> catches the error and replaces it with a fallback publisher. Use <code>doOnError</code> for logging, metrics, alerting; use <code>onErrorResume</code> for actual fallback logic.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> WebFlux + Spring Security</h2>
+    <p class="section-intro">Spring Security works with WebFlux but requires reactive-specific components. The main difference is that SecurityContextHolder is replaced by ReactiveSecurityContextHolder, and configuration uses SecurityWebFilterChain instead of SecurityFilterChain.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Reactive Security Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableWebFluxSecurity  // NOT @EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+        return http
+            .csrf(ServerHttpSecurity.CsrfSpec::disable)
+            .authorizeExchange(exchanges -> exchanges
+                .pathMatchers("/api/public/**").permitAll()
+                .pathMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
+                .pathMatchers("/api/admin/**").hasRole("ADMIN")
+                .anyExchange().authenticated()
+            )
+            .oauth2ResourceServer(oauth2 ->
+                oauth2.jwt(Customizer.withDefaults()))  // JWT validation
+            .build();
+    }
+}
+
+// Accessing current user reactively (NOT SecurityContextHolder.getContext())
+@GetMapping("/me")
+public Mono&lt;UserDTO&gt; getCurrentUser() {
+    return ReactiveSecurityContextHolder.getContext()   // returns Mono&lt;SecurityContext&gt;
+        .map(SecurityContext::getAuthentication)
+        .map(auth -> (JwtAuthenticationToken) auth)
+        .flatMap(jwt -> {
+            String userId = jwt.getToken().getSubject();
+            return userService.findById(Long.parseLong(userId));
+        });
+}
+
+// Injecting via method parameter (easier approach)
+@GetMapping("/me")
+public Mono&lt;UserDTO&gt; getCurrentUser(@AuthenticationPrincipal Mono&lt;UserPrincipal&gt; principal) {
+    return principal.flatMap(p -> userService.findById(p.getId()));
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Testing Reactive Code — StepVerifier</h2>
+    <p class="section-intro">You cannot use assertEquals on a Mono or Flux directly — they are lazy and won't execute without a subscriber. StepVerifier is the reactive equivalent of assertions: it subscribes, verifies each emitted element, and asserts the completion signal.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> In Node, you <code>await</code> a Promise and then assert the value. StepVerifier is similar: it "awaits" the reactive stream and lets you assert what each emission should be, in order.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — StepVerifier Unit Tests<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@SpringBootTest
+class UserServiceTest {
+
+    @Autowired
+    private UserService userService;
+
+    // Test Mono — like: const user = await findById(1); expect(user.email).toBe(...)
+    @Test
+    void shouldReturnUserById() {
+        StepVerifier.create(userService.findById(1L))
+            .expectNextMatches(user -> user.email().equals("john@example.com"))
+            .verifyComplete();  // assert stream completed (no error)
+    }
+
+    // Test Flux — verify count and content
+    @Test
+    void shouldStreamAllActiveUsers() {
+        StepVerifier.create(userService.findAllActive().take(3))
+            .expectNextCount(3)   // expect exactly 3 elements
+            .verifyComplete();
+    }
+
+    // Test error path — like: await expect(findById(-1)).rejects.toThrow(...)
+    @Test
+    void shouldEmitErrorForMissingUser() {
+        StepVerifier.create(userService.findById(-999L))
+            .expectError(UserNotFoundException.class)
+            .verify();  // no verifyComplete — we expect an error signal
+    }
+
+    // Test with virtual time (avoid real delays in tests)
+    @Test
+    void shouldRetryOnTransientError() {
+        StepVerifier.withVirtualTime(() -> userService.findByIdWithRetry(1L))
+            .thenAwait(Duration.ofSeconds(10))  // advance virtual clock
+            .expectNextMatches(user -> user != null)
+            .verifyComplete();
+    }
+
+    // Test exact sequence
+    @Test
+    void shouldEmitUsersInOrder() {
+        StepVerifier.create(Flux.just("Alice", "Bob", "Carol"))
+            .expectNext("Alice")
+            .expectNext("Bob")
+            .expectNext("Carol")
+            .verifyComplete();
+    }
+}</code></pre>
+    </div>
+
+    <h3>WebTestClient for Controller Tests</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — WebTestClient Integration Test<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class UserControllerTest {
+
+    @Autowired
+    private WebTestClient webTestClient;  // reactive equivalent of MockMvc
+
+    @Test
+    void shouldGetUser() {
+        webTestClient.get()
+            .uri("/api/users/1")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(UserDTO.class)
+            .value(user -> assertThat(user.email()).isEqualTo("john@example.com"));
+    }
+
+    @Test
+    void shouldReturn404ForMissingUser() {
+        webTestClient.get()
+            .uri("/api/users/99999")
+            .exchange()
+            .expectStatus().isNotFound();
+    }
+
+    @Test
+    void shouldStreamUsers() {
+        webTestClient.get()
+            .uri("/api/users/stream")
+            .accept(MediaType.TEXT_EVENT_STREAM)
+            .exchange()
+            .expectStatus().isOk()
+            .returnResult(UserDTO.class)
+            .getResponseBody()
+            .take(3)
+            .as(StepVerifier::create)
+            .expectNextCount(3)
+            .verifyComplete();
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Common Mistakes and How to Avoid Them</h2>
+    <p class="section-intro">Reactive programming has a steep learning curve. These are the mistakes that trip up nearly everyone coming from an imperative or Node.js background.</p>
+
+    <div class="warning-list">
+      <div class="warning-item">
+        <strong>Calling .block() inside a reactive chain</strong>
+        Never call <code>mono.block()</code> inside a WebFlux handler or reactive chain. This blocks the event loop thread and can cause deadlocks — the thread waiting for a result that will be delivered on the same thread that is now blocked. Use <code>flatMap</code> to chain async operations instead.
+      </div>
+      <div class="warning-item">
+        <strong>Using JPA/JDBC inside WebFlux handlers</strong>
+        Any call to a JPA repository inside a WebFlux handler blocks the Netty event loop thread. Use R2DBC repositories, or use <code>Mono.fromCallable(() -> jpaRepo.findById(id)).subscribeOn(Schedulers.boundedElastic())</code> to execute blocking code off the event loop thread.
+      </div>
+      <div class="warning-item">
+        <strong>Not subscribing — the "nothing happens" bug</strong>
+        <code>Mono</code> and <code>Flux</code> are cold publishers — nothing runs until subscribed. If you call <code>userService.save(user)</code> and don't chain it into the return value, the save never executes. Always return the Mono/Flux from your handler so Spring subscribes to it.
+      </div>
+      <div class="warning-item">
+        <strong>Using Thread.sleep() instead of Mono.delay()</strong>
+        <code>Thread.sleep()</code> blocks the event loop thread. Use <code>Mono.delay(Duration.ofSeconds(1))</code> for non-blocking delays. In tests, use <code>StepVerifier.withVirtualTime()</code> to test delays without waiting real time.
+      </div>
+      <div class="warning-item">
+        <strong>Switching to WebFlux for CPU-bound work</strong>
+        WebFlux only helps with I/O-bound work (waiting for network, DB, disk). If your controller does heavy computation (image processing, encryption, data transformation), WebFlux provides no benefit and adds significant complexity. Use Spring MVC with a properly sized thread pool for CPU-bound workloads.
+      </div>
+      <div class="warning-item">
+        <strong>Ignoring reactive stack traces</strong>
+        Reactive stack traces are notoriously hard to read — the actual error appears in a "Suppressed" section deep in the trace. Enable <code>Hooks.onOperatorDebug()</code> in development (or use <code>ReactorDebugAgent</code>) to get assembly-time stack traces that show exactly where in your code the problem originated.
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (90 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Reactive User API with R2DBC (40 min)</div>
+        <div class="task-title">Build a full WebFlux REST controller backed by R2DBC and PostgreSQL.</div>
+        <div class="task-desc">Create a new Spring Boot project with WebFlux and R2DBC starter. Define a User entity using @Table (not @Entity). Create a ReactiveCrudRepository with custom finders. Build a @RestController returning Mono/Flux. Implement GET, POST, and DELETE endpoints. Verify with curl or WebTestClient that all three endpoints work. Add an SSE endpoint at /stream that emits users with a 100ms delay.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Reactive Operator Pipeline (25 min)</div>
+        <div class="task-title">Write a service method that chains at least 5 different operators and handles errors gracefully.</div>
+        <div class="task-desc">Create a method that fetches all active users, maps each to a UserDTO, flatMaps to fetch their latest order (simulate with a second repository), filters users who have placed orders in the last 30 days, takes the top 10 results, adds error handling with a fallback empty list on DatabaseException, and collects to Mono&lt;List&lt;UserSummaryDTO&gt;&gt;. Write a StepVerifier test that verifies the result.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — StepVerifier Tests (25 min)</div>
+        <div class="task-title">Write StepVerifier tests covering success, empty, and error paths for your service.</div>
+        <div class="task-desc">Write at least 4 tests: (1) verify a user is found by ID with correct email, (2) verify UserNotFoundException is emitted for a missing ID, (3) verify the Flux of all active users emits at least one item and completes, (4) test that timeout behaviour works using withVirtualTime. Run all tests green. Then use WebTestClient to write an integration test for the SSE streaming endpoint.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://projectreactor.io/docs/core/release/reference/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Project Reactor Reference Guide</div>
+          <div class="resource-desc">The definitive reference for Mono, Flux, operators, schedulers, backpressure, and testing with StepVerifier.</div>
+        </div>
+      </a>
+      <a href="https://docs.spring.io/spring-framework/reference/web/webflux.html" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Spring WebFlux Official Docs</div>
+          <div class="resource-desc">Covers @Controller, RouterFunction, WebClient, codecs, and security integration for reactive web applications.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-webflux" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Introduction to Spring WebFlux</div>
+          <div class="resource-desc">Step-by-step guide to building your first WebFlux application with annotated controllers and functional endpoints.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-data-r2dbc" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Spring Data R2DBC</div>
+          <div class="resource-desc">Complete walkthrough of R2DBC configuration, repositories, custom queries, and transactions with TransactionalOperator.</div>
+        </div>
+      </a>
+      <a href="https://projectreactor.io/docs/core/release/api/reactor/test/StepVerifier.html" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128279;</span>
+        <div>
+          <div class="resource-name">StepVerifier Javadoc</div>
+          <div class="resource-desc">Complete API reference for StepVerifier including virtual time, value assertions, and error assertions.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between Mono and Flux?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Both are reactive publishers from Project Reactor (the library that powers Spring WebFlux).<br><br>
+          <strong>Mono&lt;T&gt;</strong> represents a stream that emits 0 or 1 element and then completes (or emits an error). It is the reactive equivalent of <code>Promise&lt;T&gt;</code> in Node.js or <code>CompletableFuture&lt;T&gt;</code> in Java. Use it for: fetching a single entity by ID, saving a record, making a single HTTP call.<br><br>
+          <strong>Flux&lt;T&gt;</strong> represents a stream that emits 0 to N elements and then completes (or emits an error). It is the reactive equivalent of <code>AsyncIterable&lt;T&gt;</code> or <code>Observable&lt;T&gt;</code> in Node. Use it for: fetching a list of records, streaming events, SSE, reading a file line by line.<br><br>
+          Key point: both are cold publishers — nothing executes until someone subscribes. In WebFlux controllers, Spring subscribes automatically when you return one.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>When would you choose WebFlux over Spring MVC?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Choose WebFlux when your bottleneck is I/O, not CPU. Specifically:<br><br>
+          <strong>Use WebFlux when:</strong> You need to handle very high concurrency (10k+ simultaneous connections) with limited threads. You are streaming data via SSE or WebSocket. You are a microservice that makes many parallel downstream HTTP calls (use WebClient + Flux.zip). Your database supports a reactive driver (R2DBC for PostgreSQL).<br><br>
+          <strong>Stick with Spring MVC when:</strong> You use JPA/Hibernate (JDBC is blocking — WebFlux provides no benefit). The workload is CPU-intensive. The team is unfamiliar with reactive programming (debugging reactive stack traces is significantly harder). You have a large existing MVC codebase.<br><br>
+          The most important rule: never mix blocking calls (JDBC, Thread.sleep, .block()) into a reactive pipeline. If you do, you negate all benefits and risk deadlocks.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is backpressure in reactive streams?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Backpressure is a mechanism for a downstream consumer to signal to an upstream producer that it cannot handle data as fast as it is being produced. Without backpressure, the producer fills a buffer until it overflows (OutOfMemoryError) or drops data silently.<br><br>
+          In Project Reactor, backpressure is built into the Reactive Streams specification. When a subscriber calls <code>subscription.request(n)</code>, it tells the publisher "give me N items". The publisher only emits up to N items. When the subscriber is ready for more, it requests more.<br><br>
+          Practical strategies: <strong>BUFFER</strong> (queue overflow in memory — risk of OOM), <strong>DROP</strong> (silently discard overflow — for metrics/telemetry where stale data is worthless), <strong>LATEST</strong> (keep only the most recent item), <strong>ERROR</strong> (throw OverflowException for critical pipelines).<br><br>
+          Node.js parallel: Node's <code>Readable</code> stream's <code>highWaterMark</code> and <code>pause()</code>/<code>resume()</code> implement the same concept.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is R2DBC and why can't you use JPA with WebFlux?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>R2DBC</strong> (Reactive Relational Database Connectivity) is a specification and set of drivers that provide a fully non-blocking, reactive API for relational databases. Spring Data R2DBC builds on top of it to provide repository abstractions similar to Spring Data JPA, but returning Mono/Flux instead of plain types.<br><br>
+          <strong>Why JPA does not work with WebFlux:</strong> JPA uses JDBC under the hood. JDBC is a synchronous, blocking API — it parks the calling thread while waiting for the database to respond. In a WebFlux application, your handlers run on a small number of Netty event loop threads (one per CPU core). If any of those threads blocks waiting for JDBC, the event loop is stalled and the entire application stops handling new requests. You lose all the concurrency benefits of WebFlux.<br><br>
+          The solution is R2DBC: it uses the database's network protocol asynchronously, returning Mono/Flux that integrate naturally with WebFlux's event loop without ever blocking a thread.<br><br>
+          Trade-off: R2DBC lacks JPA's rich ORM features (lazy loading, first-level cache, automatic relationship management). You handle joins manually by querying separately and zipping results.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between map and flatMap in Project Reactor?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>map</strong> applies a synchronous, 1-to-1 transformation. It takes a function <code>T -&gt; R</code> and transforms each element. The function must not return a Mono or Flux — it returns a plain value. Node.js parallel: <code>Array.map()</code> or <code>promise.then(x =&gt; x.toString())</code> where the callback is not async.<br><br>
+          <strong>flatMap</strong> applies an asynchronous transformation. It takes a function <code>T -&gt; Publisher&lt;R&gt;</code> — the function returns a Mono or Flux, and flatMap automatically subscribes to it and "flattens" the result into the outer stream. Node.js parallel: <code>promise.then(x =&gt; anotherAsyncCall(x))</code> where the callback returns a Promise.<br><br>
+          Key difference: If your transformation requires a database call, HTTP request, or any other async operation, you must use <code>flatMap</code>. Using <code>map</code> when you should use <code>flatMap</code> results in a <code>Mono&lt;Mono&lt;T&gt;&gt;</code> (nested publisher) that does nothing.<br><br>
+          Additional variants: <strong>concatMap</strong> is like flatMap but subscribes to inner publishers sequentially (preserves order, lower concurrency). <strong>switchMap</strong> cancels the previous inner subscription when a new item arrives (useful for typeahead/search where you only care about the latest query).
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day25.html" class="bottom-btn">&#8592; Day 25</a>
+    <a href="day27.html" class="bottom-btn next">Day 27: API Design &amp; OpenAPI &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

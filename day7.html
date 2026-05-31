@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 7 — JPA Relationships &amp; Custom Queries | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53e3e; --red-light: #fff5f5;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+
+    /* NAV */
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { display: flex; align-items: center; gap: 6px; color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+
+    /* HERO */
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+
+    /* LAYOUT */
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+
+    /* OBJECTIVES BOX */
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+
+    /* SECTION */
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+
+    /* INFO BOXES */
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: #9b2c2c; }
+
+    /* DIAGRAM */
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; }
+
+    /* COMPARISON */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-header.good { background: #276749; color: #fff; }
+    .compare-header.bad { background: #c53030; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+
+    /* TABLE */
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .styled-table .tag { display: inline-block; background: var(--gray-100); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-family: monospace; }
+
+    /* CODE LABEL */
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+
+    /* PRACTICE */
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .task-code { margin-top: 10px; background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: 6px; font-family: monospace; font-size: 0.8rem; color: #a8e063; }
+
+    /* INTERVIEW */
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; line-height: 1.8; }
+    .qa-item.open .qa-a { display: block; }
+
+    /* BOTTOM NAV */
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+
+    /* Inline code */
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* RELATIONSHIP DIAGRAM */
+    .rel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 620px) { .rel-grid { grid-template-columns: 1fr; } }
+    .rel-card { border-radius: 10px; padding: 18px; border: 2px solid; }
+    .rel-card.one-one { border-color: var(--blue); background: var(--blue-light); }
+    .rel-card.one-many { border-color: var(--green); background: var(--green-light); }
+    .rel-card.many-many { border-color: var(--orange); background: var(--orange-light); }
+    .rel-card.concept { border-color: var(--gray-500); background: var(--gray-50); }
+    .rel-card h4 { font-size: 0.85rem; font-weight: 800; margin-bottom: 8px; }
+    .rel-card.one-one h4 { color: var(--blue); }
+    .rel-card.one-many h4 { color: var(--green-dark); }
+    .rel-card.many-many h4 { color: var(--orange); }
+    .rel-card.concept h4 { color: var(--gray-700); }
+    .rel-entities { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+    .rel-entity { background: #fff; border-radius: 6px; padding: 8px 14px; font-size: 0.78rem; font-weight: 700; border: 1px solid rgba(0,0,0,0.1); }
+    .rel-arrow { font-size: 1.1rem; font-weight: 800; flex-shrink: 0; }
+    .rel-card.one-one .rel-arrow { color: var(--blue); }
+    .rel-card.one-many .rel-arrow { color: var(--green-dark); }
+    .rel-card.many-many .rel-arrow { color: var(--orange); }
+    .rel-label { font-size: 0.75rem; color: var(--gray-500); margin-top: 4px; }
+    .rel-annotation { font-size: 0.72rem; font-family: monospace; margin-top: 8px; background: rgba(0,0,0,0.07); padding: 6px 10px; border-radius: 4px; color: var(--gray-700); line-height: 1.6; }
+
+    /* FETCH TYPE DIAGRAM */
+    .fetch-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .fetch-compare { grid-template-columns: 1fr; } }
+    .fetch-card { border-radius: 10px; overflow: hidden; border: 2px solid; }
+    .fetch-card.lazy { border-color: var(--green); }
+    .fetch-card.eager { border-color: var(--orange); }
+    .fetch-header { padding: 12px 16px; font-weight: 800; font-size: 0.85rem; }
+    .fetch-card.lazy .fetch-header { background: var(--green); color: #fff; }
+    .fetch-card.eager .fetch-header { background: var(--orange); color: #fff; }
+    .fetch-body { padding: 14px 16px; font-size: 0.82rem; background: #fff; }
+    .fetch-body ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .fetch-body li { display: flex; align-items: flex-start; gap: 7px; }
+    .fetch-body li::before { flex-shrink: 0; margin-top: 1px; font-weight: 800; font-size: 0.9rem; }
+    .fetch-card.lazy .fetch-body li.pro::before { content: '+'; color: var(--green-dark); }
+    .fetch-card.lazy .fetch-body li.con::before { content: '!'; color: var(--orange); }
+    .fetch-card.eager .fetch-body li.pro::before { content: '+'; color: var(--green-dark); }
+    .fetch-card.eager .fetch-body li.con::before { content: '!'; color: var(--red); }
+
+    /* WARNING BOX */
+    .warning-box { border-radius: 10px; border: 2px solid var(--red); background: var(--red-light); padding: 18px 20px; margin: 14px 0; }
+    .warning-box .warn-title { font-weight: 800; font-size: 0.9rem; color: var(--red); margin-bottom: 8px; }
+    .warning-box .warn-body { font-size: 0.84rem; color: var(--gray-700); line-height: 1.75; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 7 of 30 &mdash; JPA Relationships &amp; Custom Queries</span>
+  <div class="nav-right">
+    <a href="day6.html" class="nav-btn">&#8592; Day 6</a>
+    <a href="day8.html" class="nav-btn">Day 8 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 2 &bull; Day 7</div>
+  <h1>JPA Relationships &amp; Custom Queries</h1>
+  <div class="hero-sub">Map entities to each other and write powerful queries beyond findById</div>
+  <div class="hero-meta">
+    <span class="hero-tag">100 min</span>
+    <span class="hero-tag">@OneToMany &bull; @ManyToMany &bull; @Query</span>
+    <span class="hero-tag">Data Layer</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- OBJECTIVES -->
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Map @OneToOne, @OneToMany, @ManyToOne, and @ManyToMany relationships between entities</li>
+      <li>Understand owning side vs. inverse side and what mappedBy does</li>
+      <li>Control cascade types (ALL, PERSIST, MERGE) and orphanRemoval</li>
+      <li>Understand FetchType.LAZY vs EAGER and the N+1 query problem</li>
+      <li>Write custom JPQL queries with @Query, named and positional parameters</li>
+      <li>Use @Modifying + @Query for UPDATE and DELETE operations</li>
+      <li>Use derived query methods that traverse relationships (findByUser_Email)</li>
+      <li>Apply @EntityGraph to solve N+1 without changing global fetch type</li>
+      <li>Create interface projections that include nested relationship data</li>
+      <li>Avoid common pitfalls: infinite recursion, LazyInitializationException, extra join tables</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1: Overview -->
+  <div class="section">
+    <h2><span class="num">1</span> Overview</h2>
+    <p class="section-intro">Day 6 gave you single-table CRUD. Today you map the relationships <em>between</em> tables. If you know Sequelize associations or TypeORM relations, everything here will feel familiar — just with different annotations.</p>
+
+    <p>In a real application, data is never in a single table. Users have posts. Posts have tags. Orders have line items. JPA relationship annotations tell Hibernate which Java fields correspond to which foreign keys and join tables, so it can generate the correct SQL JOINs automatically.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> Sequelize has <code>hasOne</code>, <code>hasMany</code>, <code>belongsTo</code>, <code>belongsToMany</code>. TypeORM has <code>@OneToOne</code>, <code>@OneToMany</code>, <code>@ManyToOne</code>, <code>@ManyToMany</code>. JPA uses the exact same four relationship types with equivalent annotations. The concepts map 1-to-1 — only the syntax differs.
+    </div>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>JPA Annotation</th>
+          <th>TypeORM Equivalent</th>
+          <th>Sequelize Equivalent</th>
+          <th>DB Mechanism</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>@OneToOne</code></td><td><code>@OneToOne</code></td><td><code>hasOne / belongsTo</code></td><td>FK on one of the two tables</td></tr>
+        <tr><td><code>@OneToMany</code></td><td><code>@OneToMany</code></td><td><code>hasMany</code></td><td>FK on the "many" side table</td></tr>
+        <tr><td><code>@ManyToOne</code></td><td><code>@ManyToOne</code></td><td><code>belongsTo</code></td><td>FK on the "many" side table</td></tr>
+        <tr><td><code>@ManyToMany</code></td><td><code>@ManyToMany</code></td><td><code>belongsToMany</code></td><td>Separate join table with two FKs</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 2: Relationship Types Diagram -->
+  <div class="section">
+    <h2><span class="num">2</span> JPA Relationship Types</h2>
+    <p class="section-intro">JPA supports four relationship cardinalities. Each maps to a distinct database pattern. Here is a visual overview of all four, including the owning side concept, before we dive into code.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">The Four JPA Relationship Types — At a Glance</div>
+      <div class="rel-grid">
+
+        <div class="rel-card one-one">
+          <h4>@OneToOne</h4>
+          <div class="rel-entities">
+            <div class="rel-entity">User</div>
+            <div class="rel-arrow">&#8596;</div>
+            <div class="rel-entity">UserProfile</div>
+          </div>
+          <div class="rel-label">One user has exactly one profile. One profile belongs to exactly one user.</div>
+          <div class="rel-annotation">Owning side (UserProfile): @OneToOne + @JoinColumn(name="user_id")<br>Inverse side (User): @OneToOne(mappedBy="user")</div>
+        </div>
+
+        <div class="rel-card one-many">
+          <h4>@OneToMany / @ManyToOne</h4>
+          <div class="rel-entities">
+            <div class="rel-entity">User (1)</div>
+            <div class="rel-arrow">&#8594;</div>
+            <div class="rel-entity">Post (many)</div>
+          </div>
+          <div class="rel-label">One user has many posts. Each post belongs to exactly one user. FK user_id lives on the posts table.</div>
+          <div class="rel-annotation">Owning side (Post): @ManyToOne + @JoinColumn(name="user_id")<br>Inverse side (User): @OneToMany(mappedBy="user")</div>
+        </div>
+
+        <div class="rel-card many-many">
+          <h4>@ManyToMany</h4>
+          <div class="rel-entities">
+            <div class="rel-entity">User</div>
+            <div class="rel-arrow">&#8596;</div>
+            <div class="rel-entity">Role</div>
+          </div>
+          <div class="rel-label">Users can have multiple roles. Roles can belong to many users. A join table (user_roles) with two FKs is created.</div>
+          <div class="rel-annotation">Owning side (User): @ManyToMany + @JoinTable(name="user_roles", ...)<br>Inverse side (Role): @ManyToMany(mappedBy="roles")</div>
+        </div>
+
+        <div class="rel-card concept">
+          <h4>Owning Side vs Inverse Side</h4>
+          <div style="font-size: 0.82rem; margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
+            <div><strong style="color: var(--green-dark);">Owning side</strong> — holds the FK column or join table. Has <code>@JoinColumn</code> or <code>@JoinTable</code>. JPA reads this side to write FK values to the database.</div>
+            <div><strong style="color: var(--blue);">Inverse side</strong> — has <code>mappedBy="fieldName"</code> pointing at the owning side's field. JPA ignores this side for schema writes. Only for navigating the relationship in Java.</div>
+            <div style="font-size: 0.75rem; color: var(--gray-500);">Rule: @ManyToOne is always the owning side in a OneToMany pair.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: Complete Entity Code Examples -->
+  <div class="section">
+    <h2><span class="num">3</span> Complete Entity Code Examples</h2>
+    <p class="section-intro">Below are four fully-annotated entities demonstrating all four relationship types. Every annotation is explained inline with the reasoning behind each choice.</p>
+
+    <h3>User Entity (hub of all relationships)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">User.java — @OneToOne, @OneToMany, @ManyToMany<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.entity;
+
+import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Entity
+@Table(name = "users")
+// Named entity graphs defined here are referenced by name from repositories
+@NamedEntityGraphs({
+    @NamedEntityGraph(name = "User.withPosts",
+        attributeNodes = @NamedAttributeNode("posts")),
+    @NamedEntityGraph(name = "User.withRoles",
+        attributeNodes = @NamedAttributeNode("roles")),
+    @NamedEntityGraph(name = "User.withPostsAndRoles",
+        attributeNodes = { @NamedAttributeNode("posts"), @NamedAttributeNode("roles") })
+})
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String email;
+
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(name = "created_at", updatable = false)
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+
+    // -------------------------------------------------------
+    // @OneToOne — inverse side (User does NOT own the FK)
+    // -------------------------------------------------------
+    // mappedBy = "user": the UserProfile.user field holds the FK column.
+    // JPA ignores User.profile for FK writes — UserProfile controls it.
+    // cascade = ALL: save/delete User cascades to UserProfile automatically.
+    // fetch = LAZY: do NOT load profile unless explicitly accessed.
+    // orphanRemoval = true: setting user.setProfile(null) deletes the old
+    //   UserProfile row automatically. Keeps DB clean without manual delete.
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL,
+              fetch = FetchType.LAZY, orphanRemoval = true)
+    private UserProfile profile;
+
+    // -------------------------------------------------------
+    // @OneToMany — inverse side (Post owns the FK user_id)
+    // -------------------------------------------------------
+    // mappedBy = "user": Post.user is the owning side. User.posts is read-only
+    //   from a persistence standpoint — changes here alone are NOT written to DB.
+    // cascade = {PERSIST, MERGE}: saving a User cascades to new/updated Posts.
+    //   Deliberately omitting REMOVE — deleting a User does NOT auto-delete all
+    //   their posts (business decision). orphanRemoval handles removal from list.
+    // fetch = LAZY: ALWAYS lazy for collections. Never EAGER on @OneToMany.
+    // orphanRemoval = true: removing a Post from user.getPosts() deletes that
+    //   Post row from the database. Works together with cascade = PERSIST/MERGE.
+    @OneToMany(mappedBy = "user",
+               cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+               fetch = FetchType.LAZY,
+               orphanRemoval = true)
+    private List&lt;Post&gt; posts = new ArrayList&lt;&gt;();  // always initialize collections
+
+    // -------------------------------------------------------
+    // @ManyToMany — owning side (User controls the join table)
+    // -------------------------------------------------------
+    // @JoinTable: defines the join table and its FK column names.
+    //   name = "user_roles": the join table name in the database.
+    //   joinColumns: FK column in user_roles pointing back to THIS entity (User).
+    //   inverseJoinColumns: FK column pointing to the OTHER entity (Role).
+    // cascade = {PERSIST, MERGE}: saving a User with new Roles also saves those Roles.
+    //   NEVER use CascadeType.ALL or REMOVE on @ManyToMany — deleting a User
+    //   should NOT delete shared Role entities used by other users.
+    // fetch = LAZY: always lazy for many-to-many collections.
+    @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+                fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "user_roles",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "role_id")
+    )
+    private Set&lt;Role&gt; roles = new HashSet&lt;&gt;();  // Set for ManyToMany (no duplicates)
+
+    // Constructors
+    protected User() {}  // JPA requires a no-arg constructor (can be protected)
+
+    public User(String name, String email) {
+        this.name = name;
+        this.email = email;
+    }
+
+    // -------------------------------------------------------
+    // Bidirectional sync helper methods — CRITICAL
+    // -------------------------------------------------------
+    // Because User.posts is the inverse side, adding to user.getPosts() alone
+    // does NOT set the FK. You MUST also set post.setUser(this).
+    // These helper methods keep both sides of the relationship in sync.
+    // Node.js: in TypeORM/Sequelize you just call save() after setUser —
+    //   here you must sync both sides manually in Java.
+    public void addPost(Post post) {
+        posts.add(post);
+        post.setUser(this);   // keep owning side in sync — sets the FK
+    }
+
+    public void removePost(Post post) {
+        posts.remove(post);
+        post.setUser(null);   // clears the FK — orphanRemoval will delete it
+    }
+
+    public void addRole(Role role) {
+        roles.add(role);
+        role.getUsers().add(this);  // keep inverse side in sync for Java navigation
+    }
+
+    public void removeRole(Role role) {
+        roles.remove(role);
+        role.getUsers().remove(this);
+    }
+
+    // Getters and setters
+    public Long getId() { return id; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public UserProfile getProfile() { return profile; }
+    public void setProfile(UserProfile profile) { this.profile = profile; }
+    public List&lt;Post&gt; getPosts() { return posts; }
+    public Set&lt;Role&gt; getRoles() { return roles; }
+}</code></pre>
+    </div>
+
+    <h3>UserProfile Entity (@OneToOne owning side)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">UserProfile.java — owns the FK via @JoinColumn<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.entity;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "user_profiles")
+public class UserProfile {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(length = 500)
+    private String bio;
+
+    @Column(name = "avatar_url", length = 255)
+    private String avatarUrl;
+
+    @Column(name = "website_url", length = 255)
+    private String websiteUrl;
+
+    // -------------------------------------------------------
+    // @OneToOne — owning side (UserProfile holds the FK column)
+    // -------------------------------------------------------
+    // This entity owns the FK. Hibernate creates a "user_id" column
+    // in the user_profiles table that references the users table.
+    // @JoinColumn: explicitly name the FK column ("user_id").
+    //   unique = true: enforces 1-to-1 at DB level (UNIQUE constraint on user_id).
+    //   nullable = false: every profile must have an associated user.
+    // fetch = LAZY: load User only when explicitly needed from a profile context.
+    //
+    // Node.js (Sequelize): equivalent to UserProfile.belongsTo(User)
+    // Node.js (TypeORM): @ManyToOne or @JoinColumn on the UserProfile side
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
+
+    protected UserProfile() {}
+
+    public UserProfile(User user, String bio) {
+        this.user = user;
+        this.bio = bio;
+    }
+
+    public Long getId() { return id; }
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    public String getWebsiteUrl() { return websiteUrl; }
+    public void setWebsiteUrl(String websiteUrl) { this.websiteUrl = websiteUrl; }
+    public User getUser() { return user; }
+    public void setUser(User user) { this.user = user; }
+}</code></pre>
+    </div>
+
+    <h3>Post Entity (@ManyToOne owning side)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Post.java — owns the user_id FK via @ManyToOne + @JoinColumn<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.entity;
+
+import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "posts")
+public class Post {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 255)
+    private String title;
+
+    @Column(columnDefinition = "TEXT")
+    private String content;
+
+    @Column(nullable = false)
+    private boolean published = false;
+
+    @Column(name = "created_at", updatable = false)
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+
+    // -------------------------------------------------------
+    // @ManyToOne — the owning side of the User-Post relationship
+    // -------------------------------------------------------
+    // @ManyToOne is ALWAYS the owning side in a bidirectional OneToMany pair.
+    // This field controls the FK column (user_id) in the posts table.
+    // @JoinColumn: name the FK column explicitly.
+    //   nullable = false: every post must have an author.
+    // fetch = LAZY: override the JPA default (which is EAGER for @ManyToOne).
+    //   LAZY is almost always better — load User only when you need author details.
+    //
+    // Node.js (Sequelize): Post.belongsTo(User, { foreignKey: 'user_id' })
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    protected Post() {}
+
+    public Post(String title, String content, User user) {
+        this.title = title;
+        this.content = content;
+        this.user = user;
+    }
+
+    public Long getId() { return id; }
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
+    public boolean isPublished() { return published; }
+    public void setPublished(boolean published) { this.published = published; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public User getUser() { return user; }
+    public void setUser(User user) { this.user = user; }
+}</code></pre>
+    </div>
+
+    <h3>Role Entity (@ManyToMany inverse side)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Role.java — inverse side of @ManyToMany using mappedBy<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.entity;
+
+import jakarta.persistence.*;
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "roles")
+public class Role {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 50)
+    private String name;   // e.g. "ROLE_ADMIN", "ROLE_USER", "ROLE_MODERATOR"
+
+    // -------------------------------------------------------
+    // @ManyToMany — inverse side
+    // -------------------------------------------------------
+    // mappedBy = "roles": points to the field name "roles" in the User entity.
+    // This tells JPA: "User owns the join table user_roles — use that definition."
+    // JPA will NOT create a second join table from Role's side.
+    // IMPORTANT: changes to this Set (role.getUsers().add(...)) are NOT
+    // persisted by JPA. Only changes to User.roles (the owning side) are saved.
+    //
+    // Node.js (Sequelize):
+    //   Role.belongsToMany(User, { through: 'user_roles', foreignKey: 'role_id' })
+    //   User.belongsToMany(Role, { through: 'user_roles', foreignKey: 'user_id' })
+    //   One side drives the join table definition.
+    @ManyToMany(mappedBy = "roles", fetch = FetchType.LAZY)
+    private Set&lt;User&gt; users = new HashSet&lt;&gt;();
+
+    protected Role() {}
+
+    public Role(String name) {
+        this.name = name;
+    }
+
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public Set&lt;User&gt; getUsers() { return users; }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>CascadeType Quick Reference</strong><br>
+      <code>PERSIST</code> — propagate save/insert to related entities.<br>
+      <code>MERGE</code> — propagate updates (merge detached entities) to related entities.<br>
+      <code>REMOVE</code> — propagate delete. Dangerous on shared entities (@ManyToMany).<br>
+      <code>REFRESH</code> — propagate reload from database.<br>
+      <code>DETACH</code> — propagate detach from persistence context.<br>
+      <code>ALL</code> — all of the above. Use on @OneToOne and @OneToMany where the child is exclusively owned. Never use ALL on @ManyToMany.
+    </div>
+
+    <div class="info-box warning">
+      <strong>Always Initialize Collections:</strong> Always assign a default value to collection fields inline (<code>= new ArrayList&lt;&gt;()</code> or <code>= new HashSet&lt;&gt;()</code>). If a collection is null when Hibernate tries to work with it on a new (unpersisted) entity, you get a NullPointerException. Hibernate replaces these with its own tracking proxy at load time, but the non-null initial value prevents NPEs before the entity is ever saved.
+    </div>
+  </div>
+
+  <!-- SECTION 4: FetchType LAZY vs EAGER -->
+  <div class="section">
+    <h2><span class="num">4</span> FetchType LAZY vs EAGER</h2>
+    <p class="section-intro">Fetch strategy controls when Hibernate actually runs the SQL to load related data. Getting this wrong is the most common cause of JPA performance problems in production.</p>
+
+    <div class="fetch-compare">
+      <div class="fetch-card lazy">
+        <div class="fetch-header">FetchType.LAZY (use for almost everything)</div>
+        <div class="fetch-body">
+          <ul>
+            <li class="pro">Related data is NOT loaded when the parent entity is loaded</li>
+            <li class="pro">A proxy object is returned — SQL fires only when you call a getter on it</li>
+            <li class="pro">Better default performance — you only pay for what you access</li>
+            <li class="pro">Required for all collection fields (@OneToMany, @ManyToMany)</li>
+            <li class="con">Can cause LazyInitializationException if accessed outside a transaction</li>
+            <li class="con">Solve with JOIN FETCH, @EntityGraph, or keeping access inside @Transactional</li>
+          </ul>
+        </div>
+      </div>
+      <div class="fetch-card eager">
+        <div class="fetch-header">FetchType.EAGER (use sparingly)</div>
+        <div class="fetch-body">
+          <ul>
+            <li class="pro">Related data is always available — no LazyInitializationException risk</li>
+            <li class="con">JPA default for @ManyToOne and @OneToOne — always override to LAZY</li>
+            <li class="con">Loads data even when you don't need it — wastes DB resources</li>
+            <li class="con">Causes silent N+1 problems: each parent row triggers extra queries</li>
+            <li class="con">Multiple EAGER collections → Cartesian product (huge result set)</li>
+            <li class="con">Can cause MultipleBagFetchException with more than one EAGER List</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3>The N+1 Problem Explained</h3>
+    <p>The N+1 problem is the most famous JPA performance issue. It happens when you load a list of N parent entities and then access a lazily-loaded association on each one inside a loop — triggering N additional queries.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">N+1 Problem (101 queries for 100 users)</div>
+        <pre><code class="language-java">// 1 query: SELECT * FROM users
+List&lt;User&gt; users = userRepository.findAll();
+
+// Then inside the loop, for EACH user:
+// 1 query: SELECT * FROM posts WHERE user_id = ?
+// Total: 1 + 100 = 101 queries for 100 users
+for (User user : users) {
+    System.out.println(user.getPosts().size());
+    // ^^ triggers a separate SQL for each user
+}
+// For 1000 users = 1001 queries. Silent, lethal.</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">JOIN FETCH Solution (1 query total)</div>
+        <pre><code class="language-java">// In UserRepository:
+@Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.posts")
+List&lt;User&gt; findAllWithPosts();
+
+// Now the loop triggers ZERO extra queries
+List&lt;User&gt; users = userRepository.findAllWithPosts();
+for (User user : users) {
+    // posts already loaded — no additional SQL
+    System.out.println(user.getPosts().size());
+}
+// Total: 1 SQL JOIN query. Always.</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> In Sequelize, you solve N+1 with <code>include: [{ model: Post }]</code>, which adds a SQL JOIN. TypeORM uses <code>relations: ['posts']</code> in the <code>find()</code> options. <code>JOIN FETCH</code> in JPQL is the direct equivalent — it instructs Hibernate to add a SQL JOIN and load the association in a single query.
+    </div>
+
+    <h3>Default Fetch Types per Annotation (JPA Spec)</h3>
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Annotation</th>
+          <th>JPA Default</th>
+          <th>Best Practice</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>@OneToOne</code></td><td>EAGER</td><td>Always override to <code>fetch = FetchType.LAZY</code></td></tr>
+        <tr><td><code>@ManyToOne</code></td><td>EAGER</td><td>Always override to <code>fetch = FetchType.LAZY</code></td></tr>
+        <tr><td><code>@OneToMany</code></td><td>LAZY</td><td>Keep LAZY. Use JOIN FETCH or @EntityGraph per query as needed.</td></tr>
+        <tr><td><code>@ManyToMany</code></td><td>LAZY</td><td>Keep LAZY. Use JOIN FETCH or @EntityGraph per query as needed.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 5: Custom JPQL Queries -->
+  <div class="section">
+    <h2><span class="num">5</span> Custom JPQL Queries with @Query</h2>
+    <p class="section-intro">Derived method names cover simple cases. For anything more complex — JOINs, aggregations, subqueries, custom WHERE clauses — you write @Query with JPQL or native SQL.</p>
+
+    <h3>JPQL vs Native SQL</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header java">JPQL (Java Persistence Query Language)</div>
+        <pre><code class="language-java">// JPQL uses ENTITY CLASS NAMES and JAVA FIELD NAMES,
+// NOT table/column names. Hibernate translates to SQL.
+
+// "User" is the class name, "email" is the Java field.
+@Query("SELECT u FROM User u WHERE u.email = :email")
+Optional&lt;User&gt; findByEmailJpql(@Param("email") String email);
+
+// JOIN uses the Java relationship field name (u.posts),
+// not the DB column (posts.user_id)
+@Query("SELECT u FROM User u JOIN u.posts p "
+     + "WHERE p.published = true")
+List&lt;User&gt; findUsersWithPublishedPosts();
+
+// Advantages: DB-agnostic, works on all JPA providers,
+// uses entity field names you already know</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header ts">Native SQL (nativeQuery = true)</div>
+        <pre><code class="language-java">// nativeQuery = true: write raw SQL using TABLE/COLUMN names.
+// Use when JPQL cannot express what you need:
+//   - DB-specific functions (DATE_TRUNC, REGEXP_MATCH, etc.)
+//   - Complex CTEs, window functions, LATERAL JOINs
+//   - Queries targeting views or non-entity tables
+
+@Query(
+    value = "SELECT * FROM users WHERE email = :email",
+    nativeQuery = true
+)
+Optional&lt;User&gt; findByEmailNative(@Param("email") String email);
+
+// PostgreSQL-specific: interval arithmetic — not possible in JPQL
+@Query(
+    value = "SELECT * FROM users "
+          + "WHERE created_at &gt; NOW() - INTERVAL '7 days'",
+    nativeQuery = true
+)
+List&lt;User&gt; findRecentUsers();</code></pre>
+      </div>
+    </div>
+
+    <h3>Named Parameters vs Positional Parameters</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">@Query — Named vs Positional Parameters and Pagination<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// ---- Named Parameters (strongly preferred) ----
+// :paramName in query + @Param("paramName") on the method argument.
+// Order of parameters in the method signature does NOT matter.
+@Query("SELECT u FROM User u WHERE u.email = :email AND u.name = :name")
+Optional&lt;User&gt; findByEmailAndName(
+    @Param("email") String email,
+    @Param("name") String name
+);
+
+// ---- Positional Parameters (legacy — avoid in new code) ----
+// ?1, ?2, ... matched by argument position.
+// Fragile: inserting a parameter in the middle renumbers everything.
+@Query("SELECT u FROM User u WHERE u.email = ?1 AND u.name = ?2")
+Optional&lt;User&gt; findByEmailAndNamePositional(String email, String name);
+
+// ---- @Query with Pageable (pagination still works) ----
+// Add a Pageable parameter — Spring Data handles LIMIT/OFFSET automatically
+@Query("SELECT u FROM User u WHERE u.name LIKE %:name%")
+Page&lt;User&gt; findByNameContaining(
+    @Param("name") String name,
+    Pageable pageable
+);
+
+// ---- JOIN FETCH in @Query — solves N+1 ----
+// DISTINCT prevents duplicate parent rows from the JOIN
+@Query("SELECT DISTINCT u FROM User u "
+     + "LEFT JOIN FETCH u.posts WHERE u.id = :id")
+Optional&lt;User&gt; findByIdWithPosts(@Param("id") Long id);
+
+// ---- Query that traverses a relationship ----
+// JPQL JOIN on the Java field name (u.roles), not the join table
+@Query("SELECT u FROM User u JOIN u.roles r WHERE r.name = :roleName")
+List&lt;User&gt; findByRoleName(@Param("roleName") String roleName);</code></pre>
+    </div>
+
+    <h3>@Modifying + @Query for UPDATE and DELETE</h3>
+    <p>By default, <code>@Query</code> is read-only (SELECT). To execute UPDATE or DELETE statements you must add <code>@Modifying</code>. You also need <code>@Transactional</code> because write operations must run inside a transaction.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">UserRepository.java — @Modifying @Query for UPDATE and DELETE<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.repository;
+
+import com.example.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.Optional;
+
+public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    Optional&lt;User&gt; findByEmail(String email);  // derived — no @Query needed
+
+    // ---- @Modifying UPDATE ----
+    // @Modifying: tells Spring Data this is a write operation, not SELECT.
+    //   clearAutomatically = true: clears the first-level (EntityManager) cache
+    //   after the update executes. Without this, a findById() call immediately
+    //   after will return the STALE cached entity, not the updated DB value.
+    // @Transactional: required — modifying queries must run in a transaction.
+    //   Returns int = number of rows affected.
+    @Modifying(clearAutomatically = true)
+    @Transactional
+    @Query("UPDATE User u SET u.name = :name WHERE u.id = :id")
+    int updateUserName(@Param("id") Long id, @Param("name") String name);
+
+    // ---- @Modifying DELETE ----
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM User u WHERE u.email = :email")
+    void deleteByEmail(@Param("email") String email);
+
+    // ---- Bulk UPDATE with native SQL (PostgreSQL-specific) ----
+    @Modifying
+    @Transactional
+    @Query(value = "UPDATE users SET name = :name WHERE id = :id",
+           nativeQuery = true)
+    int updateNameNative(@Param("id") Long id, @Param("name") String name);
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>@Modifying clearAutomatically:</strong> When you run a bulk UPDATE via JPQL/native SQL, Hibernate's first-level cache is NOT automatically invalidated. A subsequent <code>findById()</code> within the same transaction returns the old cached entity, not the updated database row. Set <code>@Modifying(clearAutomatically = true)</code> to evict the cache after the update, ensuring your next read reflects the actual DB state.
+    </div>
+  </div>
+
+  <!-- SECTION 6: Derived Query Methods for Relationships -->
+  <div class="section">
+    <h2><span class="num">6</span> Derived Query Methods Across Relationships</h2>
+    <p class="section-intro">Spring Data JPA can traverse relationship fields in derived method names using underscore notation. This lets you filter by related entity fields without writing any JPQL at all.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Method Name</th>
+          <th>Approx. Generated SQL</th>
+          <th>Relationship Traversed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>findByUser_Email(String email)</code></td>
+          <td>JOIN users WHERE email = ?</td>
+          <td>Post &#8594; User (@ManyToOne)</td>
+        </tr>
+        <tr>
+          <td><code>findByUser_Id(Long userId)</code></td>
+          <td>JOIN users WHERE id = ?</td>
+          <td>Post &#8594; User (@ManyToOne)</td>
+        </tr>
+        <tr>
+          <td><code>findByRoles_Name(String roleName)</code></td>
+          <td>JOIN user_roles JOIN roles WHERE name = ?</td>
+          <td>User &#8594; Role (@ManyToMany)</td>
+        </tr>
+        <tr>
+          <td><code>findByPosts_Title(String title)</code></td>
+          <td>JOIN posts WHERE title = ?</td>
+          <td>User &#8594; Post (@OneToMany)</td>
+        </tr>
+        <tr>
+          <td><code>findByPosts_TitleContaining(String kw)</code></td>
+          <td>JOIN posts WHERE title LIKE %?%</td>
+          <td>User &#8594; Post (@OneToMany)</td>
+        </tr>
+        <tr>
+          <td><code>findByProfile_Bio_Contains(String text)</code></td>
+          <td>JOIN user_profiles WHERE bio LIKE %?%</td>
+          <td>User &#8594; UserProfile (@OneToOne)</td>
+        </tr>
+        <tr>
+          <td><code>findByUser_NameIgnoreCase(String name)</code></td>
+          <td>JOIN users WHERE UPPER(name) = UPPER(?)</td>
+          <td>Post &#8594; User (@ManyToOne)</td>
+        </tr>
+        <tr>
+          <td><code>countByRoles_Name(String roleName)</code></td>
+          <td>SELECT COUNT(*) JOIN roles WHERE name = ?</td>
+          <td>User &#8594; Role (@ManyToMany)</td>
+        </tr>
+        <tr>
+          <td><code>existsByUser_Email(String email)</code></td>
+          <td>SELECT 1 JOIN users WHERE email = ? LIMIT 1</td>
+          <td>Post &#8594; User (@ManyToOne)</td>
+        </tr>
+        <tr>
+          <td><code>deleteByUser_Id(Long userId)</code></td>
+          <td>DELETE FROM posts WHERE user_id = ?</td>
+          <td>Post &#8594; User (@ManyToOne)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">PostRepository.java — Derived Methods Traversing Relationships<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.repository;
+
+import com.example.entity.Post;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface PostRepository extends JpaRepository&lt;Post, Long&gt; {
+
+    // Traverse the @ManyToOne User relationship using underscore notation
+    List&lt;Post&gt; findByUser_Email(String email);
+    List&lt;Post&gt; findByUser_Id(Long userId);
+
+    // Add pagination to relationship traversal
+    Page&lt;Post&gt; findByUser_Id(Long userId, Pageable pageable);
+
+    // Combine own fields with relationship traversal
+    List&lt;Post&gt; findByPublishedTrueAndUser_Email(String email);
+
+    // Case-insensitive traversal
+    List&lt;Post&gt; findByUser_NameIgnoreCase(String name);
+
+    // Count and existence checks traversing relationships
+    long countByPublishedTrueAndUser_Id(Long userId);
+    boolean existsByUser_EmailAndPublishedTrue(String email);
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Underscore for Disambiguation:</strong> Spring Data uses <code>_</code> to explicitly mark a relationship boundary. Without it, Spring tries to resolve <code>findByUserEmail</code> by first looking for a field <code>userEmail</code> directly on Post, then falling back to traversing <code>user.email</code>. Using <code>findByUser_Email</code> makes the traversal explicit and unambiguous — always prefer the underscore notation for relationship traversal.
+    </div>
+  </div>
+
+  <!-- SECTION 7: EntityGraph -->
+  <div class="section">
+    <h2><span class="num">7</span> @EntityGraph — Solving N+1 Without Changing Fetch Type</h2>
+    <p class="section-intro">@EntityGraph lets you specify which associations to eagerly load for one specific repository method — without changing the entity's global fetch type to EAGER. It is the cleanest solution to N+1 in most cases.</p>
+
+    <p>The advantage over <code>JOIN FETCH</code> in <code>@Query</code> is that @EntityGraph works on top of derived method names (including <code>findById</code>, <code>findByEmail</code>, etc.) — no JPQL required.</p>
+
+    <h3>Approach 1 — @NamedEntityGraph on the Entity, Referenced by Name</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">User.java — @NamedEntityGraph declarations (already shown above in full entity)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Entity
+@Table(name = "users")
+// Each @NamedEntityGraph defines a reusable loading plan.
+// attributeNodes lists the associations to load eagerly for this graph.
+// Reference by name in the repository with @EntityGraph(value="...").
+@NamedEntityGraphs({
+    @NamedEntityGraph(
+        name = "User.withPosts",
+        attributeNodes = @NamedAttributeNode("posts")   // load User.posts
+    ),
+    @NamedEntityGraph(
+        name = "User.withRoles",
+        attributeNodes = @NamedAttributeNode("roles")   // load User.roles
+    ),
+    @NamedEntityGraph(
+        name = "User.withPostsAndRoles",
+        attributeNodes = {
+            @NamedAttributeNode("posts"),
+            @NamedAttributeNode("roles")                // load both in one query
+        }
+    )
+})
+public class User { /* ... */ }</code></pre>
+    </div>
+
+    <h3>Approach 2 — @EntityGraph Inline on the Repository Method</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">UserRepository.java — @EntityGraph on repository methods<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    // ---- Using @NamedEntityGraph by name ----
+    // Overrides findById to always load posts for this specific call.
+    // The LAZY fetch type on User.posts is still the global default everywhere else.
+    @EntityGraph(value = "User.withPosts")
+    Optional&lt;User&gt; findById(Long id);
+
+    @EntityGraph(value = "User.withPostsAndRoles")
+    List&lt;User&gt; findAll();   // overrides findAll to load posts + roles in one JOIN query
+
+    // ---- Using attributePaths inline (no @NamedEntityGraph on entity needed) ----
+    // Simpler for one-off cases. List the association field names directly.
+    @EntityGraph(attributePaths = {"posts"})
+    Optional&lt;User&gt; findByEmail(String email);
+
+    @EntityGraph(attributePaths = {"posts", "roles"})
+    List&lt;User&gt; findByName(String name);
+
+    // ---- Loading nested associations with dot notation ----
+    // If Post had its own nested association (e.g., Post.comments),
+    // you could load it with "posts.comments"
+    @EntityGraph(attributePaths = {"profile", "posts"})
+    Optional&lt;User&gt; findWithProfileAndPostsById(Long id);
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>How it works under the hood:</strong> @EntityGraph instructs Hibernate to generate a SQL LEFT JOIN for each specified association — not separate queries. Loading User with posts and roles via <code>attributePaths = {"posts", "roles"}</code> produces a single SQL query with two LEFT JOINs. The LAZY setting on the entity is the global default; @EntityGraph overrides it only for that specific repository method call.
+    </div>
+
+    <div class="info-box tip">
+      <strong>@EntityGraph vs JOIN FETCH:</strong> Use <code>@EntityGraph(attributePaths = {...})</code> as your first choice — it works with derived methods and requires no JPQL. Use <code>JOIN FETCH</code> inside <code>@Query</code> when you need more complex conditions on the joined entity (e.g., filter by a field on the joined table), or when you need explicit DISTINCT control over the result set.
+    </div>
+  </div>
+
+  <!-- SECTION 8: DTO Projections -->
+  <div class="section">
+    <h2><span class="num">8</span> DTO Projections with Relationship Data</h2>
+    <p class="section-intro">Interface projections let you return only specific fields from a query — including nested relationship data — without loading full entities. This is the most scalable way to handle API responses: no N+1, no infinite recursion, lean payloads.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Projections.java — Interface Projections with Nested Relationship Data<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">package com.example.dto;
+
+// Interface projection: Spring Data generates a proxy at runtime.
+// Method names must match entity field names (camelCase).
+// For nested relationships: return type is another projection interface.
+// Spring Data issues a sub-select or JOIN to populate nested projections.
+//
+// Node.js parallel:
+//   User.findAll({ attributes: ['id', 'name', 'email'],
+//                  include: [{ model: UserProfile, attributes: ['bio'] }] })
+
+public interface UserSummary {
+    Long getId();
+    String getName();
+    String getEmail();
+
+    // Nested projection for the @OneToOne UserProfile relationship
+    ProfileInfo getProfile();
+
+    interface ProfileInfo {
+        String getBio();
+        String getAvatarUrl();
+    }
+}
+
+// --- Post projection including the related User info ---
+public interface PostSummary {
+    Long getId();
+    String getTitle();
+    boolean isPublished();
+
+    // Nested projection traversing the @ManyToOne User relationship
+    UserInfo getUser();
+
+    interface UserInfo {
+        Long getId();
+        String getName();
+        String getEmail();
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">UserRepository.java and PostRepository.java — Using Projections<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// In UserRepository:
+public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    // Spring Data returns a proxy implementing UserSummary.
+    // Fetches only id, name, email + JOINs user_profiles for bio/avatarUrl.
+    // No full User entity is loaded — no lazy collection risk.
+    List&lt;UserSummary&gt; findAllProjectedBy();
+    Optional&lt;UserSummary&gt; findProjectedById(Long id);
+    List&lt;UserSummary&gt; findProjectedByName(String name);
+}
+
+// In PostRepository:
+public interface PostRepository extends JpaRepository&lt;Post, Long&gt; {
+
+    // Returns PostSummary projection — includes nested UserInfo from @ManyToOne
+    List&lt;PostSummary&gt; findByPublishedTrue();
+
+    // Combine @Query with a projection return type
+    @Query("SELECT p FROM Post p WHERE p.user.id = :userId")
+    List&lt;PostSummary&gt; findSummariesByUserId(@Param("userId") Long userId);
+}
+
+// --- Class-based DTO projection with @Query constructor expression ---
+// When you need a plain Java record/class instead of a proxy interface:
+public record UserDto(Long id, String name, String email) {}
+
+// In UserRepository:
+@Query("SELECT new com.example.dto.UserDto(u.id, u.name, u.email) FROM User u")
+List&lt;UserDto&gt; findAllAsDto();</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Interface vs Class-based Projections:</strong> Interface projections (as above) are simpler for nested data — Spring Data handles the proxy. Class-based projections (using <code>new Dto(...)</code> in JPQL) require a <code>@Query</code> but produce a concrete object that is serialization-friendly and easy to unit test. For nested relationships, interface projections win on brevity. For flat DTOs going directly to an API response, class-based records are cleaner.
+    </div>
+  </div>
+
+  <!-- SECTION 9: Common Mistakes -->
+  <div class="section">
+    <h2><span class="num">9</span> Common Mistakes &amp; How to Avoid Them</h2>
+    <p class="section-intro">These four mistakes account for the majority of JPA relationship bugs in real Spring Boot applications. Knowing them in advance saves hours of debugging.</p>
+
+    <div class="warning-box">
+      <div class="warn-title">Mistake 1: Forgetting mappedBy — Creates a Duplicate Join Table</div>
+      <div class="warn-body">
+        If you annotate both sides of a <code>@ManyToMany</code> with <code>@JoinTable</code> and forget <code>mappedBy</code> on one side, JPA creates <em>two separate join tables</em> — one from each entity's perspective. Data is never synchronized between them, causing phantom data and broken queries.
+        <br><br>
+        <strong>Rule:</strong> Exactly one side of every bidirectional relationship is the owner (has <code>@JoinColumn</code> or <code>@JoinTable</code>). The other side must have <code>mappedBy = "fieldName"</code> and nothing else.
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Wrong vs Correct — mappedBy in bidirectional @ManyToMany<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// WRONG — Role also has @JoinTable. Creates TWO join tables!
+// Role.java (wrong)
+@ManyToMany
+@JoinTable(name = "user_roles", ...)   // Error: Role should NOT have @JoinTable
+private Set&lt;User&gt; users;
+
+// CORRECT — Role uses mappedBy pointing to User.roles field name
+// Role.java (correct)
+@ManyToMany(mappedBy = "roles")        // "roles" = field name on User entity
+private Set&lt;User&gt; users;              // No @JoinTable here</code></pre>
+    </div>
+
+    <div class="warning-box">
+      <div class="warn-title">Mistake 2: Bidirectional Infinite JSON Recursion</div>
+      <div class="warn-body">
+        With bidirectional entities (User has posts, Post has user), serializing a User to JSON goes: User &#8594; posts &#8594; each Post &#8594; post.user &#8594; User &#8594; posts &#8594; ... infinitely. This causes a <code>StackOverflowError</code> or <code>HttpMessageNotWritableException</code>.
+        <br><br>
+        <strong>Fix 1 — @JsonIgnore:</strong> Add <code>@JsonIgnore</code> on the back-reference (e.g., <code>Post.user</code>). Simplest fix but the field is completely absent from JSON.<br>
+        <strong>Fix 2 — @JsonManagedReference / @JsonBackReference:</strong> Parent gets <code>@JsonManagedReference</code> (serialized normally). Child gets <code>@JsonBackReference</code> (omitted from JSON). Jackson handles the cycle.<br>
+        <strong>Fix 3 (recommended) — Use DTOs:</strong> Never return JPA entities from controllers. Map to a DTO in the service layer. No circular references exist in the DTO.
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Fixing Infinite Recursion — Three Options<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Option 1: @JsonIgnore on the back-reference
+// Post.java
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "user_id")
+@JsonIgnore        // post.user is omitted from all JSON output
+private User user;
+
+// Option 2: @JsonManagedReference + @JsonBackReference
+// User.java (parent — serialized, includes posts array in JSON)
+@OneToMany(mappedBy = "user", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+@JsonManagedReference
+private List&lt;Post&gt; posts;
+
+// Post.java (child — back ref omitted from JSON to break cycle)
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "user_id")
+@JsonBackReference
+private User user;
+
+// Option 3: DTO in service layer (recommended)
+@Transactional(readOnly = true)
+public UserDto getUser(Long id) {
+    User user = userRepository.findById(id).orElseThrow();
+    // Build DTO — no lazy proxies escape the service boundary
+    return new UserDto(user.getId(), user.getName(), user.getEmail());
+}</code></pre>
+    </div>
+
+    <div class="warning-box">
+      <div class="warn-title">Mistake 3: EAGER on Collections Causing Cartesian Product / MultipleBagFetchException</div>
+      <div class="warn-body">
+        Setting <code>fetch = FetchType.EAGER</code> on a <code>@OneToMany</code> or <code>@ManyToMany</code> collection seems convenient but forces Hibernate to always load the full collection — even when loading a list of 1000 parent entities. This creates a Cartesian product JOIN query returning enormous result sets. Additionally, Hibernate throws <code>MultipleBagFetchException</code> if you have two or more EAGER <code>List</code> collections on the same entity.
+        <br><br>
+        <strong>Fix:</strong> Keep all collection fields LAZY. Use <code>@EntityGraph</code> or <code>JOIN FETCH</code> on the specific repository method that actually needs the related data. This way EAGER loading happens only where you explicitly ask for it.
+      </div>
+    </div>
+
+    <div class="warning-box">
+      <div class="warn-title">Mistake 4: LazyInitializationException Outside a Transaction</div>
+      <div class="warn-body">
+        Accessing a lazy collection after the Hibernate session has closed throws <code>org.hibernate.LazyInitializationException: could not initialize proxy - no Session</code>. This is very common when a service returns a JPA entity (not a DTO) and the controller or some downstream code tries to access a lazy association.
+        <br><br>
+        <strong>Fix 1:</strong> Use <code>@EntityGraph</code> or <code>JOIN FETCH</code> to load the needed association inside the transaction, before it closes.<br>
+        <strong>Fix 2:</strong> Keep access to lazy fields inside a <code>@Transactional</code> service method — access the collection before returning.<br>
+        <strong>Fix 3:</strong> Return DTOs from service methods. Populate the DTO inside the transaction. No lazy proxies escape.<br>
+        <strong>Anti-fix — do NOT use:</strong> <code>spring.jpa.open-in-view=true</code> (Spring Boot default: true). This keeps the Hibernate session open until the HTTP response is written. It appears to fix LazyInitializationException but holds DB connections for the entire web request, causing connection pool exhaustion under load. Set <code>spring.jpa.open-in-view=false</code> in <code>application.yml</code>.
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Build the Full Entity Graph (25 min)</div>
+        <div class="task-title">Create User, UserProfile, Post, and Role entities with all four relationship types</div>
+        <div class="task-desc">Add the four entities from Section 3 to your Spring Boot project. Enable <code>spring.jpa.hibernate.ddl-auto: create-drop</code> and <code>spring.jpa.show-sql: true</code>. Start the application and verify Hibernate creates the correct tables: users, user_profiles (with user_id FK + UNIQUE), posts (with user_id FK), roles, user_roles (join table with user_id + role_id). Write a CommandLineRunner that creates a User with a UserProfile, adds 2 Posts using <code>user.addPost()</code>, creates an ADMIN Role and assigns it via <code>user.addRole()</code>, then saves the user (cascades to profile, posts, and role). Verify with a <code>findById</code> call and inspect the SQL in the console.</div>
+        <div class="task-code">User u = new User("Alice", "alice@example.com");<br>u.setProfile(new UserProfile(u, "Backend developer"));<br>u.addPost(new Post("First Post", "Content here", u));<br>u.addRole(new Role("ROLE_ADMIN"));<br>userRepository.save(u); // cascades everything</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Custom @Query and @EntityGraph (20 min)</div>
+        <div class="task-title">Write JPQL queries and use @EntityGraph to solve the N+1 problem</div>
+        <div class="task-desc">In UserRepository, add: (1) A <code>@Query</code> with <code>LEFT JOIN FETCH u.posts</code> to load all users with their posts in one query. (2) A <code>@EntityGraph(attributePaths = {"roles"})</code> on a <code>findByEmail</code> method. (3) A <code>@Modifying @Query</code> to update a user's name. In PostRepository, add: (4) <code>findByUser_Email(String email)</code> derived method. Enable SQL debug logging and count the queries for each approach. Confirm that JOIN FETCH and @EntityGraph each produce exactly one SQL query instead of N+1.</div>
+        <div class="task-code">// application.yml — log all SQL:<br>logging.level.org.hibernate.SQL: DEBUG<br>logging.level.org.hibernate.orm.jdbc.bind: TRACE</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Trigger and Fix Both Classic Errors (15 min)</div>
+        <div class="task-title">Deliberately trigger infinite recursion and LazyInitializationException, then fix both</div>
+        <div class="task-desc">Step 1: Create a REST endpoint that returns a raw User entity. Test it with curl or Postman — observe the JSON recursion error (or StackOverflow). Fix it with <code>@JsonManagedReference</code> / <code>@JsonBackReference</code>, then refactor to use a DTO instead. Step 2: Write a service method WITHOUT <code>@Transactional</code> that loads a User, returns it, and then have the controller call <code>user.getPosts().size()</code>. Observe the LazyInitializationException. Fix it by adding <code>@EntityGraph(attributePaths = {"posts"})</code> to the repository method used in the service. Verify the error disappears and only 1 SQL query is issued.</div>
+        <div class="task-code">// Fix LazyInitializationException in repository:<br>@EntityGraph(attributePaths = {"posts"})<br>Optional&lt;User&gt; findByEmail(String email);<br><br>// Now safe without @Transactional on the service:<br>User u = userService.findByEmail("alice@example.com");<br>System.out.println(u.getPosts().size()); // works!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW Q&A -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <span>What is the difference between @OneToMany and @ManyToMany?</span>
+          <span class="arrow">&#9660;</span>
+        </div>
+        <div class="qa-a">
+          <strong>@OneToMany</strong> maps a relationship where one entity (e.g., User) is associated with many instances of another entity (e.g., Post), but each Post belongs to exactly one User. The database representation uses a foreign key column on the "many" side table (posts.user_id). No separate join table is created. It is always modeled as a pair: <code>@ManyToOne</code> on the child (owning side, holds FK) + <code>@OneToMany(mappedBy="user")</code> on the parent.<br><br>
+          <strong>@ManyToMany</strong> maps a relationship where many instances of one entity can be associated with many instances of another (e.g., User and Role). The database requires a join table (user_roles) containing foreign keys to both tables — no single FK on either main table.<br><br>
+          <strong>Key practical differences:</strong><br>
+          1. @OneToMany uses a FK on the child table; @ManyToMany uses a separate join table with two FKs.<br>
+          2. In @OneToMany, the @ManyToOne side is always the owning side.<br>
+          3. In @ManyToMany, you designate one side as the owner with @JoinTable; the other uses mappedBy.<br>
+          4. Avoid CascadeType.REMOVE or ALL on @ManyToMany — deleting a User should not delete Role entities shared with other users.<br>
+          5. Both collection types should always use FetchType.LAZY.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <span>What is the N+1 problem and how do you solve it in Spring Data JPA?</span>
+          <span class="arrow">&#9660;</span>
+        </div>
+        <div class="qa-a">
+          The N+1 problem occurs when you load N parent entities (1 query) and then access a lazily-loaded association on each one in a loop, triggering N additional queries — one per parent. For 100 users, that is 101 queries instead of 1 or 2. The "1" is the initial SELECT for parents; the "N" is one SELECT per parent to load children.<br><br>
+          <strong>Root cause:</strong> LAZY loading is lazy by design — Hibernate fires a separate SQL only when you touch the proxy for each entity.<br><br>
+          <strong>Solutions:</strong><br>
+          1. <strong>@EntityGraph</strong> (preferred for most cases): Add <code>@EntityGraph(attributePaths = {"posts"})</code> on the repository method. Hibernate generates one LEFT JOIN query loading everything at once. Works with derived methods — no JPQL required.<br>
+          2. <strong>JOIN FETCH in @Query</strong>: Write <code>SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.posts</code>. Use DISTINCT to prevent duplicate parent rows. Best when you also need to filter by the joined entity's fields.<br>
+          3. <strong>@BatchSize</strong>: Annotate the collection with <code>@BatchSize(size = 20)</code>. Hibernate batches lazy loads using SQL IN clauses. Reduces 100 queries to 5. Good when JOIN FETCH produces Cartesian-product-scale results.<br>
+          4. <strong>DTO projections</strong>: Fetch only the fields needed, avoiding associations entirely.<br><br>
+          <strong>Detection:</strong> Enable <code>logging.level.org.hibernate.SQL: DEBUG</code> and count repeated SELECT patterns in the logs.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <span>What is the difference between CascadeType.ALL and CascadeType.MERGE?</span>
+          <span class="arrow">&#9660;</span>
+        </div>
+        <div class="qa-a">
+          <strong>CascadeType.MERGE</strong> propagates only the merge operation. When you call <code>save()</code> on a detached parent (which calls EntityManager.merge() internally), JPA also merges the related child entities — propagating updates. It does NOT propagate INSERT of new children (that requires PERSIST) and does NOT propagate DELETE.<br><br>
+          <strong>CascadeType.ALL</strong> is shorthand for all five cascade types: PERSIST, MERGE, REMOVE, REFRESH, and DETACH. This means every operation on the parent is propagated to the children — including delete. When you delete a parent with CascadeType.ALL, all related children are also deleted automatically.<br><br>
+          <strong>When to use which:</strong><br>
+          - Use <code>CascadeType.ALL</code> with <code>orphanRemoval = true</code> on @OneToOne and @OneToMany when the child entity is exclusively owned by the parent and has no independent existence (e.g., OrderLineItem, UserProfile).<br>
+          - Use <code>{PERSIST, MERGE}</code> on @ManyToMany — roles exist independently of users. You must never cascade REMOVE on a shared entity.<br>
+          - Use no cascade on @ManyToOne — you never want deleting a Post to delete the User who wrote it.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <span>What is the owning side in a bidirectional JPA relationship and why does it matter?</span>
+          <span class="arrow">&#9660;</span>
+        </div>
+        <div class="qa-a">
+          In a bidirectional relationship, two Java objects reference each other. But the database has only one FK column (or one join table). JPA must know which Java field is authoritative for writing that FK — this is the <em>owning side</em>.<br><br>
+          <strong>Owning side:</strong> The side that has <code>@JoinColumn</code> (for @OneToOne and @ManyToOne) or <code>@JoinTable</code> (for @ManyToMany). JPA reads this side when generating INSERT/UPDATE SQL for the FK. In a @OneToMany / @ManyToOne pair, the <strong>@ManyToOne side is always the owner</strong>.<br><br>
+          <strong>Inverse side:</strong> Has <code>mappedBy = "fieldName"</code> pointing to the owning field. JPA ignores this side for FK writes. Changes made only to the inverse side collection (without updating the owning side) are <strong>silently discarded</strong> — the FK is not written to the database.<br><br>
+          <strong>Practical consequence:</strong> If you add a Post to <code>user.getPosts()</code> but never call <code>post.setUser(user)</code>, the <code>user_id</code> FK in the posts table remains null — because User.posts is the inverse side and JPA ignores it for writes. Always update the owning side, and use helper methods (<code>addPost()</code>, <code>removePost()</code>) to keep both sides in sync.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <span>How do you prevent infinite recursion in bidirectional JPA relationships?</span>
+          <span class="arrow">&#9660;</span>
+        </div>
+        <div class="qa-a">
+          Infinite recursion happens when Jackson serializes a bidirectional entity graph: User serializes posts, each Post serializes its user, that User serializes its posts again, forever. This produces a <code>StackOverflowError</code> or <code>HttpMessageNotWritableException: Could not write JSON: Infinite recursion</code>.<br><br>
+          <strong>Option 1 — @JsonIgnore:</strong> Place <code>@JsonIgnore</code> on the back-reference field (e.g., <code>Post.user</code>). Jackson skips that field entirely. Simple but the field is always absent from JSON — even when you do want it sometimes.<br><br>
+          <strong>Option 2 — @JsonManagedReference / @JsonBackReference:</strong> The parent's collection gets <code>@JsonManagedReference</code> (serialized normally). The child's back-reference gets <code>@JsonBackReference</code> (excluded from serialization). Jackson detects the pair and breaks the cycle. More explicit than @JsonIgnore but still couples the entity to Jackson annotations.<br><br>
+          <strong>Option 3 — DTOs (strongly recommended):</strong> Never return JPA entities directly from REST controllers. Convert to a DTO or record class in the service layer. The DTO contains exactly the fields you want to expose — no entity references, no circular structures, no Jackson coupling. This is the standard pattern in production Spring Boot applications.<br><br>
+          <strong>Option 4 — @JsonIdentityInfo:</strong> Annotate with <code>@JsonIdentityInfo(generator = ObjectIdGenerators.PropertyGenerator.class, property = "id")</code>. After the first serialization of an object, Jackson outputs just the ID reference for subsequent encounters. Useful for debugging but produces unexpected JSON shape for API consumers.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <a href="day6.html" class="bottom-btn">&#8592; Day 6: Spring Data JPA Basics</a>
+    <a href="day8.html" class="bottom-btn next">Day 8: Service Layer &amp; Business Logic &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script>
+  function toggleQA(el) {
+    el.parentElement.classList.toggle('open');
+  }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 6 — Spring Data JPA Basics | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+
+    /* NAV */
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { display: flex; align-items: center; gap: 6px; color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+
+    /* HERO */
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+
+    /* LAYOUT */
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+
+    /* OBJECTIVES BOX */
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+
+    /* SECTION */
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+
+    /* INFO BOXES */
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+
+    /* DIAGRAM */
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; }
+
+    /* COMPARISON */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-header.npm { background: #cc3534; color: #fff; }
+    .compare-header.maven { background: #0d5f8a; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+
+    /* TABLE */
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .styled-table .tag { display: inline-block; background: var(--gray-100); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-family: monospace; }
+
+    /* CODE LABEL */
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+
+    /* PRACTICE */
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .task-code { margin-top: 10px; background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: 6px; font-family: monospace; font-size: 0.8rem; color: #a8e063; }
+
+    /* RESOURCES */
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s, box-shadow 0.2s; }
+    .resource-link:hover { border-color: var(--green); box-shadow: 0 2px 8px rgba(109,179,63,0.15); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+
+    /* INTERVIEW */
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; line-height: 1.8; }
+    .qa-item.open .qa-a { display: block; }
+
+    /* BOTTOM NAV */
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+
+    /* Inline code */
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* ORM DIAGRAM SPECIFIC */
+    .orm-flow { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+    .orm-box { border-radius: 8px; padding: 14px 22px; text-align: center; font-weight: 700; font-size: 0.85rem; min-width: 140px; }
+    .orm-box.java-class { background: #e8f0fc; border: 2px solid var(--blue); color: var(--blue); }
+    .orm-box.jpa { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .orm-box.db { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .orm-arrow { display: flex; align-items: center; padding: 0 8px; color: var(--gray-500); font-size: 1.4rem; }
+    .orm-arrow-label { font-size: 0.7rem; color: var(--gray-500); font-style: italic; text-align: center; margin-top: 4px; }
+
+    /* LAYER DIAGRAM */
+    .layer-stack { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .layer-box { border-radius: 6px; padding: 10px 32px; text-align: center; font-weight: 600; font-size: 0.82rem; min-width: 280px; }
+    .layer-arrow { width: 2px; height: 18px; background: var(--gray-200); margin: 0 auto; }
+    .layer-box.l1 { background: #f3e8ff; border: 2px solid #7c3aed; color: #5b21b6; }
+    .layer-box.l2 { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .layer-box.l3 { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .layer-box.l4 { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+
+    /* LIFECYCLE DIAGRAM */
+    .lifecycle-grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+    .lc-state { border-radius: 8px; padding: 12px 18px; text-align: center; font-weight: 700; font-size: 0.8rem; min-width: 120px; }
+    .lc-state.transient { background: var(--gray-100); border: 2px solid var(--gray-500); color: var(--gray-700); }
+    .lc-state.managed { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .lc-state.detached { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .lc-state.removed { background: var(--yellow-light); border: 2px solid var(--yellow); color: #92400e; }
+    .lc-arrow { display: flex; flex-direction: column; align-items: center; font-size: 0.7rem; color: var(--gray-500); font-style: italic; padding: 0 4px; }
+    .lc-arrow .arr { font-size: 1.1rem; line-height: 1; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 6 of 30 — Spring Data JPA Basics</span>
+  <div class="nav-right">
+    <a href="day5.html" class="nav-btn">&#8592; Day 5</a>
+    <a href="day7.html" class="nav-btn">Day 7 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 2 &bull; Day 6</div>
+  <h1>Spring Data JPA Basics</h1>
+  <div class="hero-sub">Stop writing SQL boilerplate &mdash; let Spring Data do it for you</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">ORM + Entities + Repositories</span>
+    <span class="hero-tag">Database Layer</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- OBJECTIVES -->
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand what ORM is and how JPA maps Java objects to DB tables</li>
+      <li>Annotate an entity class with @Entity, @Table, @Id, @GeneratedValue</li>
+      <li>Use @Column, @Transient, @Enumerated to control column mapping</li>
+      <li>Use JpaRepository built-in methods (save, findById, findAll, delete, etc.)</li>
+      <li>Write derived query methods (findByEmail, findByNameContaining, etc.)</li>
+      <li>Understand the entity lifecycle: transient, managed, detached, removed</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1: What is ORM -->
+  <div class="section">
+    <h2><span class="num">1</span> What is ORM?</h2>
+    <p class="section-intro">Coming from Node.js, you've probably used Prisma or TypeORM. Spring Data JPA is the same idea — it lets you work with Java objects instead of raw SQL. Let's understand the layers.</p>
+
+    <p>ORM stands for <strong>Object-Relational Mapping</strong>. It maps between the world of Java objects (classes, fields, instances) and the world of relational databases (tables, columns, rows). Instead of writing <code>INSERT INTO users (name, email) VALUES (?, ?)</code>, you write <code>userRepository.save(user)</code>.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">ORM Mapping: Java Object to Database Table</div>
+      <div class="orm-flow">
+        <div>
+          <div class="orm-box java-class">Java Class<br><small style="font-weight:400;">User.java</small><br><small style="font-weight:400;opacity:0.8;">fields = columns</small><br><small style="font-weight:400;opacity:0.8;">instance = row</small></div>
+        </div>
+        <div class="orm-arrow">
+          <div>&#8594;</div>
+          <div class="orm-arrow-label">JPA / Hibernate<br>generates SQL</div>
+        </div>
+        <div>
+          <div class="orm-box jpa">Hibernate<br><small style="font-weight:400;">ORM Engine</small><br><small style="font-weight:400;opacity:0.8;">translates objects</small><br><small style="font-weight:400;opacity:0.8;">to SQL queries</small></div>
+        </div>
+        <div class="orm-arrow">
+          <div>&#8594;</div>
+          <div class="orm-arrow-label">JDBC sends<br>SQL to DB</div>
+        </div>
+        <div>
+          <div class="orm-box db">SQL Table<br><small style="font-weight:400;">users</small><br><small style="font-weight:400;opacity:0.8;">id, name, email</small><br><small style="font-weight:400;opacity:0.8;">created_at, ...</small></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>JPA vs Hibernate vs Spring Data JPA</h3>
+    <p>These three terms appear together constantly and beginners often confuse them. Here is the exact difference:</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">The Three Layers — From Spec to Convenience</div>
+      <div class="layer-stack">
+        <div class="layer-box l1">Spring Data JPA<br><small style="font-weight:400;">Abstraction layer — eliminates boilerplate, gives you JpaRepository, derived queries</small></div>
+        <div class="layer-arrow"></div>
+        <div class="layer-box l2">JPA (Jakarta Persistence API)<br><small style="font-weight:400;">The specification — defines @Entity, @Id, @OneToMany annotations. Just an interface/spec.</small></div>
+        <div class="layer-arrow"></div>
+        <div class="layer-box l3">Hibernate<br><small style="font-weight:400;">The implementation — actually generates and executes SQL. Implements the JPA spec.</small></div>
+        <div class="layer-arrow"></div>
+        <div class="layer-box l4">JDBC / Database Driver<br><small style="font-weight:400;">Low-level — sends SQL over the wire to PostgreSQL / MySQL / H2</small></div>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Key Analogy:</strong> JPA is like the USB specification (defines how USB works). Hibernate is a USB manufacturer (actually makes the cable). Spring Data JPA is a plug-and-play hub that hides the wiring — you just say "save this object" and it handles everything.
+    </div>
+
+    <table class="styled-table">
+      <thead><tr><th>Layer</th><th>What It Is</th><th>Node.js Equivalent</th></tr></thead>
+      <tbody>
+        <tr><td><code>JPA</code></td><td>Specification (interfaces + annotations). Defines the rules.</td><td>Like the Prisma schema specification</td></tr>
+        <tr><td><code>Hibernate</code></td><td>Most popular JPA implementation. Does the actual SQL generation.</td><td>Like Prisma's query engine</td></tr>
+        <tr><td><code>Spring Data JPA</code></td><td>Abstraction on top. Generates repository implementations at runtime.</td><td>Like Prisma Client — zero boilerplate</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 2: @Entity and Mapping Annotations -->
+  <div class="section">
+    <h2><span class="num">2</span> @Entity and Mapping Annotations</h2>
+    <p class="section-intro">A JPA entity is a Java class that maps to a database table. You declare this with annotations. Here is a fully annotated User entity with every important annotation explained.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">User.java — Fully Annotated JPA Entity<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">package com.example.entity;
+
+import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import java.time.LocalDateTime;
+
+// @Entity — tells JPA this class maps to a database table
+@Entity
+// @Table — specifies the table name. Without it, defaults to class name ("User")
+@Table(name = "users")
+public class User {
+
+    // @Id — marks this field as the primary key
+    @Id
+    // @GeneratedValue — auto-generate the ID
+    // IDENTITY = use DB auto-increment (SERIAL in PostgreSQL) — best choice for PostgreSQL
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // @Column with constraints — maps to a column with rules
+    // nullable=false → NOT NULL, unique=true → UNIQUE, length=100 → VARCHAR(100)
+    @Column(nullable = false, unique = true, length = 100)
+    private String email;
+
+    // nullable=false → name column is required
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    // @Column(name=...) — use a different column name than the field name
+    // field is "createdAt" but column in DB is "created_at"
+    @Column(name = "created_at", updatable = false)
+    @CreationTimestamp  // Hibernate fills this automatically on INSERT
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    @UpdateTimestamp    // Hibernate fills this automatically on UPDATE
+    private LocalDateTime updatedAt;
+
+    // @Enumerated(EnumType.STRING) — store enum value as a String ("ACTIVE")
+    // Without this it stores an integer (0, 1, 2) — very fragile, always use STRING
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private UserStatus status = UserStatus.ACTIVE;
+
+    // @Transient — this field is NOT persisted to the database
+    // JPA ignores it. Use for computed/derived fields.
+    @Transient
+    private String displayLabel; // derived: name + " (" + email + ")"
+
+    // Constructors, getters, setters
+    protected User() {} // JPA requires a no-arg constructor
+
+    public User(String name, String email) {
+        this.name = name;
+        this.email = email;
+    }
+
+    // Getters and setters omitted for brevity — use Lombok @Getter @Setter in real code
+    public Long getId() { return id; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public UserStatus getStatus() { return status; }
+    public void setStatus(UserStatus status) { this.status = status; }
+
+    // @Transient field — computed on demand, not stored in DB
+    public String getDisplayLabel() {
+        return name + " (" + email + ")";
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">UserStatus.java — Enum for @Enumerated<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">package com.example.entity;
+
+public enum UserStatus {
+    ACTIVE,
+    INACTIVE,
+    SUSPENDED
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Important:</strong> Never use <code>GenerationType.AUTO</code> in PostgreSQL. It creates a shared Hibernate sequence table that causes ID conflicts. Always use <code>GenerationType.IDENTITY</code> for PostgreSQL serial/bigserial columns, or <code>GenerationType.SEQUENCE</code> with a named sequence for better batch-insert performance.
+    </div>
+
+    <h3>@Column Attributes Reference</h3>
+    <table class="styled-table">
+      <thead><tr><th>Attribute</th><th>Example</th><th>SQL Effect</th></tr></thead>
+      <tbody>
+        <tr><td><code>nullable</code></td><td><code>nullable = false</code></td><td>NOT NULL constraint on column</td></tr>
+        <tr><td><code>unique</code></td><td><code>unique = true</code></td><td>UNIQUE constraint on column</td></tr>
+        <tr><td><code>length</code></td><td><code>length = 255</code></td><td>VARCHAR(255) — only for String fields</td></tr>
+        <tr><td><code>name</code></td><td><code>name = "created_at"</code></td><td>Custom column name (overrides field name)</td></tr>
+        <tr><td><code>updatable</code></td><td><code>updatable = false</code></td><td>Column is never updated after INSERT</td></tr>
+        <tr><td><code>insertable</code></td><td><code>insertable = false</code></td><td>Column is excluded from INSERT statement</td></tr>
+        <tr><td><code>columnDefinition</code></td><td><code>columnDefinition = "TEXT"</code></td><td>Override full column SQL type (e.g. TEXT vs VARCHAR)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>TypeORM Entity vs JPA Entity (Side by Side)</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">TypeORM (Node.js)</div>
+        <pre><code class="language-javascript">import {
+  Entity, PrimaryGeneratedColumn,
+  Column, CreateDateColumn
+} from 'typeorm';
+
+@Entity('users')
+export class User {
+
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ unique: true, length: 100 })
+  email: string;
+
+  @Column({ length: 100 })
+  name: string;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @Column({
+    type: 'enum',
+    enum: UserStatus,
+    default: UserStatus.ACTIVE
+  })
+  status: UserStatus;
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Data JPA</div>
+        <pre><code class="language-java">@Entity
+@Table(name = "users")
+public class User {
+
+    @Id
+    @GeneratedValue(
+      strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(unique = true, length = 100)
+    private String email;
+
+    @Column(length = 100)
+    private String name;
+
+    @CreationTimestamp
+    @Column(name = "created_at",
+            updatable = false)
+    private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private UserStatus status
+        = UserStatus.ACTIVE;
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: JpaRepository -->
+  <div class="section">
+    <h2><span class="num">3</span> JpaRepository — Your DAO on Steroids</h2>
+    <p class="section-intro">In Node.js with TypeORM you'd create a repository class and inject it. In Spring Data JPA, you don't write any implementation — you just declare an interface and Spring generates the implementation at startup.</p>
+
+    <h3>The Repository Hierarchy</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring Data Repository Inheritance Chain</div>
+      <div class="layer-stack">
+        <div class="layer-box l1" style="min-width:340px;">Repository&lt;T, ID&gt;<br><small style="font-weight:400;">Marker interface. No methods. Just tells Spring "this is a repository".</small></div>
+        <div class="layer-arrow"></div>
+        <div class="layer-box l2" style="min-width:340px;">CrudRepository&lt;T, ID&gt;<br><small style="font-weight:400;">Basic CRUD: save, findById, findAll, delete, count, existsById</small></div>
+        <div class="layer-arrow"></div>
+        <div class="layer-box l3" style="min-width:340px;">PagingAndSortingRepository&lt;T, ID&gt;<br><small style="font-weight:400;">Adds: findAll(Pageable), findAll(Sort)</small></div>
+        <div class="layer-arrow"></div>
+        <div class="layer-box l4" style="min-width:340px;">JpaRepository&lt;T, ID&gt;<br><small style="font-weight:400;">Adds: flush(), saveAndFlush(), deleteInBatch(), saveAll(), getReferenceById()</small></div>
+      </div>
+    </div>
+
+    <p style="margin-top:16px;">Declaring your repository is a single interface with zero implementation code:</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">UserRepository.java — Zero implementation needed<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">package com.example.repository;
+
+import com.example.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+// JpaRepository&lt;EntityType, IdType&gt;
+// Spring generates the implementation at application startup
+@Repository
+public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+    // You get all built-in methods for FREE
+    // Add custom methods in the following sections
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>How does this work?</strong> JpaRepository is an interface — you write zero implementation code. At startup, Spring Data scans for interfaces extending Repository and uses Java dynamic proxies to generate the concrete implementation. It reads method names and generates the appropriate SQL. This is the same concept as how Prisma Client generates typed functions at build time.
+    </div>
+
+    <h3>Built-in Methods (You Get These for Free)</h3>
+    <table class="styled-table">
+      <thead><tr><th>Method</th><th>What It Does</th><th>SQL Generated</th></tr></thead>
+      <tbody>
+        <tr><td><code>save(entity)</code></td><td>INSERT if new, UPDATE if existing (checks if ID is set)</td><td>INSERT INTO users ... or UPDATE users SET ...</td></tr>
+        <tr><td><code>saveAll(list)</code></td><td>Save multiple entities at once</td><td>Multiple INSERTs/UPDATEs</td></tr>
+        <tr><td><code>saveAndFlush(entity)</code></td><td>Save and immediately flush SQL to DB (within same transaction)</td><td>INSERT/UPDATE + immediate flush</td></tr>
+        <tr><td><code>findById(id)</code></td><td>Find by primary key. Returns Optional&lt;User&gt; (never null)</td><td>SELECT * FROM users WHERE id = ?</td></tr>
+        <tr><td><code>findAll()</code></td><td>Return all entities as a List</td><td>SELECT * FROM users</td></tr>
+        <tr><td><code>findAllById(ids)</code></td><td>Find multiple by a list of IDs</td><td>SELECT * FROM users WHERE id IN (?...)</td></tr>
+        <tr><td><code>count()</code></td><td>Return total row count</td><td>SELECT COUNT(*) FROM users</td></tr>
+        <tr><td><code>existsById(id)</code></td><td>Return true if entity with ID exists</td><td>SELECT COUNT(*) WHERE id = ?</td></tr>
+        <tr><td><code>deleteById(id)</code></td><td>Delete entity by ID. Throws if not found.</td><td>DELETE FROM users WHERE id = ?</td></tr>
+        <tr><td><code>delete(entity)</code></td><td>Delete a managed entity instance</td><td>DELETE FROM users WHERE id = ?</td></tr>
+        <tr><td><code>deleteAll()</code></td><td>Delete all entities — use with caution</td><td>DELETE FROM users</td></tr>
+        <tr><td><code>findAll(Sort.by("name"))</code></td><td>Return all sorted by field</td><td>SELECT * FROM users ORDER BY name</td></tr>
+        <tr><td><code>findAll(PageRequest.of(0,10))</code></td><td>Return paginated results</td><td>SELECT * FROM users LIMIT 10 OFFSET 0</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">UserService.java — Using JpaRepository in a Service<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@Service
+@Transactional
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    public User createUser(String name, String email) {
+        User user = new User(name, email);
+        return userRepository.save(user); // returns the saved entity with ID set
+    }
+
+    public User findUser(Long id) {
+        // findById returns Optional&lt;User&gt; — you must handle the "not found" case
+        return userRepository.findById(id)
+                .orElseThrow(() -&gt; new RuntimeException("User not found: " + id));
+    }
+
+    public List&lt;User&gt; getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    public boolean userExists(Long id) {
+        return userRepository.existsById(id); // returns boolean — no exception
+    }
+
+    public void deleteUser(Long id) {
+        userRepository.deleteById(id);
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4: Derived Query Methods -->
+  <div class="section">
+    <h2><span class="num">4</span> Derived Query Methods — Magic Method Names</h2>
+    <p class="section-intro">This is one of Spring Data JPA's most powerful features. You name a method following a convention, and Spring Data generates the SQL automatically. No SQL, no JPQL, just a method name.</p>
+
+    <p>The naming convention is: <code>find + By + FieldName + Condition</code>. Spring Data parses the method name and generates the appropriate WHERE clause at startup. If the method name is invalid, you get an error at startup — not at runtime.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">UserRepository.java — Derived Query Method Examples<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    // Exact match — WHERE email = ?
+    Optional&lt;User&gt; findByEmail(String email);
+
+    // LIKE %name% — case sensitive
+    List&lt;User&gt; findByNameContaining(String name);
+
+    // LIKE name% — starts with
+    List&lt;User&gt; findByNameStartingWith(String prefix);
+
+    // LIKE %name — ends with
+    List&lt;User&gt; findByNameEndingWith(String suffix);
+
+    // Case-insensitive match — WHERE LOWER(email) = LOWER(?)
+    Optional&lt;User&gt; findByEmailIgnoreCase(String email);
+
+    // Comparison operators
+    List&lt;User&gt; findByAgeGreaterThan(int age);
+    List&lt;User&gt; findByAgeLessThanEqual(int age);
+
+    // Combined with AND
+    List&lt;User&gt; findByStatusAndActive(UserStatus status, boolean active);
+
+    // Combined with OR
+    List&lt;User&gt; findByEmailOrName(String email, String name);
+
+    // Date range — WHERE created_at BETWEEN ? AND ?
+    List&lt;User&gt; findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+
+    // Null checks
+    List&lt;User&gt; findByDeletedAtIsNull();
+    List&lt;User&gt; findByDeletedAtIsNotNull();
+
+    // IN clause — WHERE status IN (?, ?)
+    List&lt;User&gt; findByStatusIn(List&lt;UserStatus&gt; statuses);
+
+    // Boolean return — returns true/false
+    boolean existsByEmail(String email);
+
+    // Count return — returns long
+    long countByStatus(UserStatus status);
+
+    // Delete by field — must be @Transactional
+    @Transactional
+    void deleteByEmail(String email);
+
+    // LIMIT N with ordering — TOP N records
+    List&lt;User&gt; findTop3ByOrderByCreatedAtDesc();  // latest 3 users
+
+    // First record — LIMIT 1
+    Optional&lt;User&gt; findFirstByOrderByIdAsc();    // oldest user
+
+    // With sorting built-in
+    List&lt;User&gt; findByStatusOrderByNameAsc(UserStatus status);
+
+    // Distinct
+    List&lt;User&gt; findDistinctByStatus(UserStatus status);
+}</code></pre>
+    </div>
+
+    <h3>Derived Query Keyword Reference</h3>
+    <table class="styled-table">
+      <thead><tr><th>Keyword</th><th>Example Method</th><th>SQL Condition</th></tr></thead>
+      <tbody>
+        <tr><td><code>Containing</code></td><td>findByNameContaining(s)</td><td>WHERE name LIKE %s%</td></tr>
+        <tr><td><code>StartingWith</code></td><td>findByNameStartingWith(s)</td><td>WHERE name LIKE s%</td></tr>
+        <tr><td><code>EndingWith</code></td><td>findByNameEndingWith(s)</td><td>WHERE name LIKE %s</td></tr>
+        <tr><td><code>GreaterThan</code></td><td>findByAgeGreaterThan(n)</td><td>WHERE age &gt; n</td></tr>
+        <tr><td><code>LessThan</code></td><td>findByAgeLessThan(n)</td><td>WHERE age &lt; n</td></tr>
+        <tr><td><code>Between</code></td><td>findByAgeBetween(a, b)</td><td>WHERE age BETWEEN a AND b</td></tr>
+        <tr><td><code>IsNull</code></td><td>findByDeletedAtIsNull()</td><td>WHERE deleted_at IS NULL</td></tr>
+        <tr><td><code>IsNotNull</code></td><td>findByDeletedAtIsNotNull()</td><td>WHERE deleted_at IS NOT NULL</td></tr>
+        <tr><td><code>In</code></td><td>findByStatusIn(list)</td><td>WHERE status IN (?,...)</td></tr>
+        <tr><td><code>NotIn</code></td><td>findByStatusNotIn(list)</td><td>WHERE status NOT IN (?,...)</td></tr>
+        <tr><td><code>OrderBy</code></td><td>findByStatusOrderByNameAsc</td><td>ORDER BY name ASC</td></tr>
+        <tr><td><code>And</code></td><td>findByNameAndEmail</td><td>WHERE name = ? AND email = ?</td></tr>
+        <tr><td><code>Or</code></td><td>findByNameOrEmail</td><td>WHERE name = ? OR email = ?</td></tr>
+        <tr><td><code>Distinct</code></td><td>findDistinctByName</td><td>SELECT DISTINCT ...</td></tr>
+        <tr><td><code>Top</code> / <code>First</code></td><td>findTop5By... / findFirstBy...</td><td>LIMIT 5 / LIMIT 1</td></tr>
+        <tr><td><code>IgnoreCase</code></td><td>findByEmailIgnoreCase</td><td>WHERE LOWER(email) = LOWER(?)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>When to switch to @Query:</strong> Derived method names are great for simple, single-table queries. When the method name gets longer than ~4 conditions, or you need JOINs, GROUP BY, subqueries, or database-specific functions — switch to <code>@Query</code> with JPQL (covered tomorrow in Day 7).
+    </div>
+  </div>
+
+  <!-- SECTION 5: Entity Lifecycle -->
+  <div class="section">
+    <h2><span class="num">5</span> The Entity Lifecycle</h2>
+    <p class="section-intro">JPA entities are not just plain Java objects — they go through a lifecycle managed by the EntityManager. Understanding this lifecycle explains a lot of "magic" behavior in Spring Data JPA.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">JPA Entity Lifecycle — 4 States</div>
+      <div class="lifecycle-grid">
+        <div class="lc-state transient">NEW / Transient<br><small style="font-weight:400;">new User()</small><br><small>JPA doesn't know about it</small></div>
+        <div class="lc-arrow"><span class="arr">&#8594;</span><span>persist() / save()</span></div>
+        <div class="lc-state managed">Managed<br><small style="font-weight:400;">after save() or findById()</small><br><small>Changes auto-tracked</small></div>
+        <div style="width:100%;display:flex;justify-content:center;gap:40px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div class="lc-arrow" style="flex-direction:row;gap:6px;"><span>evict() / close()</span><span class="arr">&#8594;</span></div>
+            <div class="lc-state detached">Detached<br><small style="font-weight:400;">session closed</small><br><small>Changes NOT tracked</small></div>
+            <div class="lc-arrow" style="flex-direction:row;gap:6px;"><span class="arr">&#8592;</span><span>merge()</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div class="lc-arrow" style="flex-direction:row;gap:6px;"><span>remove() / deleteById()</span><span class="arr">&#8594;</span></div>
+            <div class="lc-state removed">Removed<br><small style="font-weight:400;">marked for deletion</small><br><small>DELETE on commit</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Understanding Each State</h3>
+    <table class="styled-table">
+      <thead><tr><th>State</th><th>How to Enter</th><th>What JPA Does</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Transient</strong></td><td><code>new User()</code></td><td>JPA has no knowledge of this object. No SQL, no tracking. Like a plain old Java object.</td></tr>
+        <tr><td><strong>Managed</strong></td><td><code>save()</code>, <code>findById()</code></td><td>EntityManager tracks every field change. On transaction commit, dirty changes are automatically flushed as SQL UPDATEs.</td></tr>
+        <tr><td><strong>Detached</strong></td><td>Session/transaction ends, <code>evict()</code></td><td>Object exists in memory but JPA no longer tracks it. Changes will NOT be persisted unless you call <code>merge()</code> or <code>save()</code> again.</td></tr>
+        <tr><td><strong>Removed</strong></td><td><code>deleteById()</code>, <code>delete(entity)</code></td><td>Marked for deletion. The DELETE SQL executes when the transaction commits.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Lifecycle in Practice — The Auto-Save Magic<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    // Example 1: Transient → Managed via save()
+    @Transactional
+    public User createUser(String name, String email) {
+        User user = new User(name, email); // TRANSIENT — JPA doesn't know about this yet
+        User saved = userRepository.save(user); // MANAGED — JPA now tracks this instance
+        return saved; // has ID set from DB auto-increment
+    }
+
+    // Example 2: THE MAGIC — modifying a managed entity
+    // You do NOT need to call save() again!
+    @Transactional
+    public User updateUserName(Long id, String newName) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -&gt; new RuntimeException("Not found"));
+        // 'user' is now MANAGED — EntityManager tracks it
+
+        user.setName(newName); // JPA detects this change (dirty checking)
+        // At end of @Transactional method, Hibernate automatically runs:
+        // UPDATE users SET name = ? WHERE id = ?
+        // NO explicit save() call needed!
+
+        return user;
+    }
+
+    // Example 3: Detached entity — changes are NOT saved
+    @Transactional(readOnly = true)
+    public User getUser(Long id) {
+        return userRepository.findById(id).orElseThrow();
+        // Transaction ends here — returned object becomes DETACHED
+    }
+
+    // Calling code:
+    // User user = userService.getUser(1L);  // DETACHED after return
+    // user.setName("New Name");  // Change NOT saved — no active transaction
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Auto-Save Inside @Transactional:</strong> Modifying a managed entity inside a <code>@Transactional</code> method automatically persists the changes on transaction commit — you do NOT need to call <code>save()</code> again. This is called <em>dirty checking</em>. Hibernate compares the current state to the state when the entity was loaded and generates UPDATE SQL for changed fields only.
+    </div>
+  </div>
+
+  <!-- SECTION 6: Common Pitfalls -->
+  <div class="section">
+    <h2><span class="num">6</span> Common Pitfalls to Avoid</h2>
+    <p class="section-intro">These are the mistakes almost every Spring Data JPA beginner makes. Knowing them now saves hours of debugging later.</p>
+
+    <h3>1. LazyInitializationException</h3>
+    <p>This is the #1 JPA error you will see. It happens when you try to access a lazily-loaded collection <em>after</em> the transaction (and database session) has already closed.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">LazyInitializationException — The Problem and Fix<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// PROBLEM: accessing lazy collection outside transaction
+@Transactional(readOnly = true)
+public User getUser(Long id) {
+    return userRepository.findById(id).orElseThrow();
+    // session closes here ↑
+}
+
+// In your controller:
+User user = userService.getUser(1L);
+user.getPosts().size(); // LazyInitializationException! Session is closed.
+
+// SOLUTION 1: Use JOIN FETCH in a custom @Query (covered Day 7)
+@Query("SELECT u FROM User u JOIN FETCH u.posts WHERE u.id = :id")
+Optional&lt;User&gt; findByIdWithPosts(@Param("id") Long id);
+
+// SOLUTION 2: Use @EntityGraph on the repository method
+@EntityGraph(attributePaths = {"posts"})
+Optional&lt;User&gt; findById(Long id);
+
+// SOLUTION 3: Keep the entire operation inside @Transactional
+@Transactional(readOnly = true)
+public int getUserPostCount(Long id) {
+    User user = userRepository.findById(id).orElseThrow();
+    return user.getPosts().size(); // SAFE — still inside transaction
+}</code></pre>
+    </div>
+
+    <h3>2. equals() and hashCode() with JPA Entities</h3>
+    <p>Never use the auto-generated <code>equals()</code>/<code>hashCode()</code> based on the <code>id</code> field for JPA entities. The ID is <code>null</code> before saving, so two unsaved entities would appear equal (both have null ID).</p>
+
+    <div class="info-box tip">
+      <strong>Best Practice:</strong> Use a natural/business key for <code>equals()</code> and <code>hashCode()</code> — for example, <code>email</code> for a User entity. Or use a UUID as a separate business key assigned at object creation (before DB save). Alternatively, use Lombok's <code>@EqualsAndHashCode(of = "email")</code>.
+    </div>
+
+    <h3>3. @Transactional on Public Methods Only</h3>
+    <p>Spring's <code>@Transactional</code> works via AOP proxies. It only intercepts calls coming from <em>outside</em> the class. If a method within the same class calls another <code>@Transactional</code> method (self-invocation), the transaction annotation is silently ignored. We cover this in detail on Day 28.</p>
+
+    <div class="info-box note">
+      <strong>Rule of Thumb:</strong> Place <code>@Transactional</code> on the service layer, not on the repository (it already handles its own transactions) and not on the controller. Always annotate public service methods.
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Entity + Repository (20 min)</div>
+        <div class="task-title">Create a BlogPost entity with full annotations and a BlogPostRepository</div>
+        <div class="task-desc">Create BlogPost with fields: id (auto-generated), title (not null, 200 chars), content (TEXT), authorEmail (not null), published (boolean, default false), createdAt (@CreationTimestamp), viewCount (int). Add a PostStatus enum (DRAFT, PUBLISHED, ARCHIVED) with @Enumerated. Create BlogPostRepository extending JpaRepository. In a service, save 5 posts and test findAll, findById, existsById, count.</div>
+        <div class="task-code">blogPostRepository.save(post);<br>blogPostRepository.findAll();<br>blogPostRepository.count(); // should be 5</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Derived Query Methods (20 min)</div>
+        <div class="task-title">Write 5 derived query methods in BlogPostRepository</div>
+        <div class="task-desc">Add these methods to BlogPostRepository and test each one: (1) findByTitleContaining(String keyword), (2) findByAuthorEmail(String email), (3) findByPublishedTrue(), (4) findByCreatedAtAfter(LocalDateTime date), (5) findTop5ByOrderByViewCountDesc(). Enable spring.jpa.show-sql=true in application.yml and inspect the generated SQL in the console for each method call.</div>
+        <div class="task-code">// In application.yml:<br>spring.jpa.show-sql: true<br>spring.jpa.properties.hibernate.format_sql: true</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Entity Lifecycle (20 min)</div>
+        <div class="task-title">Explore the auto-save behavior of managed entities inside @Transactional</div>
+        <div class="task-desc">Write a service method annotated with @Transactional that: (1) loads a BlogPost using findById(), (2) changes the title with setTitle(), (3) does NOT call save(). Verify by reading the post again from a separate method that the title change WAS persisted. This proves dirty checking is working. Then try the same outside a @Transactional method and verify the change is NOT saved.</div>
+        <div class="task-code">// Managed entity — auto-saves on commit<br>@Transactional<br>public void updateTitle(Long id, String title) {<br>&nbsp;&nbsp;BlogPost post = repo.findById(id).orElseThrow();<br>&nbsp;&nbsp;post.setTitle(title); // no save() needed!<br>}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://docs.spring.io/spring-data/jpa/docs/current/reference/html/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Spring Data JPA — Official Reference Documentation</div>
+          <div class="resource-desc">Complete reference for Spring Data JPA. Covers repositories, query methods, @Query, projections, pagination, and more.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/the-persistence-layer-with-spring-data-jpa" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128203;</span>
+        <div>
+          <div class="resource-name">Baeldung — Spring Data JPA (Comprehensive Guide)</div>
+          <div class="resource-desc">Covers repository setup, CRUD operations, custom queries, and pagination with clear working examples.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/jpa-entities" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128209;</span>
+        <div>
+          <div class="resource-name">Baeldung — JPA Entities Guide</div>
+          <div class="resource-desc">Deep dive into @Entity, @Table, @Column, @Id, @GeneratedValue, and all entity mapping annotations.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-data-derived-queries" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128269;</span>
+        <div>
+          <div class="resource-name">Baeldung — Spring Data Derived Query Methods</div>
+          <div class="resource-desc">Complete list of keywords for naming repository methods. Great reference for method naming conventions.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW Q&A -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between JPA, Hibernate, and Spring Data JPA?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>JPA (Jakarta Persistence API)</strong> is a specification — a set of interfaces, annotations, and rules that define how ORM should work in Java. It defines annotations like <code>@Entity</code>, <code>@Id</code>, <code>@OneToMany</code>. JPA itself has no executable code — it's just the contract.<br><br>
+          <strong>Hibernate</strong> is the most popular JPA implementation. It is the library that actually generates and executes SQL. It implements the JPA spec and adds many extra features (like @CreationTimestamp, second-level caching, HQL).<br><br>
+          <strong>Spring Data JPA</strong> is an abstraction layer on top of JPA/Hibernate that eliminates boilerplate. You declare a repository interface extending <code>JpaRepository</code>, and Spring generates the full implementation at application startup using dynamic proxies. You get full CRUD for free, plus derived query methods, @Query support, pagination, and sorting — with zero implementation code.
+        </div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between save() and saveAndFlush() in JpaRepository?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>save(entity)</strong> persists or merges the entity and schedules the SQL INSERT/UPDATE. However, the actual SQL statement may be batched and sent to the database later — either when Hibernate decides to flush or at transaction commit. The entity is in the persistence context and tracked, but the SQL may not have executed yet.<br><br>
+          <strong>saveAndFlush(entity)</strong> immediately writes the SQL to the database within the same transaction. The SQL executes right away. Use <code>saveAndFlush()</code> when you need the database to reflect changes immediately within the same transaction — for example, to test a constraint, to read back an auto-generated value, or when the same transaction reads its own writes through native SQL.
+        </div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the N+1 query problem?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The N+1 problem occurs when fetching N parent entities triggers N additional queries to load related child entities — one per parent, instead of one combined query.<br><br>
+          <strong>Example:</strong> Loading 100 users (<em>1 query</em>) and then accessing <code>user.getPosts()</code> for each one in a loop triggers 100 separate SELECT queries for posts — totaling 101 queries instead of 1 or 2.<br><br>
+          <strong>Solutions:</strong>
+          (1) <strong>JOIN FETCH</strong> in JPQL: <code>SELECT u FROM User u JOIN FETCH u.posts</code> loads everything in one SQL JOIN.<br>
+          (2) <strong>@EntityGraph</strong> on a repository method to specify which associations to eagerly load for that specific query without changing the entity's default fetch type.<br>
+          (3) <strong>@BatchSize</strong> to batch the subqueries (reduces N+1 to a smaller number of IN queries).<br>
+          (4) <strong>DTO projections</strong> to fetch exactly the fields needed in one query, avoiding associations entirely.
+        </div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is @Transient in JPA?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <code>@Transient</code> (from <code>jakarta.persistence</code>) marks a field that should <strong>NOT be persisted to the database</strong>. The field exists on the Java class for in-memory calculations or derived values, but JPA will not create a corresponding database column for it and will ignore it during INSERT and UPDATE operations.<br><br>
+          <strong>Example use case:</strong> A <code>fullName</code> field derived from <code>firstName + " " + lastName</code>. You compute it on the fly — no reason to store it redundantly in the database.<br><br>
+          <strong>Important distinction:</strong> This is <code>jakarta.persistence.@Transient</code>, which is different from Java's built-in <code>transient</code> keyword. Java's <code>transient</code> affects Java object serialization (ObjectOutputStream), not JPA persistence. They are independent concepts — you may sometimes need both.
+        </div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What are the strategies for @GeneratedValue and which should you use in PostgreSQL?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          There are four strategies:<br><br>
+          <strong>AUTO:</strong> JPA picks the strategy. In PostgreSQL this often creates a shared Hibernate sequence called <code>hibernate_sequence</code> that is shared across all entities — causing ID conflicts in multi-entity applications. Avoid this.<br><br>
+          <strong>IDENTITY:</strong> Uses the database's native auto-increment mechanism (SERIAL / BIGSERIAL in PostgreSQL). Best choice for PostgreSQL when you don't need batch inserts. Note: Hibernate cannot batch INSERT statements when using IDENTITY because it needs to know the ID immediately after each insert.<br><br>
+          <strong>SEQUENCE:</strong> Uses a named database SEQUENCE object. Hibernate can pre-allocate a range of IDs (using <code>allocationSize</code>) to reduce database round-trips during batch inserts. Best choice when performance matters and you need batch inserts. Requires explicitly creating or letting Hibernate create a sequence.<br><br>
+          <strong>TABLE:</strong> Uses a dedicated database table to track ID values. Slowest — requires locks on the table. Almost never used in modern applications.<br><br>
+          <strong>Recommendation for PostgreSQL:</strong> Use <code>IDENTITY</code> for simplicity, or <code>SEQUENCE</code> with a named sequence for applications that do heavy batch inserts.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <a href="day5.html" class="bottom-btn">&#8592; Day 5</a>
+    <a href="day7.html" class="bottom-btn next">Day 7: JPA Relationships &amp; Custom Queries &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script>
+  function toggleQA(el) {
+    el.parentElement.classList.toggle('open');
+  }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+  }
+</script>
+</body>
+</html>

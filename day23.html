@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 23 — Resilience Patterns with Resilience4j | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Checkpoint badge */
+    .checkpoint-badge { background: linear-gradient(135deg, #f07820, #f59e0b); color: #fff; border-radius: var(--radius); padding: 18px 24px; margin-bottom: 28px; display: flex; align-items: center; gap: 16px; }
+    .checkpoint-icon { font-size: 2rem; flex-shrink: 0; }
+    .checkpoint-text strong { display: block; font-size: 1rem; font-weight: 800; margin-bottom: 2px; }
+    .checkpoint-text span { font-size: 0.84rem; opacity: 0.9; }
+
+    /* Cascade failure diagram */
+    .cascade-diagram { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+    .cascade-svc { border-radius: 10px; padding: 14px 16px; text-align: center; font-weight: 700; font-size: 0.82rem; min-width: 100px; }
+    .cascade-svc.ok { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .cascade-svc.slow { background: var(--yellow-light); border: 2px solid var(--yellow); color: #92400e; }
+    .cascade-svc.down { background: var(--red-light); border: 2px solid var(--red); color: var(--red); }
+    .cascade-arrow { font-size: 1.4rem; color: var(--gray-500); padding: 0 6px; }
+    .cascade-label { font-size: 0.68rem; color: var(--gray-500); text-align: center; margin-top: 4px; }
+
+    /* Circuit breaker state machine */
+    .cb-states { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+    .cb-state { border-radius: 12px; padding: 16px 18px; text-align: center; min-width: 130px; }
+    .cb-state.closed { background: var(--green-light); border: 3px solid var(--green); }
+    .cb-state.open { background: var(--red-light); border: 3px solid var(--red); }
+    .cb-state.half { background: var(--yellow-light); border: 3px solid var(--yellow); }
+    .cb-state-name { font-weight: 800; font-size: 0.88rem; margin-bottom: 4px; }
+    .cb-state.closed .cb-state-name { color: var(--green-dark); }
+    .cb-state.open .cb-state-name { color: var(--red); }
+    .cb-state.half .cb-state-name { color: #92400e; }
+    .cb-state-desc { font-size: 0.72rem; color: var(--gray-500); }
+    .cb-arrow-group { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 6px; }
+    .cb-transition { font-size: 0.68rem; color: var(--gray-500); font-weight: 600; text-align: center; max-width: 90px; }
+    .cb-arr { font-size: 1.2rem; color: var(--gray-500); }
+
+    /* Bulkhead diagram */
+    .bulkhead-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width:580px) { .bulkhead-compare { grid-template-columns: 1fr; } }
+    .bh-box { border-radius: 10px; overflow: hidden; }
+    .bh-header { padding: 8px 14px; font-weight: 700; font-size: 0.8rem; text-align: center; }
+    .bh-header.without { background: var(--red); color: #fff; }
+    .bh-header.with { background: var(--green); color: #fff; }
+    .bh-body { background: var(--gray-50); border: 1px solid var(--gray-200); border-top: none; border-radius: 0 0 10px 10px; padding: 14px; }
+    .bh-pool { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-bottom: 8px; }
+    .bh-thread { width: 26px; height: 26px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 800; }
+    .bh-thread.free { background: var(--green-light); border: 1px solid var(--green); color: var(--green-dark); }
+    .bh-thread.busy-a { background: var(--red-light); border: 1px solid var(--red); color: var(--red); }
+    .bh-thread.busy-b { background: var(--blue-light); border: 1px solid var(--blue); color: var(--blue); }
+    .bh-label { font-size: 0.72rem; color: var(--gray-500); text-align: center; margin-top: 4px; }
+    .bh-partition { border: 2px dashed var(--blue); border-radius: 8px; padding: 8px; margin-top: 6px; }
+    .bh-partition-label { font-size: 0.68rem; font-weight: 700; color: var(--blue); margin-bottom: 4px; text-align: center; }
+
+    /* Saga diagram */
+    .saga-flow { display: flex; flex-direction: column; gap: 0; align-items: center; }
+    .saga-step { border-radius: 8px; padding: 10px 18px; font-size: 0.8rem; font-weight: 700; text-align: center; min-width: 200px; }
+    .saga-step.order { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .saga-step.inventory { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .saga-step.payment { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .saga-step.confirm { background: #1a3a1a; border: 2px solid var(--green); color: #a8e063; }
+    .saga-connector { display: flex; align-items: center; gap: 8px; }
+    .saga-line { width: 2px; height: 20px; background: var(--gray-200); }
+    .saga-comp { background: var(--red-light); border: 1px solid #fca5a5; border-radius: 6px; padding: 4px 10px; font-size: 0.68rem; font-weight: 700; color: var(--red); white-space: nowrap; }
+
+    /* Fallback comparison */
+    .fallback-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 16px 0; }
+    .fallback-card { border-radius: 8px; padding: 14px; border: 1px solid var(--gray-200); background: var(--gray-50); }
+    .fallback-card-title { font-weight: 800; font-size: 0.8rem; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .fallback-card-title .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .fallback-card-title .dot.cache { background: var(--blue); }
+    .fallback-card-title .dot.default { background: var(--green); }
+    .fallback-card-title .dot.queue { background: var(--orange); }
+    .fallback-card-title .dot.fail { background: var(--red); }
+    .fallback-card-title .dot.partial { background: var(--yellow); }
+    .fallback-card-desc { font-size: 0.75rem; color: var(--gray-500); }
+
+    /* Warning boxes */
+    .warning-list { display: flex; flex-direction: column; gap: 10px; }
+    .warning-box { background: var(--red-light); border: 1px solid #fca5a5; border-left: 4px solid var(--red); border-radius: 8px; padding: 12px 16px; font-size: 0.85rem; }
+    .warning-box strong { color: var(--red); display: block; margin-bottom: 3px; font-size: 0.88rem; }
+    .warning-box span { color: var(--gray-700); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 23 of 30</span>
+  <div class="nav-right">
+    <a href="day22.html" class="nav-btn">&#8592; Day 22</a>
+    <a href="spring-boot-30day-plan.html" class="nav-btn">Plan &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 5: Microservices &amp; Production &bull; Day 23</div>
+  <h1>Resilience Patterns with Resilience4j</h1>
+  <div class="hero-sub">Circuit breaker, retry, rate limiter, bulkhead — fault-tolerant microservices</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Resilience4j</span>
+    <span class="hero-tag">Circuit Breaker</span>
+    <span class="hero-tag">Saga Pattern</span>
+    <span class="hero-tag">Actuator</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="checkpoint-badge">
+    <div class="checkpoint-icon">&#127937;</div>
+    <div class="checkpoint-text">
+      <strong>Phase 5 Checkpoint — Halfway Through Phase 5!</strong>
+      <span>You have learned service discovery, API gateways, config management, and inter-service calls. Today you add the final shield: resilience. After this, Days 24–30 cover Kubernetes, observability, and production patterns.</span>
+    </div>
+  </div>
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand cascade failures and why fault isolation is critical</li>
+      <li>Configure circuit breakers with count-based and time-based windows</li>
+      <li>Implement retry with exponential backoff and jitter</li>
+      <li>Protect services with rate limiting and bulkhead isolation</li>
+      <li>Set timeouts on async calls with TimeLimiter</li>
+      <li>Combine all patterns in the correct decorator order</li>
+      <li>Design fallback strategies for every failure mode</li>
+      <li>Model distributed transactions with the Saga pattern</li>
+      <li>Monitor circuit breaker state in production via Actuator</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Resilience? The Cascade Failure Problem</h2>
+    <p class="section-intro">In a microservices system, no service is an island. Service A calls B which calls C. When C degrades, the failure propagates upstream like a power outage spreading through a grid. Without fault isolation, the entire system collapses from a single unhealthy dependency.</p>
+
+    <h3>Cascade Failure in Action</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Service C slow &rarr; B queues &rarr; A's threads exhaust &rarr; Everything down</div>
+      <div style="display:flex;flex-direction:column;gap:12px;align-items:center;">
+        <div class="cascade-diagram">
+          <div>
+            <div class="cascade-svc ok">Service A<br><span style="font-size:0.7rem;font-weight:400;">API Gateway calls</span></div>
+            <div class="cascade-label">Threads filling up</div>
+          </div>
+          <div class="cascade-arrow">&#8594;</div>
+          <div>
+            <div class="cascade-svc slow">Service B<br><span style="font-size:0.7rem;font-weight:400;">Waiting for C</span></div>
+            <div class="cascade-label">Request queue growing</div>
+          </div>
+          <div class="cascade-arrow">&#8594;</div>
+          <div>
+            <div class="cascade-svc down">Service C<br><span style="font-size:0.7rem;font-weight:400;">Database timeout</span></div>
+            <div class="cascade-label">Root cause</div>
+          </div>
+        </div>
+        <div style="background:var(--red-light);border:1px solid #fca5a5;border-radius:8px;padding:10px 18px;font-size:0.82rem;color:var(--red);font-weight:700;text-align:center;">
+          Without circuit breakers: A's thread pool is exhausted waiting for B &rarr; A becomes unavailable too &rarr; cascade complete
+        </div>
+        <div style="background:var(--green-light);border:1px solid var(--green);border-radius:8px;padding:10px 18px;font-size:0.82rem;color:var(--green-dark);font-weight:700;text-align:center;">
+          With circuit breaker on A&#8594;B: A detects B is slow, opens the circuit, returns fallback immediately &rarr; A stays healthy
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> The <code>opossum</code> npm package is the Node.js circuit breaker library. <code>axios-retry</code> and <code>p-retry</code> handle the retry pattern. In Spring, Resilience4j replaces all of these with a unified, annotation-driven API that integrates with Spring Boot actuator metrics and Micrometer out of the box.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Resilience4j Overview</h2>
+    <p class="section-intro">Resilience4j is a lightweight fault-tolerance library designed for Java 8+ and functional programming. It replaced Hystrix (Netflix, now deprecated) as the default resilience library in the Spring ecosystem. The key design choice: all patterns are composable decorators.</p>
+
+    <h3>Resilience4j vs. Hystrix</h3>
+    <table class="styled-table">
+      <thead><tr><th>Feature</th><th>Hystrix (deprecated)</th><th>Resilience4j</th></tr></thead>
+      <tbody>
+        <tr><td>Status</td><td>Deprecated 2018</td><td>Actively maintained</td></tr>
+        <tr><td>Java requirement</td><td>Java 6+</td><td>Java 8+ (uses lambdas, functional interfaces)</td></tr>
+        <tr><td>Threading model</td><td>Thread-pool per command (heavy)</td><td>Decorators — no extra threads required</td></tr>
+        <tr><td>Composability</td><td>Commands not easily composable</td><td>All patterns stack as function decorators</td></tr>
+        <tr><td>Metrics</td><td>Proprietary Hystrix Stream</td><td>Micrometer — exports to Prometheus, Grafana</td></tr>
+        <tr><td>Spring Boot integration</td><td>Spring Cloud Netflix (legacy)</td><td>spring-cloud-starter-circuitbreaker-resilience4j</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Maven Dependencies</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Resilience4j starter<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;!-- Spring Cloud Circuit Breaker — Resilience4j implementation --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.cloud&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-cloud-starter-circuitbreaker-resilience4j&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- For annotation-based usage (@CircuitBreaker, @Retry etc.) --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.github.resilience4j&lt;/groupId&gt;
+    &lt;artifactId&gt;resilience4j-spring-boot3&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- Spring Boot Actuator for metrics exposure --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- AOP required for annotation-based patterns --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-aop&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Circuit Breaker — Deep Dive</h2>
+    <p class="section-intro">The circuit breaker is the most important resilience pattern. It monitors calls to a dependency and, when failures exceed a threshold, "opens" the circuit — rejecting all further calls immediately without trying the dependency. This gives the failing service time to recover and prevents cascade failure.</p>
+
+    <h3>State Machine</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Circuit Breaker State Transitions</div>
+      <div class="cb-states">
+        <div class="cb-state closed">
+          <div class="cb-state-name">CLOSED</div>
+          <div class="cb-state-desc">Normal operation.<br>All calls pass through.<br>Failures are counted.</div>
+        </div>
+        <div class="cb-arrow-group">
+          <div class="cb-transition">failure rate &gt; threshold</div>
+          <div class="cb-arr">&#8594;</div>
+          <div style="height:20px;"></div>
+          <div class="cb-arr">&#8592;</div>
+          <div class="cb-transition">failure rate &lt; threshold</div>
+        </div>
+        <div class="cb-state open">
+          <div class="cb-state-name">OPEN</div>
+          <div class="cb-state-desc">All calls rejected.<br>Returns fallback immediately.<br>Waits waitDuration.</div>
+        </div>
+        <div class="cb-arrow-group">
+          <div class="cb-transition">waitDuration elapsed</div>
+          <div class="cb-arr">&#8594;</div>
+          <div style="height:20px;"></div>
+          <div class="cb-arr">&#8592;</div>
+          <div class="cb-transition">test calls fail again</div>
+        </div>
+        <div class="cb-state half">
+          <div class="cb-state-name">HALF-OPEN</div>
+          <div class="cb-state-desc">Lets N test calls through.<br>If they succeed: CLOSED.<br>If they fail: OPEN again.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Count-Based vs. Time-Based Sliding Window</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header java">COUNT_BASED Window</div>
+        <pre><code class="language-yaml">slidingWindowType: COUNT_BASED
+slidingWindowSize: 10
+# Tracks the last 10 calls.
+# If 5+ of the last 10 calls fail
+# (50% failureRateThreshold),
+# open the circuit.
+# Good for: steady traffic</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header ts">TIME_BASED Window</div>
+        <pre><code class="language-yaml">slidingWindowType: TIME_BASED
+slidingWindowSize: 60
+# Tracks calls in the last 60s.
+# If failure rate > threshold
+# in that time window,
+# open the circuit.
+# Good for: spiky traffic</code></pre>
+      </div>
+    </div>
+
+    <h3>Full YAML Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Circuit breaker configuration with all options<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  circuitbreaker:
+    instances:
+      inventoryService:
+        # Sliding window: track last 10 calls
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+
+        # Don't open the circuit until at least 5 calls have been made
+        minimumNumberOfCalls: 5
+
+        # Open circuit if 50% or more calls fail
+        failureRateThreshold: 50
+
+        # Also open if 80% of calls are slower than slowCallDurationThreshold
+        slowCallRateThreshold: 80
+        slowCallDurationThreshold: 3s
+
+        # Stay OPEN for 60 seconds before moving to HALF-OPEN
+        waitDurationInOpenState: 60s
+
+        # In HALF-OPEN, allow 3 test calls
+        permittedNumberOfCallsInHalfOpenState: 3
+
+        # Automatically move from OPEN to HALF-OPEN after waitDuration
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+
+        # Which exceptions count as failures (default: all exceptions)
+        recordExceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - feign.FeignException
+
+        # Which exceptions to ignore (not counted as failures)
+        ignoreExceptions:
+          - com.myapp.exception.BusinessValidationException</code></pre>
+    </div>
+
+    <h3>@CircuitBreaker Annotation</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @CircuitBreaker with fallback method<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class OrderService {
+
+    private final InventoryClient inventoryClient;
+
+    // "inventoryService" matches the instance name in YAML config
+    // When circuit is OPEN, Spring calls the fallback method instead
+    @CircuitBreaker(name = "inventoryService", fallbackMethod = "checkStockFallback")
+    public StockResponse checkStock(Long productId, int quantity) {
+        return inventoryClient.checkStock(productId, quantity);
+    }
+
+    // Fallback method — MUST have same return type as the main method
+    // MUST accept a Throwable as the last parameter
+    private StockResponse checkStockFallback(Long productId, int quantity, Exception ex) {
+        log.warn("Circuit open for inventoryService. Falling back. Cause: {}", ex.getMessage());
+
+        // Return a safe default — assume stock is available (optimistic fallback)
+        // Or return empty/error response — depends on your business requirements
+        return StockResponse.builder()
+            .productId(productId)
+            .available(false)
+            .message("Inventory service temporarily unavailable. Please try again.")
+            .build();
+    }
+}
+
+// Monitor circuit state via Actuator:
+// GET /actuator/circuitbreakers
+// Returns: state (CLOSED/OPEN/HALF_OPEN), failure rate, call counts</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Actuator Monitoring:</strong> Enable circuit breaker health in Actuator by adding to your YAML: <code>management.health.circuitbreakers.enabled: true</code>. Then <code>GET /actuator/health</code> shows each circuit breaker's current state. <code>GET /actuator/circuitbreakers</code> shows detailed metrics: failure rate, slow call rate, state, number of buffered calls.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Retry Pattern</h2>
+    <p class="section-intro">Circuit breakers protect against persistent failures. Retry handles transient failures — temporary network glitches, brief overloads, or intermittent timeouts that succeed on a second attempt. The key discipline is knowing which failures are safe to retry.</p>
+
+    <h3>When to Use Retry vs. Circuit Breaker</h3>
+    <table class="styled-table">
+      <thead><tr><th>Failure Type</th><th>Use Retry?</th><th>Use Circuit Breaker?</th></tr></thead>
+      <tbody>
+        <tr><td>Network blip (instant recovery)</td><td>Yes — likely succeeds on retry</td><td>No — not a persistent problem</td></tr>
+        <tr><td>Service overloaded (HTTP 429)</td><td>Yes with backoff — give it time</td><td>Yes — open if sustained</td></tr>
+        <tr><td>Service down for minutes</td><td>No — pointless to retry repeatedly</td><td>Yes — open immediately</td></tr>
+        <tr><td>Business logic error (HTTP 400)</td><td>Never — retrying won't fix invalid input</td><td>No — not an infrastructure failure</td></tr>
+        <tr><td>Non-idempotent write (payment charge)</td><td>Never — could duplicate the charge</td><td>Yes — protect from cascade</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Exponential Backoff with Jitter</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Retry with exponential backoff<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  retry:
+    instances:
+      userService:
+        maxAttempts: 4              # Try up to 4 times total (1 original + 3 retries)
+        waitDuration: 500ms         # Wait 500ms before first retry
+
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2   # 500ms -> 1000ms -> 2000ms -> 4000ms
+        exponentialMaxWaitDuration: 10s   # Never wait longer than 10s
+
+        # Jitter: randomize wait time by +/- 20% to prevent thundering herd
+        # All 50 instances retry at exactly the same time = crush the recovering service
+        # Jitter spreads retries over time
+        randomizedWaitFactor: 0.2
+
+        # Only retry on these exceptions
+        retryExceptions:
+          - java.io.IOException
+          - java.net.SocketTimeoutException
+          - feign.RetryableException
+
+        # Never retry on these
+        ignoreExceptions:
+          - com.myapp.exception.UserNotFoundException
+          - feign.FeignException.BadRequest</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Retry annotation with fallback and event listening<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class UserService {
+
+    private final UserClient userClient;
+    private final RetryRegistry retryRegistry;
+
+    @PostConstruct
+    public void setupRetryListeners() {
+        // Listen to retry events for logging/alerting
+        retryRegistry.retry("userService")
+            .getEventPublisher()
+            .onRetry(event -> log.warn(
+                "Retry attempt {} for userService. Error: {}",
+                event.getNumberOfRetryAttempts(),
+                event.getLastThrowable().getMessage()
+            ))
+            .onSuccess(event -> log.info(
+                "userService succeeded after {} retries",
+                event.getNumberOfRetryAttempts()
+            ))
+            .onError(event -> log.error(
+                "All {} retry attempts exhausted for userService",
+                event.getNumberOfRetryAttempts()
+            ));
+    }
+
+    @Retry(name = "userService", fallbackMethod = "getUserFallback")
+    public UserDTO getUser(Long userId) {
+        return userClient.getUserById(userId);
+    }
+
+    private UserDTO getUserFallback(Long userId, Exception ex) {
+        // Called only after ALL retries are exhausted
+        log.error("User service unavailable after retries for userId: {}", userId);
+        return UserDTO.builder().id(userId).name("Guest").build();
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> RateLimiter Pattern</h2>
+    <p class="section-intro">A rate limiter prevents any single caller (or your own service) from overwhelming a downstream dependency with too many requests in a short window. Even if your service can handle 10,000 RPS, the payment gateway you call might only handle 100 RPS. Exceeding that limit causes errors for all callers.</p>
+
+    <h3>Token Bucket Algorithm</h3>
+    <p>A bucket has a maximum capacity of N tokens. Every request consumes one token. Tokens are replenished at a fixed rate. When the bucket is empty, new requests wait (or are rejected). Burst capacity allows temporary spikes above the sustained rate.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Rate limiter configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  ratelimiter:
+    instances:
+      paymentGateway:
+        # Allow 10 calls per second to the payment gateway
+        limitForPeriod: 10
+        limitRefreshPeriod: 1s
+
+        # How long to wait for a permit before throwing RateLimiterFullException
+        timeoutDuration: 500ms     # Wait up to 500ms for a slot to open
+
+      emailService:
+        # Email service allows 100 calls per minute
+        limitForPeriod: 100
+        limitRefreshPeriod: 1m
+        timeoutDuration: 0ms       # Fail immediately if rate exceeded (don't queue)</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @RateLimiter annotation<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class PaymentService {
+
+    private final PaymentGatewayClient paymentClient;
+
+    // Applied BEFORE the method executes
+    // If no permit available within timeoutDuration: throws RequestNotPermitted
+    @RateLimiter(name = "paymentGateway", fallbackMethod = "paymentRateLimitFallback")
+    @CircuitBreaker(name = "paymentGateway")
+    public PaymentResult processPayment(PaymentRequest request) {
+        return paymentClient.charge(request);
+    }
+
+    private PaymentResult paymentRateLimitFallback(PaymentRequest request, RequestNotPermitted ex) {
+        // Rate limit exceeded — tell the caller to retry later
+        throw new ServiceUnavailableException(
+            "Payment processing is busy. Please try again in a moment."
+        );
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>RateLimiter vs. Bulkhead:</strong> Rate limiter limits requests <em>over time</em> (10 per second). Bulkhead limits <em>concurrent</em> requests (at most 10 happening at the same time). Rate limiting protects a downstream service from being called too frequently. Bulkhead prevents a slow service from consuming all available threads in your service.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Bulkhead Pattern</h2>
+    <p class="section-intro">Named after ship bulkheads that partition a hull so flooding one compartment doesn't sink the ship. In microservices, a slow dependency can exhaust your thread pool, making your entire service unresponsive. Bulkhead isolates the threads used for each dependency so one slow service cannot monopolize all resources.</p>
+
+    <h3>Without Bulkhead vs. With Bulkhead</h3>
+    <div class="bulkhead-compare">
+      <div class="bh-box">
+        <div class="bh-header without">Without Bulkhead — Slow Service A consumes everything</div>
+        <div class="bh-body">
+          <div style="font-size:0.72rem;color:var(--gray-500);text-align:center;margin-bottom:8px;">Shared thread pool (10 threads)</div>
+          <div class="bh-pool">
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+            <div class="bh-thread busy-a">A</div>
+          </div>
+          <div class="bh-label">Service B and C requests: REJECTED — no threads left</div>
+        </div>
+      </div>
+      <div class="bh-box">
+        <div class="bh-header with">With Bulkhead — Isolated, service B and C unaffected</div>
+        <div class="bh-body">
+          <div class="bh-partition" style="border-color:var(--red);">
+            <div class="bh-partition-label" style="color:var(--red);">Service A — max 4 threads</div>
+            <div class="bh-pool">
+              <div class="bh-thread busy-a">A</div>
+              <div class="bh-thread busy-a">A</div>
+              <div class="bh-thread busy-a">A</div>
+              <div class="bh-thread busy-a">A</div>
+            </div>
+          </div>
+          <div class="bh-partition" style="margin-top:6px;">
+            <div class="bh-partition-label">Service B — max 3 threads</div>
+            <div class="bh-pool">
+              <div class="bh-thread busy-b">B</div>
+              <div class="bh-thread free">–</div>
+              <div class="bh-thread free">–</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Semaphore vs. Thread Pool Bulkhead</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Bulkhead (semaphore-based)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  bulkhead:
+    instances:
+      inventoryService:
+        # Semaphore-based: limit concurrent calls (lightweight, same thread)
+        maxConcurrentCalls: 10       # Max 10 concurrent calls to inventory service
+        maxWaitDuration: 100ms       # Wait up to 100ms for a slot; else reject
+
+  thread-pool-bulkhead:
+    instances:
+      slowReportService:
+        # Thread pool-based: true isolation — runs in a separate thread pool
+        coreThreadPoolSize: 2
+        maxThreadPoolSize: 4
+        queueCapacity: 10
+        keepAliveDuration: 20ms</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Bulkhead annotation<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class InventoryService {
+
+    // Semaphore bulkhead — limit concurrent calls
+    @Bulkhead(name = "inventoryService", fallbackMethod = "bulkheadFallback")
+    public InventoryStatus checkInventory(Long productId) {
+        return inventoryClient.getStatus(productId);
+    }
+
+    // Thread pool bulkhead — true thread isolation
+    @Bulkhead(name = "slowReportService", type = Bulkhead.Type.THREADPOOL)
+    public CompletableFuture&lt;Report&gt; generateReport(ReportRequest request) {
+        // Runs in the dedicated thread pool, not the HTTP request thread
+        return CompletableFuture.supplyAsync(() -> reportClient.generate(request));
+    }
+
+    private InventoryStatus bulkheadFallback(Long productId, BulkheadFullException ex) {
+        log.warn("Inventory service bulkhead full for product: {}", productId);
+        return InventoryStatus.builder().productId(productId).available(true).build();
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> TimeLimiter Pattern</h2>
+    <p class="section-intro">Even if your Feign client has a read timeout, async operations on CompletableFuture don't inherit HTTP client timeouts. TimeLimiter enforces a deadline on async calls, cancelling them if they don't complete within the configured duration.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — TimeLimiter configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  timelimiter:
+    instances:
+      asyncPaymentService:
+        timeoutDuration: 4s            # Cancel if not done in 4 seconds
+        cancelRunningFuture: true      # Actually cancel the CompletableFuture</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @TimeLimiter with CompletableFuture<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class AsyncPaymentService {
+
+    // TimeLimiter REQUIRES CompletableFuture return type
+    @TimeLimiter(name = "asyncPaymentService", fallbackMethod = "timeoutFallback")
+    @CircuitBreaker(name = "asyncPaymentService")
+    public CompletableFuture&lt;PaymentResult&gt; processAsync(PaymentRequest request) {
+        return CompletableFuture.supplyAsync(() -> {
+            // Long-running payment processing
+            return paymentGateway.charge(request);
+        });
+    }
+
+    // Fallback called when TimeoutException is thrown by TimeLimiter
+    private CompletableFuture&lt;PaymentResult&gt; timeoutFallback(
+            PaymentRequest request, TimeoutException ex) {
+        log.error("Payment timed out after 4s for request: {}", request.getId());
+        // Queue for async retry via outbox pattern
+        outboxRepository.save(new OutboxEvent("PAYMENT_RETRY", request));
+        return CompletableFuture.completedFuture(
+            PaymentResult.queued("Payment queued for processing")
+        );
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Combining All Patterns — The Right Order</h2>
+    <p class="section-intro">All five Resilience4j patterns can be stacked on a single method. The order of execution is determined by the order of annotations and the default Spring AOP advice ordering — it is NOT necessarily the order you write the annotations.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — All patterns combined on one method<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class PaymentOrchestrationService {
+
+    // Annotation order does NOT determine execution order.
+    // Resilience4j Spring Boot uses fixed ordering via @Order annotations.
+    // Default execution order (outermost to innermost):
+    //   Bulkhead → TimeLimiter → CircuitBreaker → Retry → RateLimiter → actual call
+    @CircuitBreaker(name = "payment", fallbackMethod = "paymentFallback")
+    @Retry(name = "payment")
+    @RateLimiter(name = "payment")
+    @Bulkhead(name = "payment")
+    @TimeLimiter(name = "payment")
+    public CompletableFuture&lt;PaymentResult&gt; processPayment(PaymentRequest req) {
+        return CompletableFuture.supplyAsync(() ->
+            paymentGateway.charge(req)
+        );
+    }
+
+    private CompletableFuture&lt;PaymentResult&gt; paymentFallback(
+            PaymentRequest req, Exception ex) {
+        log.error("Payment failed after all resilience patterns: {}", ex.getMessage());
+        return CompletableFuture.completedFuture(
+            PaymentResult.failed("Payment service unavailable. Your card was not charged.")
+        );
+    }
+}</code></pre>
+    </div>
+
+    <h3>Why This Execution Order?</h3>
+    <table class="styled-table">
+      <thead><tr><th>Layer</th><th>Pattern</th><th>Reason for Position</th></tr></thead>
+      <tbody>
+        <tr><td>1 (outermost)</td><td><strong>Bulkhead</strong></td><td>Reject immediately if too many concurrent calls before doing any other work</td></tr>
+        <tr><td>2</td><td><strong>TimeLimiter</strong></td><td>Wrap the whole operation in a deadline. Must be outside CircuitBreaker to count timeout as failure</td></tr>
+        <tr><td>3</td><td><strong>CircuitBreaker</strong></td><td>Record failure/success. Must wrap retry so all retry attempts count as one circuit breaker attempt would not make sense</td></tr>
+        <tr><td>4</td><td><strong>Retry</strong></td><td>Retry before declaring final failure. Each retry is counted by the circuit breaker above if it fails</td></tr>
+        <tr><td>5 (innermost)</td><td><strong>RateLimiter</strong></td><td>Throttle each individual attempt to the downstream. Applied per-retry so each retry is also rate-limited</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Configure all patterns for "payment"<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">resilience4j:
+  circuitbreaker:
+    instances:
+      payment:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 3
+  retry:
+    instances:
+      payment:
+        maxAttempts: 3
+        waitDuration: 200ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        retryExceptions: [java.io.IOException]
+        ignoreExceptions: [com.myapp.PaymentDeclinedException]
+  ratelimiter:
+    instances:
+      payment:
+        limitForPeriod: 50
+        limitRefreshPeriod: 1s
+        timeoutDuration: 300ms
+  bulkhead:
+    instances:
+      payment:
+        maxConcurrentCalls: 20
+        maxWaitDuration: 50ms
+  timelimiter:
+    instances:
+      payment:
+        timeoutDuration: 5s
+        cancelRunningFuture: true</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Fallback Strategies</h2>
+    <p class="section-intro">A fallback is what your system does when a dependency is unavailable. The right fallback depends on what the data is used for and whether stale or partial data is acceptable. Never use "return null" as a fallback — it causes NullPointerExceptions downstream.</p>
+
+    <div class="fallback-grid">
+      <div class="fallback-card">
+        <div class="fallback-card-title"><div class="dot cache"></div>Cached Response</div>
+        <div class="fallback-card-desc">Return the last successfully fetched value from Redis or in-memory cache. Stale data is better than no data for reads. Set a TTL appropriate to how quickly data changes.</div>
+      </div>
+      <div class="fallback-card">
+        <div class="fallback-card-title"><div class="dot default"></div>Default Response</div>
+        <div class="fallback-card-desc">Return a safe default. "Assume product is in stock" (optimistic) or "assume out of stock" (pessimistic) — choose based on which failure mode costs more.</div>
+      </div>
+      <div class="fallback-card">
+        <div class="fallback-card-title"><div class="dot queue"></div>Queue for Later</div>
+        <div class="fallback-card-desc">Store the intent in an outbox table. A background job retries when the service recovers. Good for writes that must eventually complete (sending emails, charging payments).</div>
+      </div>
+      <div class="fallback-card">
+        <div class="fallback-card-title"><div class="dot fail"></div>Fail Fast</div>
+        <div class="fallback-card-desc">Return a user-friendly error immediately. "Payment service is temporarily unavailable. Your card was not charged." Better than a timeout that makes the user wait 30 seconds for an error.</div>
+      </div>
+      <div class="fallback-card">
+        <div class="fallback-card-title"><div class="dot partial"></div>Graceful Degradation</div>
+        <div class="fallback-card-desc">Return partial data. Product page without recommendations. Order list without real-time tracking. Disable the feature that requires the failing service, keep the rest working.</div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Cache-based fallback with Redis<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class ProductService {
+
+    private final ProductClient productClient;
+    private final RedisTemplate&lt;String, ProductDTO&gt; redisTemplate;
+    private static final Duration CACHE_TTL = Duration.ofMinutes(5);
+
+    @CircuitBreaker(name = "productService", fallbackMethod = "getProductFromCache")
+    public ProductDTO getProduct(Long productId) {
+        ProductDTO product = productClient.getProduct(productId);
+
+        // Cache the successful response for use as fallback
+        redisTemplate.opsForValue().set(
+            "product:" + productId, product, CACHE_TTL
+        );
+        return product;
+    }
+
+    // Fallback: serve from cache when circuit is open
+    private ProductDTO getProductFromCache(Long productId, Exception ex) {
+        ProductDTO cached = redisTemplate.opsForValue()
+            .get("product:" + productId);
+
+        if (cached != null) {
+            log.warn("Serving product {} from cache (circuit open)", productId);
+            return cached;
+        }
+
+        // Nothing in cache either — must fail
+        throw new ServiceUnavailableException(
+            "Product service unavailable and no cached data available"
+        );
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Saga Pattern — Distributed Transactions</h2>
+    <p class="section-intro">A database transaction guarantees atomicity: either all operations succeed or none do. In microservices with separate databases, you cannot span a traditional transaction across services. The Saga pattern replaces ACID transactions with a sequence of local transactions, each publishing events, with compensating transactions to undo steps on failure.</p>
+
+    <h3>Order Placement Saga</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Order Saga — Happy Path + Compensation on Failure</div>
+      <div class="saga-flow">
+        <div class="saga-step order">1. Create Order<br><span style="font-size:0.7rem;font-weight:400;">orders_db: status=PENDING</span></div>
+        <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+          <div class="saga-line"></div>
+          <div class="saga-comp">Compensate: Cancel Order</div>
+        </div>
+        <div class="saga-step inventory">2. Reserve Inventory<br><span style="font-size:0.7rem;font-weight:400;">inventory_db: reserved=true</span></div>
+        <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+          <div class="saga-line"></div>
+          <div class="saga-comp">Compensate: Release Inventory</div>
+        </div>
+        <div class="saga-step payment">3. Charge Payment<br><span style="font-size:0.7rem;font-weight:400;">payments_db: charged=true</span></div>
+        <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+          <div class="saga-line"></div>
+          <div class="saga-comp">Compensate: Refund Payment</div>
+        </div>
+        <div class="saga-step confirm">4. Confirm Order<br><span style="font-size:0.7rem;font-weight:400;">orders_db: status=CONFIRMED</span></div>
+      </div>
+    </div>
+
+    <p>If step 3 (payment) fails, the saga executes compensating transactions in reverse: Release Inventory (step 2 compensation) then Cancel Order (step 1 compensation). The system ends in a consistent state even though the business operation failed.</p>
+
+    <h3>Choreography vs. Orchestration</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Choreography (Event-Driven)</div>
+        <pre><code class="language-yaml"># Each service reacts to events:
+# OrderCreated -> InventoryService
+#   (reserves stock, emits StockReserved)
+# StockReserved -> PaymentService
+#   (charges, emits PaymentCharged)
+# PaymentCharged -> OrderService
+#   (confirms order)
+
+# Advantages: no central coordinator
+# fully decoupled services
+# Disadvantages: hard to see the
+# overall flow, debugging is harder</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Orchestration (Coordinator)</div>
+        <pre><code class="language-yaml"># Central saga orchestrator tells
+# each service what to do:
+# OrderSaga:
+#   1. call InventoryService.reserve()
+#   2. call PaymentService.charge()
+#   3. call OrderService.confirm()
+#   On any failure: call compensations
+
+# Advantages: clear flow, easier to
+# debug, single place to see state
+# Disadvantages: central coordinator
+# can become a bottleneck</code></pre>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Orchestration saga with compensating transactions<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+@Slf4j
+public class OrderSagaOrchestrator {
+
+    private final InventoryClient inventoryClient;
+    private final PaymentClient paymentClient;
+    private final OrderRepository orderRepository;
+
+    @Transactional   // Local transaction for tracking saga state
+    public Order placeOrder(PlaceOrderRequest request) {
+        Long orderId = null;
+        boolean inventoryReserved = false;
+        String paymentId = null;
+
+        try {
+            // Step 1: Create order in PENDING state
+            Order order = orderRepository.save(Order.builder()
+                .userId(request.getUserId())
+                .items(request.getItems())
+                .status(OrderStatus.PENDING)
+                .build());
+            orderId = order.getId();
+
+            // Step 2: Reserve inventory
+            inventoryClient.reserve(orderId, request.getItems());
+            inventoryReserved = true;
+
+            // Step 3: Charge payment
+            paymentId = paymentClient.charge(
+                request.getUserId(), order.getTotalAmount()
+            );
+
+            // Step 4: Confirm order
+            order.setStatus(OrderStatus.CONFIRMED);
+            order.setPaymentId(paymentId);
+            return orderRepository.save(order);
+
+        } catch (Exception ex) {
+            log.error("Saga failed at step. Starting compensation. Error: {}", ex.getMessage());
+
+            // Compensate in reverse order
+            if (paymentId != null) {
+                safeCompensate(() -> paymentClient.refund(paymentId), "payment refund");
+            }
+            if (inventoryReserved) {
+                safeCompensate(() -> inventoryClient.release(orderId, request.getItems()), "inventory release");
+            }
+            if (orderId != null) {
+                safeCompensate(() -> orderRepository.updateStatus(orderId, OrderStatus.CANCELLED), "order cancel");
+            }
+
+            throw new OrderPlacementException("Order could not be completed: " + ex.getMessage());
+        }
+    }
+
+    private void safeCompensate(Runnable compensation, String step) {
+        try {
+            compensation.run();
+            log.info("Compensation succeeded: {}", step);
+        } catch (Exception ex) {
+            // Log but don't re-throw — compensation failures need manual intervention
+            log.error("COMPENSATION FAILED for {}: {} — MANUAL INTERVENTION REQUIRED", step, ex.getMessage());
+            // In production: alert + store in compensation_failures table for ops team
+        }
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Compensating Transactions are NOT Rollbacks:</strong> A database rollback undoes an operation at the storage level — it is as if it never happened. A compensating transaction applies the business inverse of an action that already committed. If you charged a customer's card (step 3), the compensation is a refund — a new financial transaction. The original charge still happened and both are visible in the audit log. Design compensating transactions carefully and make them idempotent.
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Resilience4j + Spring Actuator</h2>
+    <p class="section-intro">Knowing a circuit breaker opened in production — and which one, when, and why — is essential for incident response. Resilience4j integrates deeply with Spring Actuator and Micrometer to expose all state via standard endpoints.</p>
+
+    <h3>Enable Actuator Endpoints</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Expose resilience endpoints<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,circuitbreakerevents,retryevents,ratelimiters,bulkheads,metrics
+  health:
+    circuitbreakers:
+      enabled: true     # Show CB state in /actuator/health
+    ratelimiters:
+      enabled: true
+
+  endpoint:
+    health:
+      show-details: always   # Show full health details, not just UP/DOWN</code></pre>
+    </div>
+
+    <h3>Key Actuator Endpoints</h3>
+    <table class="styled-table">
+      <thead><tr><th>Endpoint</th><th>What It Shows</th></tr></thead>
+      <tbody>
+        <tr><td><code>GET /actuator/circuitbreakers</code></td><td>All circuit breaker instances: state (CLOSED/OPEN/HALF_OPEN), failure rate, slow call rate, number of calls</td></tr>
+        <tr><td><code>GET /actuator/circuitbreakerevents</code></td><td>Recent events: state transitions, successful calls, failures with exception details</td></tr>
+        <tr><td><code>GET /actuator/retryevents</code></td><td>Recent retry events: how many attempts, which exceptions triggered retries</td></tr>
+        <tr><td><code>GET /actuator/ratelimiters</code></td><td>Rate limiter state: available permits, number of waiting threads, rejected calls</td></tr>
+        <tr><td><code>GET /actuator/health</code></td><td>Overall health including circuit breaker states if health indicators are enabled</td></tr>
+        <tr><td><code>GET /actuator/metrics/resilience4j.circuitbreaker.state</code></td><td>Prometheus-compatible metric for circuit breaker state (0=CLOSED, 1=OPEN, 2=HALF_OPEN)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Prometheus + Grafana Integration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Enable Prometheus metrics export<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,circuitbreakers,metrics
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}   # Tag all metrics with service name
+      environment: ${spring.profiles.active}    # Tag with env (dev/prod)</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Prometheus — Key Resilience4j metrics to alert on<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Circuit breaker state (CLOSED=0, OPEN=1, HALF_OPEN=2)
+# ALERT: circuit breaker opened
+resilience4j_circuitbreaker_state{application="order-service", name="inventoryService"}
+
+# Failure rate — alert if > 40% sustained
+resilience4j_circuitbreaker_failure_rate{name="inventoryService"}
+
+# Calls not permitted (circuit OPEN, requests rejected)
+resilience4j_circuitbreaker_not_permitted_calls_total{name="inventoryService"}
+
+# Retry attempts — alert on high retry counts
+resilience4j_retry_calls_total{name="userService", kind="failed_with_retry"}
+
+# Bulkhead rejected calls
+resilience4j_bulkhead_rejected_calls_total{name="payment"}
+
+# Grafana dashboard: https://grafana.com/grafana/dashboards/15564
+# Official Resilience4j Spring Boot dashboard</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Common Mistakes</h2>
+
+    <div class="warning-list">
+      <div class="warning-box">
+        <strong>Retrying Non-Idempotent Operations</strong>
+        <span>If you retry a payment charge and the first attempt actually succeeded (but the response was lost due to a network issue), you charge the customer twice. Only retry GET requests and idempotent POWERs with idempotency keys. For payments: send an idempotency key header, check for existing transaction with that key before processing.</span>
+      </div>
+      <div class="warning-box">
+        <strong>Circuit Breaker Timeout Too Short — Spurious Opens</strong>
+        <span>Setting waitDurationInOpenState to 5 seconds means the circuit opens, recovers briefly, then opens again when the service is still slow. The service never gets enough time to fully recover. A 30–60 second wait is more realistic for services with cold starts or cache warming. Use HALF_OPEN test calls to verify recovery before fully closing.</span>
+      </div>
+      <div class="warning-box">
+        <strong>No Fallback When Circuit is Open</strong>
+        <span>A circuit breaker without a fallback converts "Service B is slow" into "Service A throws an exception". If Service A's controller doesn't handle that exception, the user gets a 500 error. Always provide a fallback method. Even "return an empty list" or "tell the user to retry" is better than an unexpected server error.</span>
+      </div>
+      <div class="warning-box">
+        <strong>Using Bulkhead + Retry Without Understanding Their Interaction</strong>
+        <span>With maxConcurrentCalls=5 and maxAttempts=3, a thundering herd of 10 requests will: 5 get through to the bulkhead, 5 are rejected. The 5 inside may all retry 3 times each = 15 actual calls to the downstream. Your retry count multiplies your effective call count. Account for this when sizing rate limits and bulkheads.</span>
+      </div>
+      <div class="warning-box">
+        <strong>Not Monitoring Circuit Breaker State Changes</strong>
+        <span>If a circuit breaker opens at 2 AM and you have no alerting on the state transition metric, you discover it when engineers arrive in the morning. Set up Prometheus alerts on <code>resilience4j_circuitbreaker_state == 1</code> (OPEN state) and on <code>resilience4j_circuitbreaker_failure_rate &gt; 0.3</code>. These are some of the most important production alerts in a microservices system.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (90 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Circuit Breaker with Simulated Failure (40 min)</div>
+        <div class="task-title">Implement a circuit breaker on a Feign client and trigger it by making the dependency fail.</div>
+        <div class="task-desc">From yesterday's day22 exercise, add Resilience4j to order-service. Add @CircuitBreaker on your UserClient Feign call with a fallback that returns a default user. Configure slidingWindowSize=5, minimumNumberOfCalls=3, failureRateThreshold=60. Stop user-service. Make 4+ calls to order-service's create-order endpoint. After 3 failures, the circuit should open and subsequent calls should return the fallback immediately without trying user-service. Verify via GET /actuator/circuitbreakers that state shows OPEN. Restart user-service and watch it transition to HALF_OPEN then CLOSED.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Retry with Exponential Backoff (25 min)</div>
+        <div class="task-title">Add retry with exponential backoff to a service that has intermittent failures.</div>
+        <div class="task-desc">Create a service method that randomly fails 50% of the time (use Math.random() to throw an IOException). Add @Retry with maxAttempts=4, enableExponentialBackoff=true, exponentialBackoffMultiplier=2. Add a RetryRegistry listener that logs each retry attempt with the wait time and attempt number. Call the method 10 times and observe how many times it eventually succeeds vs fails after exhausting retries. Verify from logs that wait times grow exponentially.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Implement a Simple Order Saga (25 min)</div>
+        <div class="task-title">Implement a three-step saga with compensating transactions for order placement.</div>
+        <div class="task-desc">Create three service methods: createOrder(), reserveInventory(), chargePayment(). Wire them in an OrderSagaOrchestrator. Make chargePayment() throw an exception 40% of the time (random). Implement compensating methods: cancelOrder() and releaseInventory(). Run the saga 10 times and verify: when payment fails, both inventory is released and order is cancelled. Log each step and compensation clearly. Check that your database is in a consistent state after each saga run, whether it succeeded or failed.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>Explain the three states of a circuit breaker.</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          A circuit breaker has three states that it transitions between based on the failure rate of calls to a dependency:<br><br>
+          <strong>CLOSED:</strong> Normal operating state. All calls pass through to the dependency. The circuit breaker records the result of every call in a sliding window (either the last N calls or calls in the last N seconds). If the failure rate stays below the configured threshold (e.g., 50%), the circuit stays closed.<br><br>
+          <strong>OPEN:</strong> Entered when the failure rate exceeds the threshold. All calls are immediately rejected without reaching the dependency — the circuit breaker returns the fallback response. This gives the failing service time to recover without receiving additional load. The circuit stays open for a configured duration (e.g., 60 seconds).<br><br>
+          <strong>HALF-OPEN:</strong> After the open duration elapses, the circuit moves to half-open and allows a limited number of test calls (e.g., 3) through to the dependency. If those test calls succeed (failure rate below threshold), the circuit transitions back to CLOSED — normal operation resumes. If the test calls fail, the circuit transitions back to OPEN and the wait period starts again.<br><br>
+          The key insight: an open circuit doesn't "fix" the problem — it stops making it worse by removing load from an already overwhelmed service, giving it a chance to recover.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between the Retry and CircuitBreaker patterns?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          They solve different problems and complement each other:<br><br>
+          <strong>Retry</strong> handles <em>transient failures</em> — failures that are temporary and likely to succeed on a second attempt. A network blip that lasts 50ms, a service that was briefly overloaded, a database query that timed out due to a lock. Retry assumes: "this will probably work if I try again in a moment." It should only be used for idempotent operations where retrying the same request is safe.<br><br>
+          <strong>Circuit Breaker</strong> handles <em>persistent failures</em> — a service that is genuinely down, overloaded for minutes, or experiencing a database outage. The circuit breaker's job is not to succeed — it is to <em>fail fast</em> and protect the caller from wasting threads waiting for a dependency that cannot respond. It also protects the failing service from receiving even more load that it cannot handle.<br><br>
+          <strong>Together:</strong> In Resilience4j, Retry is nested inside CircuitBreaker. Each retry attempt is counted by the circuit breaker. If multiple retries fail, the circuit breaker eventually opens. This is the correct composition — retry handles the occasional transient failure, and the circuit breaker opens if failures are sustained despite retrying.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the Bulkhead pattern and how does it prevent cascade failures?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The Bulkhead pattern isolates resources used to call different dependencies so that a slow or failing dependency cannot consume resources needed by other dependencies.<br><br>
+          <strong>The problem without bulkhead:</strong> Your service has a thread pool of 20 threads shared across all outbound calls. Service C becomes slow — each call to C takes 30 seconds instead of 200ms. Requests pile up waiting for threads. All 20 threads are stuck waiting for Service C. Now calls to Service A and Service B also fail — not because A or B are having problems, but because no threads are available to make those calls. This is cascade failure through resource exhaustion.<br><br>
+          <strong>The solution with bulkhead:</strong> Allocate a maximum of 5 threads (or concurrent calls) for Service C. When those 5 are occupied and C is slow, additional C requests fail fast (BulkheadFullException). But 15 threads remain available for A and B — those services continue working normally. You have traded some capacity for Service C in exchange for fault isolation.<br><br>
+          <strong>Two implementations in Resilience4j:</strong> Semaphore-based limits concurrent calls (lightweight, same thread). Thread pool-based uses a dedicated thread pool per dependency (true isolation, higher overhead, required for asynchronous calls with @TimeLimiter).
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the Saga pattern and when is it used?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The Saga pattern provides a way to maintain data consistency across multiple microservices without using distributed transactions (which are slow, complex, and not supported by most modern databases).<br><br>
+          <strong>When it's needed:</strong> A business operation spans multiple microservices, each with their own database. For example, placing an order involves creating an order record (order DB), reserving inventory (inventory DB), and charging payment (payment DB). You need "all or nothing" semantics — if payment fails, you must undo the inventory reservation and cancel the order.<br><br>
+          <strong>How it works:</strong> The operation is split into a sequence of local transactions, one per service. Each step either succeeds and triggers the next step, or fails and triggers compensating transactions to undo the previous steps. Compensation is the business-level undo (e.g., refund a payment), not a database rollback.<br><br>
+          <strong>Two styles:</strong> Choreography — each service publishes events and reacts to events from other services; no central coordinator, fully decoupled, but harder to see the overall flow. Orchestration — a central saga orchestrator calls each service in sequence and handles compensations; easier to reason about and debug, single place to see the saga state.<br><br>
+          <strong>Key limitation:</strong> Sagas provide eventual consistency, not ACID atomicity. For a brief moment during saga execution, the system is in a partially-completed state. This is acceptable for most business scenarios but must be designed for explicitly.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you monitor Resilience4j circuit breaker state in production?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Resilience4j integrates with Spring Boot Actuator and Micrometer to expose circuit breaker state through standard endpoints and metrics:<br><br>
+          <strong>Spring Actuator endpoints:</strong><br>
+          <code>GET /actuator/circuitbreakers</code> — lists all circuit breaker instances with their current state (CLOSED/OPEN/HALF_OPEN), failure rate percentage, slow call rate, number of buffered calls, and number of not-permitted calls.<br>
+          <code>GET /actuator/circuitbreakerevents</code> — shows recent events including state transitions with timestamps, which is useful for understanding when and why a circuit opened.<br>
+          <code>GET /actuator/health</code> — with <code>management.health.circuitbreakers.enabled: true</code>, each circuit breaker contributes its state to the overall health check. If any circuit is OPEN, the health endpoint can return DOWN.<br><br>
+          <strong>Prometheus + Grafana:</strong> With <code>spring-boot-starter-actuator</code> and the Prometheus registry, metrics are exposed at <code>/actuator/prometheus</code>. Key metrics to alert on:<br>
+          — <code>resilience4j_circuitbreaker_state == 1</code> (OPEN) — alert immediately<br>
+          — <code>resilience4j_circuitbreaker_failure_rate &gt; 0.3</code> — early warning before open<br>
+          — <code>resilience4j_circuitbreaker_not_permitted_calls_total</code> — rising count means circuit is actively rejecting<br><br>
+          The official Resilience4j Grafana dashboard (ID 15564) visualizes all these metrics out of the box.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day22.html" class="bottom-btn">&#8592; Day 22: Microservices</a>
+    <a href="spring-boot-30day-plan.html" class="bottom-btn next">Back to 30-Day Plan &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

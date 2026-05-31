@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 4 — REST API with Spring MVC | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '✓'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; }
+    .compare-header.node { background: #026e00; color: #fff; }
+    .compare-header.spring { background: var(--green-dark); color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; display: flex; justify-content: space-between; align-items: center; }
+    .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s; }
+    .resource-link:hover { border-color: var(--green); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* HTTP method badges */
+    .method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+    .method-card { border-radius: 10px; overflow: hidden; }
+    .method-badge { padding: 8px 14px; font-weight: 800; font-size: 0.82rem; font-family: monospace; }
+    .method-badge.get { background: #065f46; color: #6ee7b7; }
+    .method-badge.post { background: #1e3a8a; color: #93c5fd; }
+    .method-badge.put { background: #78350f; color: #fcd34d; }
+    .method-badge.patch { background: #581c87; color: #d8b4fe; }
+    .method-badge.delete { background: #7f1d1d; color: #fca5a5; }
+    .method-body { padding: 10px 14px; background: var(--gray-50); border: 1px solid var(--gray-200); border-top: none; border-radius: 0 0 10px 10px; font-size: 0.8rem; }
+    .method-annotation { font-family: monospace; color: var(--green-dark); font-weight: 700; font-size: 0.82rem; }
+    .method-desc { color: var(--gray-500); font-size: 0.75rem; margin-top: 3px; }
+
+    /* Request lifecycle */
+    .lifecycle-step { display: flex; gap: 12px; align-items: flex-start; margin: 12px 0; }
+    .step-num { background: var(--green); color: #fff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .step-content { flex: 1; }
+    .step-title { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .step-detail { font-size: 0.8rem; color: var(--gray-500); margin-top: 2px; }
+    .lifecycle-connector { width: 28px; height: 16px; display: flex; justify-content: center; }
+    .lifecycle-connector::before { content: ''; width: 2px; background: var(--gray-300); display: block; }
+
+    /* Status codes */
+    .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0; }
+    .status-card { padding: 12px; border-radius: 8px; text-align: center; }
+    .status-card.s2xx { background: #e8f5d9; border: 1px solid #6db33f; }
+    .status-card.s3xx { background: var(--blue-light); border: 1px solid #3b6fce; }
+    .status-card.s4xx { background: var(--yellow-light); border: 1px solid #f59e0b; }
+    .status-card.s5xx { background: var(--red-light); border: 1px solid #e53935; }
+    .status-code { font-size: 1.1rem; font-weight: 800; font-family: monospace; }
+    .status-card.s2xx .status-code { color: var(--green-dark); }
+    .status-card.s3xx .status-code { color: var(--blue); }
+    .status-card.s4xx .status-code { color: #92400e; }
+    .status-card.s5xx .status-code { color: #b91c1c; }
+    .status-name { font-size: 0.72rem; color: var(--gray-500); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 4 of 30</span>
+  <div style="display:flex;gap:12px;">
+    <a href="day3.html" class="nav-btn">&#8592; Day 3</a>
+    <a href="day5.html" class="nav-btn">Day 5 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 1 &bull; Day 4</div>
+  <h1>REST API with Spring MVC</h1>
+  <div class="hero-sub">Build a complete CRUD REST API — this is what you'll do every day on the job</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Most Practical Day</span>
+    <span class="hero-tag">Full CRUD Example</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand Spring MVC request lifecycle (DispatcherServlet)</li>
+      <li>Use @RestController, @RequestMapping and all HTTP method annotations</li>
+      <li>Extract data from URL path, query params, and request body</li>
+      <li>Return proper HTTP status codes with ResponseEntity</li>
+      <li>Build a complete User CRUD API from scratch</li>
+      <li>Test your API with curl or Postman</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1: MVC Pattern -->
+  <div class="section">
+    <h2><span class="num">1</span> The MVC Pattern &amp; Request Lifecycle</h2>
+    <p class="section-intro">Spring MVC (Model-View-Controller) is the web framework within Spring. In a REST API context, "View" means JSON response instead of HTML. Understanding the request flow helps you debug and reason about your code.</p>
+
+    <h3>HTTP Request Lifecycle in Spring Boot</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">How a request flows through Spring MVC</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        <div class="lifecycle-step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">HTTP Request arrives</div>
+            <div class="step-detail">Client sends GET /api/users/42 to your app running on port 8080</div>
+          </div>
+        </div>
+        <div class="lifecycle-connector"><div></div></div>
+        <div class="lifecycle-step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">Filter Chain runs (Servlet Filters)</div>
+            <div class="step-detail">Security filters, CORS, logging filters run BEFORE the request reaches Spring MVC</div>
+          </div>
+        </div>
+        <div class="lifecycle-connector"><div></div></div>
+        <div class="lifecycle-step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">DispatcherServlet receives request</div>
+            <div class="step-detail">Spring's front controller. Knows all registered routes. Decides which controller handles this URL.</div>
+          </div>
+        </div>
+        <div class="lifecycle-connector"><div></div></div>
+        <div class="lifecycle-step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <div class="step-title">Handler Mapping finds the right @Controller method</div>
+            <div class="step-detail">Matches "GET /api/users/42" to → UserController.getById(42)</div>
+          </div>
+        </div>
+        <div class="lifecycle-connector"><div></div></div>
+        <div class="lifecycle-step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <div class="step-title">Your @Controller method executes</div>
+            <div class="step-detail">Calls service, gets User object, returns it</div>
+          </div>
+        </div>
+        <div class="lifecycle-connector"><div></div></div>
+        <div class="lifecycle-step">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <div class="step-title">Message Converter serializes to JSON</div>
+            <div class="step-detail">Jackson converts your User object → {"id":42,"name":"Sanjeev",...}</div>
+          </div>
+        </div>
+        <div class="lifecycle-connector"><div></div></div>
+        <div class="lifecycle-step">
+          <div class="step-num">7</div>
+          <div class="step-content">
+            <div class="step-title">HTTP Response sent to client</div>
+            <div class="step-detail">200 OK with JSON body returned to the caller</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Equivalent:</strong> DispatcherServlet = Express's app routing layer. Handler Mapping = your router.get('/users/:id', handler). Message Converter = res.json(). The difference is Spring handles all this automatically and you just write the controller method.
+    </div>
+  </div>
+
+  <!-- SECTION 2: @RestController -->
+  <div class="section">
+    <h2><span class="num">2</span> @RestController Anatomy</h2>
+    <p class="section-intro">Let's compare how you'd write an endpoint in Express vs Spring Boot. You'll see the concepts are identical, just different syntax.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Node.js / Express</div>
+        <pre><code class="language-javascript">const express = require('express');
+const router = express.Router();
+const userService = require('./userService');
+
+// GET /api/users/:id
+router.get('/api/users/:id', async (req, res) => {
+  try {
+    const user = await userService.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'Not found' });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+module.exports = router;</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">Spring Boot</div>
+        <pre><code class="language-java">@RestController              // Handles HTTP + returns JSON
+@RequestMapping("/api/users")  // Base path for all methods
+public class UserController {
+
+    private final UserService userService;  // Injected
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    // GET /api/users/{id}
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;User&gt; getById(@PathVariable Long id) {
+        return userService.findById(id)
+            .map(ResponseEntity::ok)  // 200 OK
+            .orElse(ResponseEntity.notFound().build());  // 404
+    }
+    // Exception handling is done separately — see Day 5
+}</code></pre>
+      </div>
+    </div>
+
+    <h3>@Controller vs @RestController</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header" style="background:#4b5563;color:#fff;">@Controller (returns Views)</div>
+        <pre><code class="language-java">@Controller
+public class PageController {
+
+    // Returns a Thymeleaf template name
+    @GetMapping("/dashboard")
+    public String dashboard(Model model) {
+        model.addAttribute("user", currentUser);
+        return "dashboard"; // renders dashboard.html template
+    }
+
+    // To return JSON from @Controller, need @ResponseBody
+    @GetMapping("/api/data")
+    @ResponseBody  // ← must add this explicitly
+    public Data getData() {
+        return new Data();
+    }
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">@RestController (returns JSON)</div>
+        <pre><code class="language-java">// @RestController = @Controller + @ResponseBody on every method
+@RestController
+public class ApiController {
+
+    // ALL methods automatically return JSON
+    // No @ResponseBody needed!
+    @GetMapping("/api/data")
+    public Data getData() {
+        return new Data(); // auto-converted to JSON by Jackson
+    }
+
+    @GetMapping("/api/list")
+    public List&lt;Data&gt; getList() {
+        return List.of(new Data(), new Data());
+    }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: HTTP Methods -->
+  <div class="section">
+    <h2><span class="num">3</span> HTTP Method Annotations</h2>
+    <p class="section-intro">Spring provides a specific annotation for each HTTP method. These are shortcuts for <code>@RequestMapping(method = RequestMethod.GET)</code>, etc.</p>
+
+    <div class="method-grid">
+      <div class="method-card">
+        <div class="method-badge get">GET</div>
+        <div class="method-body">
+          <div class="method-annotation">@GetMapping</div>
+          <div class="method-desc">Retrieve data. No body. Idempotent.</div>
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-badge post">POST</div>
+        <div class="method-body">
+          <div class="method-annotation">@PostMapping</div>
+          <div class="method-desc">Create resource. Has request body. Returns 201 Created.</div>
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-badge put">PUT</div>
+        <div class="method-body">
+          <div class="method-annotation">@PutMapping</div>
+          <div class="method-desc">Full replace of resource. Idempotent.</div>
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-badge patch">PATCH</div>
+        <div class="method-body">
+          <div class="method-annotation">@PatchMapping</div>
+          <div class="method-desc">Partial update. Only send changed fields.</div>
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-badge delete">DELETE</div>
+        <div class="method-body">
+          <div class="method-annotation">@DeleteMapping</div>
+          <div class="method-desc">Delete resource. Returns 204 No Content.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: Extracting Data -->
+  <div class="section">
+    <h2><span class="num">4</span> Extracting Data from Requests</h2>
+    <p class="section-intro">There are four main ways Spring can extract data from an incoming request. You'll use all of them regularly.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — All four ways to extract request data<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    // ── 1. @PathVariable ── URL path parameter
+    // URL: GET /api/users/42
+    @GetMapping("/{id}")
+    public User getById(@PathVariable Long id) {
+        // 'id' extracted from {id} in the path
+        return userService.findById(id);
+    }
+
+    // ── 2. @RequestParam ── Query string parameter
+    // URL: GET /api/users?page=0&size=10&sortBy=name
+    @GetMapping
+    public Page&lt;User&gt; getAll(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "id") String sortBy) {
+        return userService.findAll(page, size, sortBy);
+    }
+
+    // ── 3. @RequestBody ── JSON body (for POST/PUT)
+    // Body: { "name": "Sanjeev", "email": "s@s.com" }
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)  // Returns 201
+    public User create(@RequestBody CreateUserRequest request) {
+        // Spring deserializes JSON body into CreateUserRequest object
+        return userService.create(request);
+    }
+
+    // ── 4. @RequestHeader ── HTTP header value
+    // Header: X-Correlation-Id: abc-123
+    @GetMapping("/me")
+    public User getCurrentUser(
+        @RequestHeader("Authorization") String token,
+        @RequestHeader(value = "X-Correlation-Id", required = false) String corrId) {
+        return userService.getCurrentUser(token);
+    }
+}</code></pre>
+    </div>
+
+    <table class="styled-table">
+      <thead><tr><th>Annotation</th><th>Extracts from</th><th>Express Equivalent</th><th>Example URL</th></tr></thead>
+      <tbody>
+        <tr><td><code>@PathVariable</code></td><td>URL path <code>/users/{id}</code></td><td><code>req.params.id</code></td><td><code>GET /users/42</code></td></tr>
+        <tr><td><code>@RequestParam</code></td><td>Query string <code>?key=val</code></td><td><code>req.query.page</code></td><td><code>GET /users?page=0</code></td></tr>
+        <tr><td><code>@RequestBody</code></td><td>JSON request body</td><td><code>req.body</code></td><td><code>POST /users {json}</code></td></tr>
+        <tr><td><code>@RequestHeader</code></td><td>HTTP headers</td><td><code>req.headers['auth']</code></td><td>Authorization: Bearer token</td></tr>
+        <tr><td><code>@CookieValue</code></td><td>Cookie value</td><td><code>req.cookies.session</code></td><td>Cookie: session=xyz</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 5: ResponseEntity -->
+  <div class="section">
+    <h2><span class="num">5</span> ResponseEntity — Controlling the Response</h2>
+    <p class="section-intro"><code>ResponseEntity&lt;T&gt;</code> gives you full control over the HTTP response: status code, headers, and body. It's like calling <code>res.status(201).json(data)</code> in Express but type-safe.</p>
+
+    <h3>Common HTTP Status Codes in REST APIs</h3>
+    <div class="status-grid">
+      <div class="status-card s2xx"><div class="status-code">200</div><div class="status-name">OK — Success</div></div>
+      <div class="status-card s2xx"><div class="status-code">201</div><div class="status-name">Created</div></div>
+      <div class="status-card s2xx"><div class="status-code">204</div><div class="status-name">No Content</div></div>
+      <div class="status-card s4xx"><div class="status-code">400</div><div class="status-name">Bad Request</div></div>
+      <div class="status-card s4xx"><div class="status-code">401</div><div class="status-name">Unauthorized</div></div>
+      <div class="status-card s4xx"><div class="status-code">403</div><div class="status-name">Forbidden</div></div>
+      <div class="status-card s4xx"><div class="status-code">404</div><div class="status-name">Not Found</div></div>
+      <div class="status-card s4xx"><div class="status-code">409</div><div class="status-name">Conflict</div></div>
+      <div class="status-card s5xx"><div class="status-code">500</div><div class="status-name">Server Error</div></div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — ResponseEntity patterns<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    // Pattern 1: Just return object → Spring uses 200 OK automatically
+    @GetMapping("/{id}")
+    public User getById(@PathVariable Long id) {
+        return userService.findById(id);  // 200 OK + JSON body
+    }
+
+    // Pattern 2: ResponseEntity for full control
+    @GetMapping("/{id}/full")
+    public ResponseEntity&lt;User&gt; getByIdFull(@PathVariable Long id) {
+        return userService.findById(id)
+            .map(user -&gt; ResponseEntity.ok(user))           // 200 + body
+            .orElse(ResponseEntity.notFound().build());      // 404 no body
+    }
+
+    // Pattern 3: 201 Created with Location header (REST best practice)
+    @PostMapping
+    public ResponseEntity&lt;User&gt; create(@RequestBody CreateUserRequest req) {
+        User created = userService.create(req);
+
+        URI location = URI.create("/api/users/" + created.getId());
+        return ResponseEntity
+            .created(location)      // 201 + Location header
+            .body(created);         // + response body
+    }
+
+    // Pattern 4: 204 No Content for DELETE
+    @DeleteMapping("/{id}")
+    public ResponseEntity&lt;Void&gt; delete(@PathVariable Long id) {
+        userService.delete(id);
+        return ResponseEntity.noContent().build();  // 204, no body
+    }
+
+    // Pattern 5: Custom headers
+    @GetMapping("/download")
+    public ResponseEntity&lt;byte[]&gt; download() {
+        byte[] content = fileService.getContent();
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=report.pdf")
+            .contentType(MediaType.APPLICATION_PDF)
+            .body(content);
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 6: Complete CRUD Example -->
+  <div class="section">
+    <h2><span class="num">6</span> Complete CRUD API — User Management</h2>
+    <p class="section-intro">Let's build a full, production-style User CRUD API. This covers everything you've learned in Days 1–4 together.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — User.java (Model with Lombok)<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@Entity
+@Table(name = "users")
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private UserStatus status = UserStatus.ACTIVE;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt = LocalDateTime.now();
+}
+
+public enum UserStatus { ACTIVE, INACTIVE }</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Request/Response DTOs<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// DTO = Data Transfer Object — what you accept from the client
+// NEVER expose your @Entity directly to the API layer!
+public record CreateUserRequest(String name, String email) {}
+
+public record UpdateUserRequest(String name, UserStatus status) {}
+
+// What you send back to the client
+public record UserResponse(Long id, String name, String email, UserStatus status, LocalDateTime createdAt) {
+    public static UserResponse from(User user) {
+        return new UserResponse(
+            user.getId(), user.getName(), user.getEmail(),
+            user.getStatus(), user.getCreatedAt()
+        );
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserRepository.java<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@Repository
+public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    // Spring Data generates the SQL from the method name!
+    Optional&lt;User&gt; findByEmail(String email);
+
+    boolean existsByEmail(String email);
+
+    List&lt;User&gt; findByStatus(UserStatus status);
+
+    // Custom JPQL query
+    @Query("SELECT u FROM User u WHERE u.name LIKE %:name%")
+    List&lt;User&gt; searchByName(@Param("name") String name);
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserService.java<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor  // Lombok: generates constructor for all final fields
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    public List&lt;UserResponse&gt; findAll() {
+        return userRepository.findAll().stream()
+            .map(UserResponse::from)
+            .toList();
+    }
+
+    public Optional&lt;UserResponse&gt; findById(Long id) {
+        return userRepository.findById(id).map(UserResponse::from);
+    }
+
+    public UserResponse create(CreateUserRequest request) {
+        if (userRepository.existsByEmail(request.email())) {
+            throw new DuplicateEmailException("Email already in use: " + request.email());
+        }
+        User user = User.builder()
+            .name(request.name())
+            .email(request.email())
+            .build();
+        return UserResponse.from(userRepository.save(user));
+    }
+
+    public UserResponse update(Long id, UpdateUserRequest request) {
+        User user = userRepository.findById(id)
+            .orElseThrow(() -> new UserNotFoundException("User not found: " + id));
+        user.setName(request.name());
+        user.setStatus(request.status());
+        return UserResponse.from(userRepository.save(user));
+    }
+
+    public void delete(Long id) {
+        if (!userRepository.existsById(id)) {
+            throw new UserNotFoundException("User not found: " + id);
+        }
+        userRepository.deleteById(id);
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserController.java (Complete)<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserService userService;
+
+    // GET /api/v1/users
+    @GetMapping
+    public ResponseEntity&lt;List&lt;UserResponse&gt;&gt; getAll() {
+        return ResponseEntity.ok(userService.findAll());
+    }
+
+    // GET /api/v1/users/42
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;UserResponse&gt; getById(@PathVariable Long id) {
+        return userService.findById(id)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+    }
+
+    // POST /api/v1/users
+    @PostMapping
+    public ResponseEntity&lt;UserResponse&gt; create(@RequestBody CreateUserRequest request) {
+        UserResponse created = userService.create(request);
+        URI location = URI.create("/api/v1/users/" + created.id());
+        return ResponseEntity.created(location).body(created);
+    }
+
+    // PUT /api/v1/users/42
+    @PutMapping("/{id}")
+    public ResponseEntity&lt;UserResponse&gt; update(
+            @PathVariable Long id,
+            @RequestBody UpdateUserRequest request) {
+        return ResponseEntity.ok(userService.update(id, request));
+    }
+
+    // DELETE /api/v1/users/42
+    @DeleteMapping("/{id}")
+    public ResponseEntity&lt;Void&gt; delete(@PathVariable Long id) {
+        userService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}
+</code></pre>
+    </div>
+
+    <h3>Test with curl</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Terminal — Testing the API with curl<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-bash"># Create a user
+curl -X POST http://localhost:8080/api/v1/users \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Sanjeev Kumar", "email": "sanjeev@example.com"}'
+
+# Get all users
+curl http://localhost:8080/api/v1/users
+
+# Get single user
+curl http://localhost:8080/api/v1/users/1
+
+# Update user
+curl -X PUT http://localhost:8080/api/v1/users/1 \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Sanjeev K", "status": "INACTIVE"}'
+
+# Delete user
+curl -X DELETE http://localhost:8080/api/v1/users/1</code></pre>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (45 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Build the User API (25 min)</div>
+        <div class="task-title">Implement the complete User CRUD API shown above</div>
+        <div class="task-desc">Set up a Spring Boot project with the User entity, repository, service, and controller. Use H2 in-memory database (add h2 dependency) so no DB setup is needed. Verify all 5 endpoints work.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Add a Product API (20 min)</div>
+        <div class="task-title">Build a Product CRUD API following the same pattern</div>
+        <div class="task-desc">Product has: id, name, price (BigDecimal), category (enum: ELECTRONICS, FOOD, CLOTHING), stock quantity. Add a GET /api/v1/products?category=FOOD filter endpoint using @RequestParam. Add a GET /api/v1/products/search?q=laptop using @RequestParam.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://docs.spring.io/spring-framework/docs/current/reference/html/web.html#mvc" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Spring MVC Official Docs</div>
+          <div class="resource-desc">Complete reference for Spring MVC — DispatcherServlet, annotations, exception handling, content negotiation.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/rest-with-spring-series" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — REST with Spring Series</div>
+          <div class="resource-desc">Multi-part series covering everything about building REST APIs with Spring Boot. One of the best resources available.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-request-response-body" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — @RequestBody and @ResponseBody</div>
+          <div class="resource-desc">Deep dive into how Spring serializes/deserializes JSON using Jackson.</div>
+        </div>
+      </a>
+      <a href="https://www.postman.com/downloads/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128400;</span>
+        <div>
+          <div class="resource-name">Postman — API Testing Tool</div>
+          <div class="resource-desc">Best GUI tool for testing REST APIs. Download and import your endpoints as a collection.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @Controller and @RestController?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a"><code>@Controller</code> is a Spring MVC annotation that marks a class as a web controller. Methods return view names (like Thymeleaf template names) by default. To return data (JSON/XML) directly, each method needs <code>@ResponseBody</code>.<br><br><code>@RestController</code> is a composed annotation = <code>@Controller</code> + <code>@ResponseBody</code>. This means ALL methods in the class automatically serialize their return value to the response body (typically as JSON). This is what you use for REST APIs — you never return view names.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @PathVariable and @RequestParam?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a"><code>@PathVariable</code> extracts values from the URL path itself. The variable is part of the URL structure: <code>GET /users/{id}</code> → <code>@PathVariable Long id</code>. Used for identifying a specific resource.<br><br><code>@RequestParam</code> extracts values from the query string (after the ? in the URL): <code>GET /users?page=0&amp;size=10</code> → <code>@RequestParam int page</code>. Used for optional filters, pagination, sorting.<br><br>REST convention: Use @PathVariable for resource identity (<code>/users/42</code>), @RequestParam for filtering/sorting/pagination (<code>/users?status=ACTIVE</code>).</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is ResponseEntity and when would you use it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a"><code>ResponseEntity&lt;T&gt;</code> is a generic class that represents an HTTP response including: status code, headers, and body. <br><br>Use it when you need control over the HTTP response beyond just returning data:<br>• Returning a 201 Created with a Location header after creating a resource<br>• Returning 404 Not Found when a resource doesn't exist<br>• Adding custom response headers<br>• Returning 204 No Content for DELETE operations<br><br>If you just return an object directly from a method, Spring defaults to 200 OK, which is fine for GET operations that always return data.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is DispatcherServlet?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">DispatcherServlet is the front controller of Spring MVC. It's a single servlet that receives ALL incoming HTTP requests and dispatches them to the appropriate handler (controller method).<br><br>Flow: Request → Filter Chain → DispatcherServlet → HandlerMapping (find method) → HandlerAdapter (invoke method) → MessageConverter (serialize response) → Response.<br><br>In Spring Boot, it's auto-configured and mapped to "/" by default. You never interact with it directly.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>Why should you use DTOs instead of exposing @Entity directly in your API?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">Exposing JPA entities directly has several problems:<br>1. <strong>Security</strong> — Entity fields might include passwords, internal IDs, or sensitive data you don't want to expose<br>2. <strong>Coupling</strong> — API consumers depend on your internal DB structure. Changing your DB schema breaks the API<br>3. <strong>Serialization issues</strong> — Lazy-loaded relationships cause LazyInitializationException during JSON serialization<br>4. <strong>Bidirectional relationship loops</strong> — User → Post → User causes infinite recursion when Jackson tries to serialize<br><br>DTOs (Data Transfer Objects) give you a clean contract: you control exactly what's in the request and response, independent of your DB schema.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day3.html" class="bottom-btn">&#8592; Day 3: Spring Boot Basics</a>
+    <a href="day5.html" class="bottom-btn next">Day 5: Validation &amp; Exception Handling &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

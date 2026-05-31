@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 25 — Performance Tuning &amp; Best Practices | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Performance layer diagram */
+    .perf-stack { display: flex; flex-direction: column; gap: 0; max-width: 480px; margin: 0 auto; }
+    .perf-layer { padding: 12px 20px; font-size: 0.84rem; font-weight: 700; text-align: center; position: relative; border-bottom: 2px solid rgba(255,255,255,0.2); }
+    .perf-layer:last-child { border-bottom: none; }
+    .perf-layer.network { background: #1e3a5f; color: #93c5fd; border-radius: 10px 10px 0 0; }
+    .perf-layer.jvm { background: #2d4a1e; color: #a8e063; }
+    .perf-layer.app { background: #3a2d1e; color: #fdba74; }
+    .perf-layer.db { background: #3a1e1e; color: #fca5a5; border-radius: 0 0 0 0; }
+    .perf-layer.ext { background: #2d1e3a; color: #c4b5fd; border-radius: 0 0 10px 10px; }
+    .perf-badge { font-size: 0.68rem; font-weight: 600; opacity: 0.85; display: block; margin-top: 2px; }
+
+    /* GC heap diagram */
+    .gc-diagram { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+    .gc-region { border-radius: 10px; padding: 14px 16px; flex: 1; min-width: 100px; text-align: center; font-size: 0.8rem; font-weight: 700; }
+    .gc-region.young { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .gc-region.old { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .gc-region.meta { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .gc-region-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; }
+
+    /* Warning boxes */
+    .warning-list { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+    .warning-item { background: var(--red-light); border-left: 4px solid var(--red); border-radius: 8px; padding: 12px 16px; font-size: 0.86rem; }
+    .warning-item strong { color: var(--red); display: block; margin-bottom: 2px; }
+
+    /* Production checklist */
+    .checklist { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px; margin: 12px 0; }
+    .checklist li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.87rem; padding: 10px 14px; background: var(--gray-50); border-radius: 8px; border: 1px solid var(--gray-200); }
+    .checklist li::before { content: '\2610'; font-size: 1rem; flex-shrink: 0; color: var(--green-dark); margin-top: 1px; }
+
+    /* N+1 diagram */
+    .n1-diagram { display: flex; flex-direction: column; gap: 4px; }
+    .n1-query { background: var(--red-light); border-left: 3px solid var(--red); border-radius: 4px; padding: 5px 10px; font-size: 0.78rem; font-family: monospace; color: #7f1d1d; }
+    .n1-query.main { background: var(--blue-light); border-left: 3px solid var(--blue); color: #1e3a8a; font-size: 0.8rem; margin-bottom: 4px; }
+    .n1-label { font-size: 0.72rem; color: var(--gray-500); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 10px; margin-bottom: 4px; }
+
+    /* Pool diagram simplified */
+    .pool-formula { background: #1a3a1a; color: #fff; border-radius: 10px; padding: 20px 24px; text-align: center; margin: 16px 0; }
+    .pool-formula .formula { font-size: 1.2rem; font-weight: 800; color: #a8e063; font-family: monospace; margin-bottom: 8px; }
+    .pool-formula .formula-sub { font-size: 0.78rem; color: rgba(255,255,255,0.7); }
+
+    /* Highlight cells */
+    .cell-best { color: var(--green-dark); font-weight: 800; }
+    .cell-bad { color: var(--red); font-weight: 700; }
+    .cell-ok { color: var(--orange); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 25 of 30</span>
+  <div class="nav-right">
+    <a href="day24.html" class="nav-btn">&#8592; Day 24</a>
+    <a href="day26.html" class="nav-btn">Day 26 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 5: Microservices &amp; Production &bull; Day 25</div>
+  <h1>Performance Tuning &amp; Best Practices</h1>
+  <div class="hero-sub">Measure first, then fix — systematic approach to Spring Boot performance</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">JVM Tuning</span>
+    <span class="hero-tag">N+1 Queries</span>
+    <span class="hero-tag">HikariCP</span>
+    <span class="hero-tag">DTO Projections</span>
+    <span class="hero-tag">Caching</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Locate bottlenecks systematically: network, JVM, app code, DB, external APIs</li>
+      <li>Tune JVM heap, GC algorithm, and read GC logs</li>
+      <li>Detect and fix N+1 queries with Hibernate statistics</li>
+      <li>Size HikariCP connection pool correctly using the formula</li>
+      <li>Use @Transactional(readOnly=true) for Hibernate optimizations</li>
+      <li>Use DTO projections to avoid loading unnecessary columns</li>
+      <li>Enable HTTP compression and conditional caching headers</li>
+      <li>Profile with IntelliJ, VisualVM, and Actuator heapdump</li>
+      <li>Run load tests with k6 and Apache Benchmark</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Performance Mindset</h2>
+    <p class="section-intro">The single most important performance rule: measure first, optimize second. Premature optimization based on intuition wastes engineering time on the wrong layers. Most Spring Boot performance problems live in one place — the database.</p>
+
+    <h3>Performance Layers — Where Bottlenecks Live</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Performance Stack — Most bottlenecks are in the database layer</div>
+      <div class="perf-stack">
+        <div class="perf-layer network">Network &amp; Load Balancer<span class="perf-badge">Latency, bandwidth limits, TLS overhead — usually not the bottleneck</span></div>
+        <div class="perf-layer jvm">JVM &amp; Garbage Collector<span class="perf-badge">GC pauses, heap pressure, thread stalls — matters under high load</span></div>
+        <div class="perf-layer app">Application Code<span class="perf-badge">CPU-bound computation, inefficient algorithms, N+1 query patterns</span></div>
+        <div class="perf-layer db">Database (PostgreSQL)<span class="perf-badge">Missing indexes, N+1 queries, slow queries, connection pool exhaustion — #1 culprit</span></div>
+        <div class="perf-layer ext">External APIs &amp; Services<span class="perf-badge">Third-party API latency — use async, timeouts, circuit breakers</span></div>
+      </div>
+    </div>
+
+    <h3>The Measurement-First Workflow</h3>
+    <ol style="margin-left:20px;font-size:0.9rem;display:flex;flex-direction:column;gap:6px;">
+      <li><strong>Reproduce the problem</strong> — with a realistic load test (k6, Gatling), not just curl.</li>
+      <li><strong>Identify the bottleneck layer</strong> — is latency in DB queries? Thread pool? GC pauses?</li>
+      <li><strong>Fix one thing</strong> — change one variable at a time.</li>
+      <li><strong>Measure again</strong> — confirm the fix actually helped and didn't introduce a new problem.</li>
+    </ol>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> In Node.js you use clinic.js, 0x (flame graphs), and autocannon for profiling. You know the event loop blocking problem — CPU-intensive work blocking the single thread. Spring Boot uses multiple threads (Tomcat thread pool), so CPU bottlenecks look different, but the database layer is the same universal culprit. Tools: Actuator metrics, IntelliJ Profiler, VisualVM, p6spy for SQL logging.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> JVM Memory &amp; GC Tuning</h2>
+    <p class="section-intro">Understanding the JVM memory model is essential for diagnosing memory-related performance issues. You don't need to be a JVM expert, but you should know the major regions and how GC interacts with them.</p>
+
+    <h3>Heap Regions</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">JVM Memory Regions</div>
+      <div class="gc-diagram">
+        <div class="gc-region young">
+          <div class="gc-region-title">Young Gen</div>
+          Eden + Survivor 0 + Survivor 1<br>
+          <span style="font-size:0.72rem;font-weight:400;">New objects allocated here. Minor GC runs frequently — fast, stop-the-world briefly.</span>
+        </div>
+        <div class="gc-region old">
+          <div class="gc-region-title">Old Gen</div>
+          Long-lived objects promoted from Young<br>
+          <span style="font-size:0.72rem;font-weight:400;">Major GC (Full GC) here — less frequent but more expensive pause.</span>
+        </div>
+        <div class="gc-region meta">
+          <div class="gc-region-title">Metaspace</div>
+          Class metadata, method bytecode<br>
+          <span style="font-size:0.72rem;font-weight:400;">Off-heap (native memory). Grows with classes loaded. Can leak if generating classes dynamically.</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>Choosing a GC Algorithm</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>GC</th><th>Java Version</th><th>Pause Profile</th><th>Best For</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>G1GC</strong></td>
+          <td>Java 9+ (default)</td>
+          <td>Low–moderate pauses (&lt;200ms target)</td>
+          <td>Most Spring Boot apps — good balance of throughput and latency</td>
+        </tr>
+        <tr>
+          <td><strong>ZGC</strong></td>
+          <td>Java 15+ (production), Java 21 (LTS)</td>
+          <td>Sub-millisecond pauses regardless of heap size</td>
+          <td>Large heaps (&gt;8GB), latency-sensitive services (trading, real-time APIs)</td>
+        </tr>
+        <tr>
+          <td><strong>Shenandoah</strong></td>
+          <td>Java 12+ (Red Hat JDK)</td>
+          <td>Sub-millisecond pauses</td>
+          <td>Similar to ZGC — concurrent compaction reduces pause time</td>
+        </tr>
+        <tr>
+          <td><strong>ParallelGC</strong></td>
+          <td>All versions</td>
+          <td>High throughput, longer pauses</td>
+          <td>Batch processing where pause time doesn't matter</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Key JVM Flags</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">JVM flags — Memory and GC configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Set minimum and maximum heap (use MaxRAMPercentage in containers instead)
+-Xms512m -Xmx2g
+
+# Use G1GC (default in Java 9+, explicit for clarity)
+-XX:+UseG1GC
+
+# Target max GC pause time of 200ms — G1GC tries to stay within this
+-XX:MaxGCPauseMillis=200
+
+# Use ZGC for Java 21 — near-zero pauses for any heap size
+-XX:+UseZGC
+
+# Enable GC logging to a file (essential for production diagnosis)
+-Xlog:gc*:file=/var/log/app/gc.log:time,uptime,level,tags:filecount=5,filesize=20m
+
+# Print heap histogram on OutOfMemoryError (critical for memory leak diagnosis)
+-XX:+HeapDumpOnOutOfMemoryError
+-XX:HeapDumpPath=/var/log/app/heapdump.hprof</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Detecting Memory Leaks:</strong> If Old Gen keeps growing and never decreases across Full GC cycles, you have a memory leak. Enable <code>-XX:+HeapDumpOnOutOfMemoryError</code> so the JVM writes a heap dump when it runs out of memory. Open the dump in Eclipse MAT (Memory Analyzer Tool) or IntelliJ's Heap Profiler to identify which objects are accumulating. Common Spring Boot culprits: static collections growing unboundedly, Hibernate session caches not closed, ThreadLocal values not cleared.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Spring Boot Startup Optimization</h2>
+    <p class="section-intro">Spring Boot startup time matters for Kubernetes pod scaling, serverless cold starts, and developer feedback loops. Several options can dramatically reduce startup time.</p>
+
+    <h3>Lazy Initialization</h3>
+    <p>By default, Spring creates all beans at startup. With <code>spring.main.lazy-initialization=true</code>, beans are created on first use. Startup time can drop by 40–60% for large applications.</p>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Lazy initialization<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  main:
+    # Delay bean creation until first access — reduces startup time 40-60%
+    # Trade-off: first request to each bean is slightly slower
+    # Trade-off: startup errors surface on first use, not at startup
+    lazy-initialization: true</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Lazy on specific expensive beans<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class AppConfig {
+
+    // This bean is expensive to create (e.g., initializes a large cache)
+    // Only create it when something actually needs it
+    @Bean
+    @Lazy
+    public ExpensiveService expensiveService() {
+        return new ExpensiveService(); // Not called until first injection
+    }
+}</code></pre>
+    </div>
+
+    <h3>Exclude Unnecessary Auto-Configurations</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Exclude unused auto-configs<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@SpringBootApplication(exclude = {
+    // Exclude if you don't use Spring Security
+    SecurityAutoConfiguration.class,
+    // Exclude if you don't use Flyway
+    FlywayAutoConfiguration.class,
+    // Exclude if you're not using JMX
+    JmxAutoConfiguration.class
+})
+public class MyApplication { ... }</code></pre>
+    </div>
+
+    <h3>Virtual Threads (Java 21 + Spring Boot 3.2+)</h3>
+    <p>Virtual threads (Project Loom) allow Spring Boot to handle blocking I/O with near-zero overhead. Instead of a large Tomcat thread pool (each thread using ~1MB of stack memory), virtual threads are lightweight (few KB each) and created on demand. The JVM automatically parks them when they block on I/O, eliminating thread pool exhaustion.</p>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Enable virtual threads (Java 21 + Spring Boot 3.2+)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  threads:
+    virtual:
+      enabled: true   # Uses Java 21 virtual threads for Tomcat request handling</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> Node.js handles concurrency with a single-threaded event loop. Virtual threads give Java a similar "don't block a thread while waiting for I/O" property, but with actual OS threads in the background. The programming model stays imperative (no async/await syntax changes required), but the concurrency behaviour becomes closer to Node's non-blocking approach.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Database Performance — The Biggest Bottleneck</h2>
+    <p class="section-intro">In most Spring Boot applications, 70–90% of request latency is time spent waiting for database queries. Understanding N+1 queries, slow query analysis, and index strategy is more valuable than any JVM tuning.</p>
+
+    <h3>The N+1 Query Problem</h3>
+    <p>N+1 is the single most common Spring Boot performance bug. It happens when you load a list of entities and Hibernate issues one query per entity to load a related association — turning 1 query into N+1 queries.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">N+1 Query Pattern — Loading 10 orders with their customers</div>
+      <div class="n1-diagram">
+        <div class="n1-label">1 query to load orders</div>
+        <div class="n1-query main">SELECT * FROM orders LIMIT 10  →  returns 10 rows</div>
+        <div class="n1-label">10 additional queries — one per order — to load the customer</div>
+        <div class="n1-query">SELECT * FROM customers WHERE id = 1</div>
+        <div class="n1-query">SELECT * FROM customers WHERE id = 2</div>
+        <div class="n1-query">SELECT * FROM customers WHERE id = 3</div>
+        <div class="n1-query" style="opacity:0.6;">... 7 more identical queries ...</div>
+        <div style="margin-top:10px;font-size:0.8rem;color:var(--red);font-weight:700;">Total: 11 queries instead of 1. On 100 orders = 101 queries. On 1000 orders = 1001 queries.</div>
+      </div>
+    </div>
+
+    <h3>Enable SQL Logging to Detect N+1</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Enable Hibernate SQL logging<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        # Show bind parameter values (not just ? placeholders)
+        generate_statistics: true
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql: TRACE
+    # Statistics summary after each request:
+    org.hibernate.stat: DEBUG</code></pre>
+    </div>
+
+    <h3>Fix N+1 with JOIN FETCH</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">N+1 Problem — LAZY fetch (default)</div>
+        <pre><code class="language-java">// Order entity has LAZY customer (default)
+@ManyToOne(fetch = FetchType.LAZY)
+private Customer customer;
+
+// Service:
+List&lt;Order&gt; orders = orderRepo.findAll();
+// Accessing order.getCustomer() in a loop
+// fires a new query PER ORDER
+for (Order o : orders) {
+    System.out.println(o.getCustomer().getName());
+    // SELECT * FROM customers WHERE id=?  x N
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">Fixed — JOIN FETCH (1 query)</div>
+        <pre><code class="language-java">// Custom JPQL query with JOIN FETCH
+@Query("SELECT o FROM Order o " +
+       "JOIN FETCH o.customer " +
+       "WHERE o.status = :status")
+List&lt;Order&gt; findByStatusWithCustomer(
+    @Param("status") OrderStatus status);
+
+// Now: 1 SQL query with JOIN
+// SELECT o.*, c.* FROM orders o
+// INNER JOIN customers c ON o.customer_id = c.id
+// WHERE o.status = ?</code></pre>
+      </div>
+    </div>
+
+    <h3>Detecting Slow Queries — PostgreSQL Side</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">SQL — PostgreSQL slow query analysis<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">-- Enable pg_stat_statements (once, as superuser)
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+
+-- Find slowest queries by total time
+SELECT query, calls, total_exec_time / 1000 AS total_sec,
+       mean_exec_time / 1000 AS mean_sec, rows
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT 20;
+
+-- EXPLAIN ANALYZE on a specific slow query — shows actual execution plan
+EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+SELECT * FROM orders o
+JOIN customers c ON o.customer_id = c.id
+WHERE c.email = 'user@example.com';
+
+-- If you see "Seq Scan" instead of "Index Scan", you need an index</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Index Strategy:</strong> Add indexes on every foreign key column (Hibernate doesn't do this automatically), every column used in WHERE clauses, and composite indexes for multi-column WHERE conditions. A <code>Seq Scan</code> in EXPLAIN output on a large table is almost always a missing index. Use <code>CREATE INDEX CONCURRENTLY</code> in production to avoid locking the table.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> HikariCP Connection Pool Sizing</h2>
+    <p class="section-intro">Connection pool size is one of the most misunderstood performance settings. Too small means threads queue waiting for a connection; too large means the database is overwhelmed with context switching. There is a formula.</p>
+
+    <div class="pool-formula">
+      <div class="formula">pool_size = (core_count × 2) + effective_spindle_count</div>
+      <div class="formula-sub">For a 4-core app server hitting an SSD PostgreSQL instance: (4 × 2) + 1 = 9 connections<br>For most Spring Boot apps: 10–20 is the right range. Not 100. Not 500.</div>
+    </div>
+
+    <p>The counterintuitive truth: <strong>more connections reduces throughput</strong> beyond a certain point. PostgreSQL has per-connection overhead (memory, process/thread), and too many connections cause the OS to spend more time context-switching between them than doing actual work.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — HikariCP production tuning<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  datasource:
+    hikari:
+      pool-name: AppPool
+
+      # Total connections to keep open in the pool
+      maximum-pool-size: 10
+
+      # Keep at least this many open even when idle
+      minimum-idle: 5
+
+      # How long to wait for a connection before throwing (ms)
+      # If regularly hitting this, your pool is too small or DB is too slow
+      connection-timeout: 30000
+
+      # Close idle connections after this many ms
+      idle-timeout: 600000
+
+      # Max lifetime of any connection — recycle before DB's wait_timeout
+      max-lifetime: 1800000
+
+      # Validate connection is alive before giving to caller
+      connection-test-query: SELECT 1</code></pre>
+    </div>
+
+    <h3>Monitoring Pool Saturation</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Check pool metrics via Actuator<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Active connections (currently being used)
+curl http://localhost:8080/actuator/metrics/hikaricp.connections.active
+
+# Pending threads waiting for a connection
+curl http://localhost:8080/actuator/metrics/hikaricp.connections.pending
+
+# Connection acquisition time (p99 should be &lt; 10ms)
+curl http://localhost:8080/actuator/metrics/hikaricp.connections.acquire
+
+# If pending > 0 regularly, increase maximum-pool-size
+# If acquire p99 > 100ms, your queries are too slow or pool is too small</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> The <code>pg</code> library's Pool has identical concepts: <code>max</code> (maximum connections), <code>idleTimeoutMillis</code>, <code>connectionTimeoutMillis</code>. HikariCP is more battle-tested and has better monitoring integration, but the sizing principles are identical. The formula applies regardless of language.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> @Transactional(readOnly=true)</h2>
+    <p class="section-intro">Adding <code>readOnly=true</code> to every service method that doesn't write is one of the easiest wins in Spring Boot performance. It signals to Hibernate that the transaction will not modify any entities, enabling several optimizations.</p>
+
+    <h3>What readOnly=true Actually Does</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Optimization</th><th>Without readOnly</th><th>With readOnly=true</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Dirty checking</td>
+          <td>Hibernate snapshots every loaded entity and compares at flush time to detect changes</td>
+          <td class="cell-best">Disabled — no snapshot, no comparison. Reduces memory and CPU per transaction.</td>
+        </tr>
+        <tr>
+          <td>Flush mode</td>
+          <td>AUTO — Hibernate may flush before queries to ensure consistency</td>
+          <td class="cell-best">MANUAL — never flushes. No unintended INSERT/UPDATE SQL.</td>
+        </tr>
+        <tr>
+          <td>Read replicas</td>
+          <td>Must route to primary (must handle writes)</td>
+          <td class="cell-best">Can route to read replica if you configure AbstractRoutingDataSource</td>
+        </tr>
+        <tr>
+          <td>PostgreSQL hint</td>
+          <td>Default transaction</td>
+          <td>Sets transaction as read-only on the DB side — can use for connection routing</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — readOnly=true on all GET service methods<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+// Class-level readOnly=true as the default
+@Transactional(readOnly = true)
+public class UserService {
+
+    // Inherits readOnly=true — no dirty checking, FlushMode.MANUAL
+    public User findById(Long id) {
+        return userRepository.findById(id).orElseThrow();
+    }
+
+    // Inherits readOnly=true
+    public List&lt;User&gt; findAll(Pageable pageable) {
+        return userRepository.findAll(pageable).getContent();
+    }
+
+    // Override at method level for write operations
+    @Transactional  // readOnly defaults to false
+    public User create(CreateUserRequest request) {
+        User user = new User();
+        user.setEmail(request.email());
+        return userRepository.save(user);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        userRepository.deleteById(id);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Best Practice:</strong> Annotate the class with <code>@Transactional(readOnly = true)</code> as the default, then override with <code>@Transactional</code> (readOnly=false) on individual write methods. This ensures you never accidentally forget readOnly on a read method and that writes are always in their own proper transaction.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> DTO Projections vs Entity Loading</h2>
+    <p class="section-intro">Never return JPA entities directly from controllers, and never load full entities when you only need a few fields. Loading an entity with 30 columns when you only display 2 is unnecessary I/O, memory, and serialization overhead — at scale this compounds fast.</p>
+
+    <h3>The Problem: Loading Full Entities for Partial Data</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Problem: loading full entity for a list view<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// User entity has: id, email, firstName, lastName, bio, avatar,
+// createdAt, updatedAt, settings (JSON), address (embedded), roles (collection)
+// That's maybe 20+ columns and a lazy collection
+
+// Controller returns full user entity for a list view
+// that only shows: id, email, firstName, lastName
+public List&lt;User&gt; getUsers() {
+    return userRepository.findAll(); // Loads ALL 20+ columns for EVERY user
+}
+// Each User entity object: ~2KB in memory
+// 1000 users in a list response: 2MB serialized, 20MB in heap</code></pre>
+    </div>
+
+    <h3>Interface Projection — Spring Data Maps Results Automatically</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Interface projection for list view<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Define what fields you actually need
+public interface UserSummary {
+    Long getId();
+    String getEmail();
+    String getFirstName();
+    String getLastName();
+}
+
+// Repository method returns projection type
+public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+    // Spring Data generates: SELECT id, email, first_name, last_name FROM users
+    // NOT: SELECT * FROM users
+    List&lt;UserSummary&gt; findAllProjectedBy();
+
+    // Or with filtering
+    List&lt;UserSummary&gt; findByActiveTrue();
+}
+
+// Service and controller use the projection
+public List&lt;UserSummary&gt; getUsers() {
+    return userRepository.findAllProjectedBy();
+}</code></pre>
+    </div>
+
+    <h3>DTO Constructor Query — Maximum Control</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — DTO constructor query with JPQL<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Define your DTO record (Java 16+)
+public record UserSummaryDto(Long id, String email, String fullName) {}
+
+// JPQL constructor expression — only fetches 3 columns
+@Repository
+public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    @Query("SELECT new com.example.dto.UserSummaryDto(" +
+           "u.id, u.email, CONCAT(u.firstName, ' ', u.lastName)) " +
+           "FROM User u WHERE u.active = true ORDER BY u.lastName")
+    List&lt;UserSummaryDto&gt; findActiveSummaries();
+}
+
+// SQL generated: SELECT u.id, u.email, CONCAT(u.first_name, ' ', u.last_name)
+// FROM users u WHERE u.active = true ORDER BY u.last_name
+// 3 columns instead of 20+. No entity overhead. No dirty checking.</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> Identical to writing <code>SELECT id, email, first_name FROM users</code> instead of <code>SELECT *</code> in your pg queries — a practice you likely already follow in TypeScript. The difference is that with JPA you might forget to do this because the ORM makes loading full entities so convenient. DTO projections restore the discipline of only selecting what you need.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> HTTP Layer Optimization</h2>
+    <p class="section-intro">Before data hits your application code, several HTTP-layer optimizations can dramatically reduce bandwidth, server load, and client-perceived latency.</p>
+
+    <h3>Response Compression</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Enable gzip compression<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">server:
+  compression:
+    enabled: true
+    # Only compress responses larger than this (bytes)
+    min-response-size: 1024
+    # Compress these MIME types
+    mime-types:
+      - application/json
+      - application/xml
+      - text/html
+      - text/plain
+      - text/xml
+
+  # Enable HTTP/2 for multiplexing, header compression (requires HTTPS)
+  http2:
+    enabled: true</code></pre>
+    </div>
+
+    <h3>Conditional Requests (ETags &amp; Caching Headers)</h3>
+    <p>ETags allow clients to ask "has this resource changed since I last fetched it?" If not, the server responds with 304 Not Modified and no body — saving bandwidth and server serialization time.</p>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Conditional GET with ETag and Last-Modified<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;UserDto&gt; getUser(
+            @PathVariable Long id,
+            WebRequest request) {
+
+        User user = userService.findById(id);
+
+        // Generate ETag from user's last modified time and version
+        String etag = "\"" + user.getVersion() + "-" + user.getUpdatedAt().toEpochMilli() + "\"";
+
+        // checkNotModified: if client's ETag matches, returns 304 automatically
+        if (request.checkNotModified(etag)) {
+            return null; // Spring returns 304 Not Modified, no body serialized
+        }
+
+        return ResponseEntity.ok()
+            .eTag(etag)
+            .lastModified(user.getUpdatedAt())
+            .cacheControl(CacheControl.maxAge(60, TimeUnit.SECONDS).mustRevalidate())
+            .body(userMapper.toDto(user));
+    }
+}</code></pre>
+    </div>
+
+    <h3>Async Responses for Long-Running Operations</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Async controller for slow I/O<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@RestController
+public class ReportController {
+
+    // Returns immediately — Tomcat thread is freed
+    // Report runs on Spring's async task executor
+    // Client gets response when report finishes
+    @GetMapping("/api/reports/generate")
+    public CompletableFuture&lt;ReportDto&gt; generateReport() {
+        return CompletableFuture.supplyAsync(() -&gt; reportService.generate());
+    }
+
+    // Or use @Async on the service method
+    @Async
+    public CompletableFuture&lt;ReportDto&gt; generate() {
+        // runs on a separate thread pool
+        return CompletableFuture.completedFuture(/* heavy work */);
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Caching Strategy</h2>
+    <p class="section-intro">Caching is about storing the result of an expensive operation so subsequent calls return immediately from memory (or Redis) instead of repeating the work. Cache incorrectly and you get stale data or cache stampedes. Cache correctly and you eliminate entire categories of DB load.</p>
+
+    <h3>What to Cache and What Not To</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Data Type</th><th>Cache?</th><th>TTL</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Country/currency lists</td><td class="cell-best">Yes (long TTL)</td><td>24 hours</td><td>Changes almost never — perfect cache candidate</td></tr>
+        <tr><td>User roles &amp; permissions</td><td class="cell-best">Yes</td><td>5–15 min</td><td>Read frequently, changes rarely</td></tr>
+        <tr><td>Product catalog</td><td class="cell-best">Yes</td><td>5–60 min</td><td>Expensive JOIN queries, high read traffic</td></tr>
+        <tr><td>User session data</td><td class="cell-best">Yes (Redis)</td><td>Session lifetime</td><td>Eliminates DB lookup per request</td></tr>
+        <tr><td>Individual user records</td><td class="cell-ok">Maybe</td><td>1–5 min</td><td>Only if read far more than written</td></tr>
+        <tr><td>Order totals / financial aggregates</td><td class="cell-bad">Careful</td><td>Very short or none</td><td>Stale financial data can have compliance implications</td></tr>
+        <tr><td>User-generated content</td><td class="cell-bad">Usually no</td><td>N/A</td><td>Changes frequently, personalized — cache hit rate low</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Cache Patterns</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Cacheable, @CacheEvict with Spring Cache + Redis<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class ProductService {
+
+    // Cache-aside: check cache first, load from DB on miss, populate cache
+    // Key: "products::42" — separate cache entry per product ID
+    @Cacheable(value = "products", key = "#id")
+    @Transactional(readOnly = true)
+    public ProductDto findById(Long id) {
+        // Only called on cache miss — result stored in Redis
+        return productRepository.findById(id)
+            .map(productMapper::toDto)
+            .orElseThrow();
+    }
+
+    // Evict when product is updated — forces cache miss on next read
+    @CacheEvict(value = "products", key = "#id")
+    @Transactional
+    public ProductDto update(Long id, UpdateProductRequest request) {
+        Product product = productRepository.findById(id).orElseThrow();
+        productMapper.update(request, product);
+        return productMapper.toDto(productRepository.save(product));
+    }
+
+    // @CachePut: update cache with new value (no eviction)
+    @CachePut(value = "products", key = "#result.id")
+    @Transactional
+    public ProductDto create(CreateProductRequest request) {
+        Product product = productMapper.toEntity(request);
+        return productMapper.toDto(productRepository.save(product));
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Cache Stampede Warning:</strong> When a cached item expires and many concurrent requests hit it simultaneously, they all go to the database at once — the "thundering herd" problem. Mitigations: probabilistic early expiration, per-key mutex locks (Redis SET NX), or staggered TTLs. For most apps, this only matters for extremely high-traffic endpoints.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Profiling with IntelliJ / VisualVM</h2>
+    <p class="section-intro">When you can't identify the bottleneck from metrics alone, profiling gives you a detailed picture of where CPU time and memory are actually going.</p>
+
+    <h3>IntelliJ Profiler (Built-in, Community + Ultimate)</h3>
+    <ol style="margin-left:20px;font-size:0.9rem;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+      <li>Run your Spring Boot app with the <strong>Profile</strong> button (or Run menu &gt; Profile).</li>
+      <li>Send load (k6, ab, curl in a loop) to simulate real traffic.</li>
+      <li>Click <strong>Capture Snapshot</strong> — IntelliJ shows a flame graph of CPU time.</li>
+      <li>Wide bars = methods consuming the most time. Drill down to find the hot path.</li>
+    </ol>
+
+    <h3>Heap Dump with Actuator + Eclipse MAT</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Capture heap dump via Actuator<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Expose heapdump endpoint (restrict to internal networks in production!)
+# In application.yml: management.endpoints.web.exposure.include: heapdump
+
+# Download heap dump (binary HPROF format)
+curl -O http://localhost:8080/actuator/heapdump
+
+# Open in Eclipse MAT:
+# 1. File > Open Heap Dump > select heapdump file
+# 2. Run "Leak Suspects Report"
+# 3. Look for objects that dominate retained heap size
+# 4. Trace their reference chain to find what's holding them
+
+# Or use IntelliJ: Analyze > Analyze Stacktrace / Open Heap Dump</code></pre>
+    </div>
+
+    <h3>Thread Dump Analysis</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Thread dump via Actuator<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Get thread dump
+curl http://localhost:8080/actuator/threaddump
+
+# Look for:
+# - Many threads in WAITING state (pool exhaustion)
+# - Threads blocked on locks (deadlock potential)
+# - All Tomcat threads in RUNNABLE on the same method (CPU hotspot)
+
+# Or use jstack (if you have PID):
+jstack &lt;pid&gt; &gt; threaddump.txt</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Performance Testing</h2>
+    <p class="section-intro">You cannot trust anecdotal performance observations from running curl once. Load testing simulates concurrent users and reveals how your application behaves under pressure — where it starts degrading, what its throughput ceiling is, and which endpoints are slow.</p>
+
+    <h3>k6 — Modern Load Testing (JavaScript)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">bash / JavaScript — k6 load test<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-javascript">// k6-script.js
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+
+export const options = {
+  vus: 100,           // 100 virtual users
+  duration: '30s',    // for 30 seconds
+  thresholds: {
+    http_req_duration: ['p(95)&lt;200'],  // 95th percentile must be &lt;200ms
+    http_req_failed: ['rate&lt;0.01'],    // error rate &lt;1%
+  },
+};
+
+export default function () {
+  const res = http.get('http://localhost:8080/api/users');
+  check(res, {
+    'status is 200': (r) => r.status === 200,
+    'response time OK': (r) => r.timings.duration &lt; 200,
+  });
+  sleep(0.1);  // 100ms think time between requests
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Run k6 and Apache Benchmark<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Run k6
+k6 run --vus 100 --duration 30s k6-script.js
+
+# Apache Benchmark — simpler, no scripting
+# -n = total requests, -c = concurrent requests
+ab -n 10000 -c 100 http://localhost:8080/api/users
+
+# wrk — high-performance HTTP benchmarking
+wrk -t4 -c100 -d30s http://localhost:8080/api/users
+
+# Key metrics to watch:
+# - Throughput (req/sec)
+# - p50, p95, p99 latency (not just average!)
+# - Error rate
+# - JVM heap usage during test (via Actuator metrics)</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> You likely use <code>autocannon</code> or <code>Artillery</code> for Node.js load testing. k6 is the modern cross-platform equivalent — uses JavaScript for test scripts (familiar syntax), produces rich HTML reports, and integrates with Grafana for dashboard visualization. Gatling is the Java-native alternative with Scala DSL, excellent for complex scenarios and CI integration.
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Production Checklist</h2>
+    <p class="section-intro">Before declaring a Spring Boot service production-ready from a performance perspective, verify each item on this list.</p>
+
+    <ul class="checklist">
+      <li>Connection pool sized correctly — formula applied, peak load tested</li>
+      <li>Indexes on all FK columns and WHERE-clause columns verified with EXPLAIN</li>
+      <li>No N+1 queries — validated by running Hibernate statistics in staging under load</li>
+      <li>Caching on hot read endpoints — reference data and computed aggregates</li>
+      <li>HTTP compression enabled for JSON responses (&gt;1KB)</li>
+      <li>Actuator endpoints secured (not publicly exposed) and monitored</li>
+      <li>GC logs enabled in production — <code>-Xlog:gc*:file=gc.log</code></li>
+      <li>Async execution for slow I/O operations (email, report generation, 3rd-party APIs)</li>
+      <li>DTO projections on all heavy list queries — no SELECT * via entity loading</li>
+      <li>readOnly=true on all read service methods — dirty checking disabled</li>
+      <li>HeapDumpOnOutOfMemoryError enabled — path set to persistent volume</li>
+      <li>Virtual threads enabled (if Java 21 + Spring Boot 3.2+) for I/O-heavy workloads</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 13 -->
+  <div class="section">
+    <h2><span class="num">13</span> Common Mistakes</h2>
+    <p class="section-intro">These are the performance anti-patterns that cause the most production incidents in Spring Boot services.</p>
+
+    <div class="warning-list">
+      <div class="warning-item">
+        <strong>No indexes on frequently queried columns</strong>
+        Adding <code>WHERE email = ?</code> without an index on the email column causes a full table scan on every request. At 10,000 users this is slow. At 1,000,000 users it brings down the service. Always run EXPLAIN ANALYZE on every query added to production.
+      </div>
+      <div class="warning-item">
+        <strong>EAGER fetch on all relationships</strong>
+        Setting <code>@ManyToOne(fetch = FetchType.EAGER)</code> or <code>@OneToMany(fetch = FetchType.EAGER)</code> means every query for that entity automatically joins and loads the related entity — even when you don't need it. This turns simple queries into expensive joins. Use LAZY fetch (the default) everywhere and use JOIN FETCH only when you explicitly need the association.
+      </div>
+      <div class="warning-item">
+        <strong>Returning full entities instead of DTOs</strong>
+        Returning JPA entities from controllers causes: accidental lazy loading during JSON serialization (triggering N+1 queries inside the Jackson serializer), exposure of internal fields that shouldn't be in the API response, circular reference issues with bidirectional relationships, and excessive payload size. Always map to DTOs before returning from service layer.
+      </div>
+      <div class="warning-item">
+        <strong>Missing readOnly=true on read transactions</strong>
+        Without readOnly=true, Hibernate performs dirty checking on every loaded entity at the end of the transaction — snapshotting each entity's original state, loading each entity, then comparing all fields before commit. For a method that loads 100 entities purely to read them, this is 100 unnecessary snapshots and comparisons per request.
+      </div>
+      <div class="warning-item">
+        <strong>Not monitoring connection pool saturation</strong>
+        If your application becomes slow under load and you see request latency spike, one of the most common causes is Hikari pool exhaustion — all connections are in use and threads are queuing. Without monitoring <code>hikaricp.connections.pending</code> metric, you'll diagnose the wrong thing (CPU, GC, slow queries) while the actual bottleneck is threads waiting for a DB connection that never needs to be that scarce.
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Find and Fix an N+1 Query (25 min)</div>
+        <div class="task-title">Enable Hibernate SQL logging, identify an N+1 pattern, and fix it with JOIN FETCH.</div>
+        <div class="task-desc">Enable <code>spring.jpa.show-sql=true</code> and <code>logging.level.org.hibernate.SQL=DEBUG</code>. Create a service method that loads a list of Orders and accesses order.getCustomer().getName() in a loop or in a response mapper. Watch the console and count the SQL queries. Then fix it by adding a <code>@Query</code> with <code>JOIN FETCH o.customer</code> and verify only 1 SQL query fires. Check the query count using Hibernate statistics or by counting log lines.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — DTO Projection vs Entity Load (20 min)</div>
+        <div class="task-title">Create an interface projection for a list endpoint and verify fewer columns are selected.</div>
+        <div class="task-desc">Take an existing findAll() endpoint that returns full entities. Create a <code>UserSummary</code> interface projection with only id, email, and firstName getters. Add a corresponding repository method <code>findAllProjectedBy()</code>. Enable SQL logging and compare the SELECT statements — the projection query should only include the projected columns, not SELECT *. Measure the response payload size difference (use curl -v or browser DevTools).</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Load Test with Apache Benchmark (15 min)</div>
+        <div class="task-title">Run a basic load test and identify a performance bottleneck using Actuator metrics.</div>
+        <div class="task-desc">Run <code>ab -n 5000 -c 50 http://localhost:8080/api/users</code> against your application. While it's running, hit <code>/actuator/metrics/hikaricp.connections.active</code> and <code>/actuator/metrics/hikaricp.connections.pending</code> to see pool behaviour under load. Note the p99 latency from ab's output. Then enable <code>spring.jpa.show-sql=true</code> and rerun — observe how SQL logging itself affects throughput (it always does). Disable it and rerun to see the difference.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW Q&A -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you identify and fix N+1 query problems in Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Identification:</strong><br>
+          1. Enable Hibernate SQL logging (<code>logging.level.org.hibernate.SQL=DEBUG</code>) and watch for repeated SELECT statements on the same table with different primary key values while processing a list endpoint.<br>
+          2. Enable Hibernate statistics (<code>spring.jpa.properties.hibernate.generate_statistics=true</code>) — log output shows query count per request. If you load 10 orders and see 11 queries, that's N+1.<br>
+          3. Use datasource-proxy or p6spy libraries, which count and log all SQL statements with their call origin stacktrace — easier to pinpoint which repository method causes the issue.<br><br>
+          <strong>Root cause:</strong> A <code>@ManyToOne</code> or <code>@OneToMany</code> association with LAZY fetch (default). When you iterate over the parent list and access the child association, Hibernate fires a new query per parent entity because the child wasn't loaded with the original query.<br><br>
+          <strong>Fixes:</strong><br>
+          — Add a <code>@Query("SELECT o FROM Order o JOIN FETCH o.customer")</code> to the repository method. This generates a single SQL JOIN and loads everything in one query.<br>
+          — Use <code>@EntityGraph</code> to specify which associations to eagerly load for a specific query without changing the entity's default fetch type.<br>
+          — Use DTO projections (<code>@Query("SELECT new OrderDto(o.id, c.name) FROM Order o JOIN o.customer c")</code>) to avoid entity loading entirely for list views.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you size a HikariCP connection pool?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The HikariCP team's own guidance provides a formula: <code>pool_size = (core_count × 2) + effective_spindle_count</code>. For a 4-core application server connecting to a PostgreSQL instance on SSD, that's approximately (4 × 2) + 1 = 9, so 10 is a good starting point.<br><br>
+          <strong>Why more connections doesn't help:</strong> PostgreSQL allocates memory per connection and uses OS processes or threads per connection. Beyond the CPU's ability to context-switch efficiently, additional connections increase overhead without increasing throughput. The famous observation from the HikariCP team is that a pool of 10 connections often outperforms a pool of 100 for the same workload.<br><br>
+          <strong>Practical approach:</strong><br>
+          1. Start with 10–15 connections.<br>
+          2. Run a load test (k6, Gatling).<br>
+          3. Monitor <code>/actuator/metrics/hikaricp.connections.pending</code> — if threads are queuing, increase pool size incrementally.<br>
+          4. Also check <code>hikaricp.connections.acquire</code> p99 — connection acquisition should be sub-millisecond. If it's not, the pool is saturated or queries are too slow.<br><br>
+          <strong>Upper bound constraint:</strong> The total pool connections across all app instances must not exceed PostgreSQL's <code>max_connections</code> setting (default 100). For a cluster of 5 pods each with a pool of 20, that's 100 connections total — already at the PostgreSQL limit.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What does @Transactional(readOnly=true) actually do?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <code>@Transactional(readOnly=true)</code> has several distinct effects at different levels:<br><br>
+          <strong>Hibernate level (most impactful):</strong><br>
+          — <em>Dirty checking disabled:</em> Normally, Hibernate snapshots the state of every loaded entity at load time and compares the snapshot to the current state at flush time to detect changes. With readOnly=true, no snapshot is taken — Hibernate assumes you won't modify entities. For a method loading 50 entities, this eliminates 50 object comparisons with potentially hundreds of field checks each.<br>
+          — <em>FlushMode.MANUAL:</em> Hibernate never automatically flushes the persistence context. No accidental INSERT or UPDATE SQL can be triggered. This is a safety guarantee as much as a performance optimization.<br><br>
+          <strong>Spring transaction level:</strong><br>
+          — Spring passes the readOnly hint to the underlying JDBC connection via <code>Connection.setReadOnly(true)</code>. What PostgreSQL does with this is driver-dependent, but it can inform the driver about routing to read replicas.<br><br>
+          <strong>Practical guidance:</strong><br>
+          — Annotate your service class with <code>@Transactional(readOnly = true)</code> as the class-level default.<br>
+          — Override individual write methods with <code>@Transactional</code> (readOnly defaults to false).<br>
+          — Do not apply readOnly=true to methods that call <code>save()</code>, <code>delete()</code>, or any JPA mutation — those will either silently not persist or throw an exception depending on the flush mode.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between G1GC and ZGC?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Both are concurrent garbage collectors — they do most of their work while the application continues running — but they make different trade-offs:<br><br>
+          <strong>G1GC (Garbage First GC):</strong><br>
+          — Default GC since Java 9.<br>
+          — Divides heap into equal-sized regions rather than fixed Young/Old spaces. Prioritizes collecting regions with the most garbage first (hence "Garbage First").<br>
+          — Configurable max pause target via <code>-XX:MaxGCPauseMillis</code> (default 200ms). G1GC tries to stay within this — it doesn't guarantee it.<br>
+          — Pause times: typically 50–200ms. Increases with heap size.<br>
+          — Good for heaps up to ~16GB. Fine for the vast majority of Spring Boot services.<br><br>
+          <strong>ZGC (Z Garbage Collector):</strong><br>
+          — Production-ready since Java 15, improved significantly in Java 21.<br>
+          — Performs almost all GC work concurrently — pause times are sub-millisecond regardless of heap size (tested up to terabytes).<br>
+          — Pause times: typically &lt;1ms. Does not increase with heap size — this is the key differentiator.<br>
+          — Slightly lower overall throughput than G1GC (more CPU used for concurrent GC work).<br>
+          — Use when: latency-sensitive (trading systems, real-time APIs, gaming), large heaps (&gt;8GB), or GC pause spikes are causing SLA violations.<br><br>
+          <strong>Practical rule:</strong> Start with G1GC (default). Switch to ZGC if you observe GC-related latency spikes in production (visible as p99 latency outliers that correlate with GC log events).
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you profile a Spring Boot application in production?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Profiling in production requires low-overhead, non-invasive tools — you cannot attach a full JVM profiler to a live production service (it would freeze it).<br><br>
+          <strong>1. Metrics via Actuator (always on, zero overhead):</strong><br>
+          — <code>/actuator/metrics/jvm.gc.pause</code> — GC pause duration distribution.<br>
+          — <code>/actuator/metrics/jvm.memory.used</code> — heap regions usage over time.<br>
+          — <code>/actuator/metrics/hikaricp.connections.active</code> — pool saturation.<br>
+          — Integrate with Prometheus + Grafana for dashboards and alerting.<br><br>
+          <strong>2. Async Profiling / Continuous Profiling:</strong><br>
+          — async-profiler is a low-overhead CPU and allocation profiler that attaches to a running JVM. Generates flame graphs. Safe to run in production for short bursts (30–60 seconds).<br>
+          — Pyroscope and Datadog APM provide continuous profiling with &lt;1% overhead — they sample the JVM continuously and aggregate flame graphs over time.<br><br>
+          <strong>3. Heap dump for memory issues:</strong><br>
+          — <code>curl http://localhost:8080/actuator/heapdump</code> downloads an HPROF dump.<br>
+          — Open in Eclipse MAT. Run "Leak Suspects Report." Look for the object(s) with highest retained heap. Trace GC roots to find what's holding them alive.<br>
+          — Enable <code>-XX:+HeapDumpOnOutOfMemoryError</code> so you always have a dump when an OOM occurs.<br><br>
+          <strong>4. Thread dump for deadlock/blocking issues:</strong><br>
+          — <code>/actuator/threaddump</code> — instant snapshot of all thread states.<br>
+          — Look for many threads in BLOCKED state on the same monitor (potential deadlock or lock contention).<br>
+          — Take 3 dumps 10 seconds apart — threads that are BLOCKED in the same place across all 3 dumps confirm a deadlock or severe contention.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day24.html" class="bottom-btn">&#8592; Day 24: Docker &amp; Containerization</a>
+    <a href="day26.html" class="bottom-btn next">Day 26 &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 11 — Advanced Querying with QueryDSL &amp; JOOQ | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .phase-badge { background: linear-gradient(135deg, #f07820, #f59e0b); color: #fff; padding: 4px 14px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; display: inline-block; margin-left: 8px; vertical-align: middle; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: #b71c1c; }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; }
+    .compare-header.node { background: #64748b; color: #fff; }
+    .compare-header.spring { background: var(--green); color: #fff; }
+    .compare-header.jooq { background: #3b6fce; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; display: flex; justify-content: space-between; align-items: center; }
+    .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+    .phase-complete { background: linear-gradient(135deg, #1a3a1a 0%, #2d5016 50%, #4a7c22 100%); color: #fff; border-radius: var(--radius); padding: 36px 32px; margin-bottom: 24px; text-align: center; border: 2px solid #a8e063; }
+    .phase-complete h2 { font-size: 1.6rem; font-weight: 800; color: #a8e063; margin-bottom: 8px; }
+    .phase-complete .subtitle { font-size: 1rem; opacity: 0.85; margin-bottom: 24px; }
+    .phase-complete .days-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; text-align: left; }
+    .phase-complete .day-item { background: rgba(255,255,255,0.1); border: 1px solid rgba(168,224,99,0.3); border-radius: 10px; padding: 12px 16px; }
+    .phase-complete .day-item .day-label { font-size: 0.72rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .phase-complete .day-item .day-topic { font-weight: 700; font-size: 0.88rem; }
+    .phase-complete .next-phase-btn { display: inline-block; background: #a8e063; color: #1a3a1a; padding: 12px 28px; border-radius: 10px; text-decoration: none; font-weight: 800; font-size: 0.92rem; margin-top: 16px; transition: background 0.2s; }
+    .phase-complete .next-phase-btn:hover { background: #c5f27a; }
+    .gotcha-list { display: flex; flex-direction: column; gap: 14px; margin: 16px 0; }
+    .gotcha { border-radius: 10px; padding: 16px 20px; }
+    .gotcha.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .gotcha.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .gotcha strong { display: block; margin-bottom: 6px; font-size: 0.9rem; }
+    .gotcha p { font-size: 0.84rem; margin: 0; }
+    .gotcha.warning strong { color: #92400e; }
+    .gotcha.danger strong { color: #b71c1c; }
+    .tool-choice-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--gray-200); border-radius: 10px; overflow: hidden; margin: 16px 0; }
+    @media(max-width:650px) { .tool-choice-grid { grid-template-columns: 1fr 1fr; } }
+    .tool-col { background: var(--card); padding: 14px 12px; }
+    .tool-col.hdr { background: #1a3a1a; color: #fff; font-weight: 800; font-size: 0.78rem; text-transform: uppercase; text-align: center; padding: 10px 12px; }
+    .tool-col.qdsl { background: #e8f5d9; }
+    .tool-col.jooqc { background: #e8f0fc; }
+    .tool-col.crit { background: var(--yellow-light); }
+    .tool-col.jpqlc { background: var(--gray-50); }
+    .tool-col .tool-name { font-weight: 800; font-size: 0.84rem; margin-bottom: 6px; }
+    .tool-col.qdsl .tool-name { color: var(--green-dark); }
+    .tool-col.jooqc .tool-name { color: #3b6fce; }
+    .tool-col.crit .tool-name { color: #92400e; }
+    .tool-col.jpqlc .tool-name { color: var(--gray-700); }
+    .tool-col ul { list-style: none; font-size: 0.78rem; line-height: 1.7; }
+    .tool-col ul li::before { content: '+ '; font-weight: 800; }
+    .tool-col.qdsl ul li::before { color: var(--green-dark); }
+    .tool-col.jooqc ul li::before { color: #3b6fce; }
+    .tool-col.crit ul li::before { color: #92400e; }
+    .tool-col.jpqlc ul li::before { color: var(--gray-500); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 11 of 30</span>
+  <div style="display:flex;gap:12px;">
+    <a href="day10.html" class="nav-btn">&#8592; Day 10</a>
+    <a href="spring-boot-30day-plan.html" class="nav-btn">Plan &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 2: Data Layer &bull; Day 11 <span class="phase-badge">Phase 2 Complete!</span></div>
+  <h1>Advanced Querying with QueryDSL &amp; JOOQ</h1>
+  <div class="hero-sub">"Go beyond JPQL: compile-time safe, composable, refactor-proof queries"</div>
+  <div class="hero-meta">
+    <span class="hero-tag">100 min</span>
+    <span class="hero-tag">QueryDSL</span>
+    <span class="hero-tag">JOOQ</span>
+    <span class="hero-tag">BooleanBuilder</span>
+    <span class="hero-tag">Projections</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Why QueryDSL and JOOQ exist — limits of JPQL and Criteria API</li>
+      <li>Set up QueryDSL APT plugin and understand Q-class generation</li>
+      <li>Write type-safe queries with JPAQueryFactory</li>
+      <li>Build dynamic multi-filter search with BooleanBuilder</li>
+      <li>Map query results to DTOs with QueryDSL Projections</li>
+      <li>Combine QueryDSL with Spring Data Pageable</li>
+      <li>Understand JOOQ and when to reach for it over QueryDSL</li>
+      <li>Compare QueryDSL vs Spring Data Specifications</li>
+      <li>Build a complete production-grade user search API</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1: OVERVIEW -->
+  <div class="section">
+    <h2><span class="num">1</span> Why QueryDSL and JOOQ Exist</h2>
+    <p class="section-intro">JPQL uses string literals for field names — rename a field in your entity and the query compiles fine but crashes at runtime. The Criteria API fixes that with types but produces unreadable 40-line blocks for a simple query. QueryDSL and JOOQ solve both problems. If you have used Knex.js or Prisma, the mental model translates directly.</p>
+
+    <h3>The Problem: JPQL vs Criteria API vs QueryDSL</h3>
+    <table class="styled-table">
+      <thead><tr><th>Approach</th><th>Field names</th><th>Dynamic queries</th><th>Refactor safe?</th><th>Readability</th></tr></thead>
+      <tbody>
+        <tr><td><strong>JPQL</strong></td><td>Plain strings — <code>"u.name"</code></td><td>Painful string concatenation</td><td>No — runtime errors on rename</td><td>Good for static queries</td></tr>
+        <tr><td><strong>Criteria API</strong></td><td>Typed — <code>root.get("name")</code></td><td>Yes but 40+ lines of boilerplate</td><td>Partial — still some string literals</td><td>Very poor — verbose and nested</td></tr>
+        <tr><td><strong>QueryDSL</strong></td><td>Fully typed — <code>user.name</code> (StringPath)</td><td>BooleanBuilder pattern — clean</td><td>Yes — compile errors on rename</td><td>Excellent — reads like SQL</td></tr>
+        <tr><td><strong>JOOQ</strong></td><td>Typed from DB schema — <code>USERS.NAME</code></td><td>Yes — full SQL expressiveness</td><td>Yes — schema drives types</td><td>Excellent — mirrors SQL exactly</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Node.js Parallel: Query Builder Evolution</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">The Same Progression Exists in Node.js and Spring Boot</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:0.83rem;">
+        <div style="background:#fdecea;border:2px solid #e53935;border-radius:8px;padding:14px 16px;min-width:175px;text-align:center;">
+          <div style="font-weight:800;color:#e53935;margin-bottom:6px;">Raw SQL strings</div>
+          <div style="font-family:monospace;font-size:0.77rem;color:#b71c1c;line-height:1.5;">db.query("SELECT * FROM users WHERE name='" + name + "'")<br><br>// JPQL analog<br>"FROM User u WHERE u.name = '" + name + "'"</div>
+          <div style="margin-top:8px;font-size:0.74rem;color:#b71c1c;font-weight:600;">Injection risk. Not refactorable.</div>
+        </div>
+        <div style="display:flex;align-items:center;font-size:1.4rem;color:#6db33f;font-weight:800;">&#8594;</div>
+        <div style="background:#fffbeb;border:2px solid #f59e0b;border-radius:8px;padding:14px 16px;min-width:175px;text-align:center;">
+          <div style="font-weight:800;color:#92400e;margin-bottom:6px;">Knex.js / Prisma</div>
+          <div style="font-family:monospace;font-size:0.77rem;color:#92400e;line-height:1.5;">knex('users').where('name', name)<br><br>// JPQL @Query analog<br>@Query("FROM User u WHERE u.name = :n")</div>
+          <div style="margin-top:8px;font-size:0.74rem;color:#92400e;font-weight:600;">Field names are still strings.</div>
+        </div>
+        <div style="display:flex;align-items:center;font-size:1.4rem;color:#6db33f;font-weight:800;">&#8594;</div>
+        <div style="background:#e8f5d9;border:2px solid #6db33f;border-radius:8px;padding:14px 16px;min-width:175px;text-align:center;">
+          <div style="font-weight:800;color:#4a7c22;margin-bottom:6px;">QueryDSL / JOOQ</div>
+          <div style="font-family:monospace;font-size:0.77rem;color:#4a7c22;line-height:1.5;">queryFactory.selectFrom(user)<br>  .where(user.name.eq(name))<br><br>// user.name is a typed Java object<br>// Not a string. Compile-time safe.</div>
+          <div style="margin-top:8px;font-size:0.74rem;color:#4a7c22;font-weight:600;">Refactor-proof. Readable.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Node.js — Knex.js / Prisma dynamic query</div>
+        <pre><code class="language-javascript">// Knex.js dynamic query building
+function searchUsers(filters) {
+  const q = knex('users');
+  if (filters.name)
+    q.whereILike('name', `%${filters.name}%`);
+  if (filters.status)
+    q.where('status', filters.status);
+  if (filters.minAge)
+    q.where('age', '>=', filters.minAge);
+  return q;
+}
+// 'name' is a string — typo → runtime error in prod
+
+// Prisma: closer to QueryDSL's type safety
+const where = {};
+if (name) where.name = { contains: name, mode: 'insensitive' };
+if (status) where.status = status;
+await prisma.user.findMany({ where, take: 20, skip: 0 });
+// Prisma generates TS types from schema — similar concept</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">Spring Boot — QueryDSL</div>
+        <pre><code class="language-java">// QueryDSL dynamic query building
+public List&lt;User&gt; search(UserSearchCriteria c) {
+    QUser user = QUser.user;
+    BooleanBuilder builder = new BooleanBuilder();
+
+    if (c.name() != null)
+        builder.and(user.name.containsIgnoreCase(c.name()));
+    if (c.status() != null)
+        builder.and(user.status.eq(c.status()));
+    if (c.minAge() != null)
+        builder.and(user.age.goe(c.minAge()));
+
+    return queryFactory.selectFrom(user).where(builder).fetch();
+}
+// user.name is a typed StringPath — NOT a string
+// Rename 'name' to 'fullName' in User entity:
+//   QUser regenerates → user.name compile error immediately
+// This is the Prisma-generated-client equivalent for Java</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Coming from TypeScript:</strong> QueryDSL's Q-classes are conceptually identical to Prisma's generated TypeScript client or TypeORM's entity metadata types. The key difference: QueryDSL generates Java classes (QUser, QPost) from your JPA entities at build time, while Prisma generates TypeScript from schema.prisma. Both give compile-time safety on every field reference. If you loved TypeScript's type safety, you will love QueryDSL.
+    </div>
+  </div>
+
+  <!-- SECTION 2: SETUP -->
+  <div class="section">
+    <h2><span class="num">2</span> QueryDSL Setup &amp; Q-Class Generation</h2>
+    <p class="section-intro">QueryDSL uses Java's Annotation Processing Tool (APT) to inspect your JPA entity annotations at compile time and generate Q-classes. This is a build-time code generation step — similar to how Prisma runs <code>prisma generate</code> to produce its TypeScript client from your schema.</p>
+
+    <h3>Maven Dependencies and APT Plugin</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">XML — pom.xml (complete QueryDSL setup for Spring Boot 3.x)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependencies&gt;
+    &lt;!-- QueryDSL JPA integration (use 'jakarta' classifier for Spring Boot 3.x) --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.querydsl&lt;/groupId&gt;
+        &lt;artifactId&gt;querydsl-jpa&lt;/artifactId&gt;
+        &lt;classifier&gt;jakarta&lt;/classifier&gt;
+    &lt;/dependency&gt;
+
+    &lt;!-- APT annotation processor — scans @Entity classes and generates Q-classes --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.querydsl&lt;/groupId&gt;
+        &lt;artifactId&gt;querydsl-apt&lt;/artifactId&gt;
+        &lt;classifier&gt;jakarta&lt;/classifier&gt;
+        &lt;scope&gt;provided&lt;/scope&gt;  &lt;!-- compile-time only, not in final JAR --&gt;
+    &lt;/dependency&gt;
+
+    &lt;!-- Jakarta Persistence API (already pulled in by spring-boot-starter-data-jpa) --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;jakarta.persistence&lt;/groupId&gt;
+        &lt;artifactId&gt;jakarta.persistence-api&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;
+
+&lt;build&gt;
+  &lt;plugins&gt;
+    &lt;plugin&gt;
+      &lt;groupId&gt;com.mysema.maven&lt;/groupId&gt;
+      &lt;artifactId&gt;apt-maven-plugin&lt;/artifactId&gt;
+      &lt;version&gt;1.1.3&lt;/version&gt;
+      &lt;executions&gt;
+        &lt;execution&gt;
+          &lt;goals&gt;&lt;goal&gt;process&lt;/goal&gt;&lt;/goals&gt;
+          &lt;configuration&gt;
+            &lt;!-- Where to write the generated Q-classes --&gt;
+            &lt;outputDirectory&gt;target/generated-sources/java&lt;/outputDirectory&gt;
+            &lt;!-- The processor that reads @Entity annotations --&gt;
+            &lt;processor&gt;com.querydsl.apt.jpa.JPAAnnotationProcessor&lt;/processor&gt;
+          &lt;/configuration&gt;
+        &lt;/execution&gt;
+      &lt;/executions&gt;
+    &lt;/plugin&gt;
+  &lt;/plugins&gt;
+&lt;/build&gt;</code></pre>
+    </div>
+
+    <h3>What Gets Generated: Entity to Q-Class</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Your JPA entity (you write this)</div>
+        <pre><code class="language-java">@Entity
+@Table(name = "users")
+public class User {
+    @Id
+    @GeneratedValue
+    private Long id;
+
+    private String name;
+    private String email;
+    private Integer age;
+
+    @Enumerated(EnumType.STRING)
+    private UserStatus status;
+
+    private LocalDateTime createdAt;
+    private Boolean isActive;
+
+    @ManyToMany
+    private List&lt;Role&gt; roles;
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">Auto-generated Q-class (never edit this)</div>
+        <pre><code class="language-java">// Generated by APT on mvn compile — lives in target/generated-sources/java
+// DO NOT EDIT — regenerated on every build
+@Generated("com.querydsl.apt.jpa.JPAAnnotationProcessor")
+public class QUser extends EntityPathBase&lt;User&gt; {
+
+    // Singleton instance — use QUser.user in queries
+    public static final QUser user = new QUser("user");
+
+    // Each field becomes a typed Path object:
+    public final NumberPath&lt;Long&gt; id
+        = createNumber("id", Long.class);
+    public final StringPath name
+        = createString("name");
+    public final StringPath email
+        = createString("email");
+    public final NumberPath&lt;Integer&gt; age
+        = createNumber("age", Integer.class);
+    public final EnumPath&lt;UserStatus&gt; status
+        = createEnum("status", UserStatus.class);
+    public final DateTimePath&lt;LocalDateTime&gt; createdAt
+        = createDateTime("createdAt", LocalDateTime.class);
+    public final BooleanPath isActive
+        = createBoolean("isActive");
+    // ListPath for @ManyToMany
+    public final ListPath&lt;Role, QRole&gt; roles = ...;
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Common gotcha — Q-classes not found:</strong> After adding the APT plugin, you MUST run <code>mvn compile</code> before writing any QueryDSL code. Your IDE will show red errors on <code>QUser</code> until the Q-classes exist. In IntelliJ IDEA: right-click the project root &rarr; Maven &rarr; Reload Project, then Build &rarr; Rebuild Project. Finally, mark <code>target/generated-sources/java</code> as a Sources Root (right-click the folder &rarr; Mark Directory as &rarr; Generated Sources Root).
+    </div>
+
+    <h3>JPAQueryFactory Bean — The Entry Point</h3>
+    <p><code>JPAQueryFactory</code> is the single entry point for all QueryDSL queries. It wraps the JPA <code>EntityManager</code> and provides the fluent builder API. Register it once as a Spring bean, inject it everywhere — equivalent to Knex's <code>knex</code> instance or Prisma's <code>PrismaClient</code>.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — QueryDSLConfig.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class QueryDSLConfig {
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @Bean
+    public JPAQueryFactory jpaQueryFactory() {
+        return new JPAQueryFactory(entityManager);
+    }
+}
+
+// Usage — inject anywhere you need to write a QueryDSL query:
+@Repository
+@RequiredArgsConstructor
+public class UserQueryRepository {
+
+    private final JPAQueryFactory queryFactory;  // Spring injects the bean
+
+    public List&lt;User&gt; findActiveUsers() {
+        return queryFactory
+            .selectFrom(QUser.user)
+            .where(QUser.user.isActive.isTrue())
+            .fetch();
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 3: BASIC QUERIES -->
+  <div class="section">
+    <h2><span class="num">3</span> QueryDSL Basic Queries</h2>
+    <p class="section-intro">The QueryDSL fluent API is intentionally SQL-like. Coming from Knex.js the method chain pattern feels natural — the key difference is every field reference is a typed Java object rather than a string, giving you IDE autocomplete and compile-time safety.</p>
+
+    <h3>Simple Select with Where</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Knex.js</div>
+        <pre><code class="language-javascript">// SELECT * FROM users WHERE status = 'ACTIVE'
+const active = await knex('users')
+  .where('status', 'ACTIVE').select('*');
+
+// SELECT * FROM users WHERE name ILIKE '%john%'
+const johns = await knex('users')
+  .whereILike('name', '%john%').select('*');</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">QueryDSL</div>
+        <pre><code class="language-java">QUser user = QUser.user;
+
+// SELECT u FROM User u WHERE u.status = ACTIVE
+List&lt;User&gt; active = queryFactory
+    .selectFrom(user)
+    .where(user.status.eq(UserStatus.ACTIVE))
+    .fetch();
+
+// case-insensitive partial match
+List&lt;User&gt; johns = queryFactory
+    .selectFrom(user)
+    .where(user.name.containsIgnoreCase("john"))
+    .fetch();</code></pre>
+      </div>
+    </div>
+
+    <h3>Multiple Conditions (AND / OR)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — AND / OR conditions<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">QUser user = QUser.user;
+
+// Multiple predicates in where() are AND-ed automatically
+List&lt;User&gt; result = queryFactory
+    .selectFrom(user)
+    .where(
+        user.status.eq(UserStatus.ACTIVE),     // AND
+        user.age.goe(18),                       // AND (goe = Greater Or Equal)
+        user.email.endsWith("@company.com")     // AND
+    )
+    .fetch();
+
+// OR: combine with .or()
+List&lt;User&gt; elevated = queryFactory
+    .selectFrom(user)
+    .where(
+        user.isActive.isTrue()
+            .and(user.role.eq(UserRole.ADMIN)
+                .or(user.role.eq(UserRole.MANAGER)))
+    )
+    .fetch();
+
+// Reusable predicate constants — great for readability and testing
+BooleanExpression isActive  = user.status.eq(UserStatus.ACTIVE);
+BooleanExpression isAdult   = user.age.goe(18);
+
+List&lt;User&gt; activeAdults = queryFactory
+    .selectFrom(user)
+    .where(isActive.and(isAdult))
+    .fetch();</code></pre>
+    </div>
+
+    <h3>Order By, Limit, Offset — Pagination</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Knex.js</div>
+        <pre><code class="language-javascript">// Paginated query, page 3 (0-indexed)
+const page = await knex('users')
+  .where('status', 'ACTIVE')
+  .orderBy([
+    { column: 'created_at', order: 'desc' },
+    { column: 'name',       order: 'asc'  }
+  ])
+  .limit(20)
+  .offset(40);</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">QueryDSL</div>
+        <pre><code class="language-java">List&lt;User&gt; page = queryFactory
+    .selectFrom(user)
+    .where(user.status.eq(UserStatus.ACTIVE))
+    .orderBy(user.createdAt.desc(), user.name.asc())
+    .limit(20)
+    .offset(40L)
+    .fetch();
+
+// Terminal methods:
+// .fetch()      — returns List
+// .fetchOne()   — returns one result, throws if &gt;1 found
+// .fetchFirst() — returns first result or null (LIMIT 1)
+// .fetchCount() — returns long count</code></pre>
+      </div>
+    </div>
+
+    <h3>Fetch Joins — Solving the N+1 Problem</h3>
+    <p>Without a fetch join, accessing a lazy-loaded collection on each entity in a list triggers one SQL query per entity — the infamous N+1 problem. QueryDSL's <code>.fetchJoin()</code> loads the association in a single JOIN, exactly like Prisma's <code>include</code> or TypeORM's <code>relations</code> option.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Prisma / TypeORM equivalent</div>
+        <pre><code class="language-javascript">// Prisma: load users with roles in one query
+const users = await prisma.user.findMany({
+  where: { status: 'ACTIVE' },
+  include: { roles: true }
+});
+
+// TypeORM QueryBuilder
+const users = await repo
+  .createQueryBuilder('user')
+  .leftJoinAndSelect('user.roles', 'role')
+  .where('user.status = :s', { s: 'ACTIVE' })
+  .getMany();</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">QueryDSL fetch join</div>
+        <pre><code class="language-java">QUser user = QUser.user;
+QRole role = QRole.role;
+
+// One SQL query with LEFT JOIN — no N+1
+List&lt;User&gt; users = queryFactory
+    .selectFrom(user)
+    .leftJoin(user.roles, role).fetchJoin()
+    .where(user.status.eq(UserStatus.ACTIVE))
+    .distinct()  // prevent duplicate User rows from JOIN
+    .fetch();</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box warning">
+      <strong>N+1 check:</strong> Enable <code>spring.jpa.show-sql: true</code> in development. Without <code>fetchJoin()</code>, loading 100 users and accessing their roles generates 101 SQL queries. With <code>fetchJoin()</code>, it generates 1. Always add <code>.distinct()</code> after a collection fetch join — without it, one user with 3 roles returns 3 duplicate User rows.
+    </div>
+
+    <h3>Aggregations</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — count, sum, avg, group by<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">QUser user = QUser.user;
+QOrder order = QOrder.order;
+
+// COUNT active users
+long activeCount = queryFactory
+    .selectFrom(user)
+    .where(user.isActive.isTrue())
+    .fetchCount();
+
+// AVG age
+Double avgAge = queryFactory
+    .select(user.age.avg())
+    .from(user)
+    .fetchOne();
+
+// SUM of paid order amounts
+Long totalRevenue = queryFactory
+    .select(order.amount.sum())
+    .from(order)
+    .where(order.status.eq(OrderStatus.PAID))
+    .fetchOne();
+
+// GROUP BY: count users per status — equivalent to:
+// SELECT status, count(*) FROM users GROUP BY status HAVING count(*) &gt; 5
+List&lt;Tuple&gt; breakdown = queryFactory
+    .select(user.status, user.count())
+    .from(user)
+    .groupBy(user.status)
+    .having(user.count().gt(5L))
+    .orderBy(user.count().desc())
+    .fetch();
+
+// Read values from a Tuple
+for (Tuple row : breakdown) {
+    UserStatus st  = row.get(user.status);
+    Long cnt       = row.get(user.count());
+}</code></pre>
+    </div>
+
+    <h3>Subqueries</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — subqueries with JPAExpressions<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">QUser user = QUser.user;
+QOrder order = QOrder.order;
+
+// WHERE id IN (subquery) — users who placed at least one order
+List&lt;User&gt; buyingUsers = queryFactory
+    .selectFrom(user)
+    .where(user.id.in(
+        JPAExpressions.select(order.user.id).from(order)
+    ))
+    .fetch();
+
+// Scalar subquery — users older than the average age
+List&lt;User&gt; aboveAvg = queryFactory
+    .selectFrom(user)
+    .where(user.age.gt(
+        JPAExpressions.select(user.age.avg()).from(user)
+    ))
+    .fetch();</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4: DYNAMIC QUERIES -->
+  <div class="section">
+    <h2><span class="num">4</span> QueryDSL Dynamic Queries — BooleanBuilder</h2>
+    <p class="section-intro">BooleanBuilder is QueryDSL's mutable predicate accumulator. You start with an empty builder (no WHERE clause), then conditionally append predicates. It is the QueryDSL equivalent of Knex's chainable <code>.where()</code> calls — but every field reference is compile-time safe.</p>
+
+    <h3>BooleanBuilder Basics</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Knex.js dynamic query</div>
+        <pre><code class="language-javascript">function searchUsers(filters) {
+  const q = knex('users');
+  // String column names — typo is a runtime error
+  if (filters.name)
+    q.whereILike('name', `%${filters.name}%`);
+  if (filters.email)
+    q.where('email', filters.email);
+  if (filters.status)
+    q.where('status', filters.status);
+  if (filters.minAge)
+    q.where('age', '>=', filters.minAge);
+  if (filters.isActive !== undefined)
+    q.where('is_active', filters.isActive);
+  return q;
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">QueryDSL BooleanBuilder</div>
+        <pre><code class="language-java">public List&lt;User&gt; searchUsers(UserSearchCriteria c) {
+    QUser user = QUser.user;
+    BooleanBuilder b = new BooleanBuilder();
+
+    // Typed field paths — typo is a compile error
+    if (c.name() != null)
+        b.and(user.name.containsIgnoreCase(c.name()));
+    if (c.email() != null)
+        b.and(user.email.equalsIgnoreCase(c.email()));
+    if (c.status() != null)
+        b.and(user.status.eq(c.status()));
+    if (c.minAge() != null)
+        b.and(user.age.goe(c.minAge()));
+    if (c.isActive() != null)
+        b.and(user.isActive.eq(c.isActive()));
+
+    return queryFactory.selectFrom(user)
+        .where(b).fetch();
+}</code></pre>
+      </div>
+    </div>
+
+    <h3>Complete UserSearchService with All Optional Filters</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserSearchCriteria.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Immutable record — all fields are optional (null = no filter)
+// TypeScript equivalent: Partial&lt;UserSearchFilters&gt;
+public record UserSearchCriteria(
+    String name,             // ILIKE '%name%'  (partial match)
+    String email,            // = email         (exact match)
+    UserRole role,           // = role          (enum exact match)
+    LocalDateTime startDate, // createdAt &gt;= startDate
+    LocalDateTime endDate,   // createdAt &lt;= endDate
+    Boolean isActive         // = isActive      (boolean exact match)
+) {}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserSearchService.java (two styles shown)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class UserSearchService {
+
+    private final JPAQueryFactory queryFactory;
+
+    // Style 1: explicit BooleanBuilder — most readable for large filter sets
+    public List&lt;User&gt; search(UserSearchCriteria c) {
+        QUser user = QUser.user;
+        BooleanBuilder builder = new BooleanBuilder();
+
+        if (c.name() != null &amp;&amp; !c.name().isBlank())
+            builder.and(user.name.containsIgnoreCase(c.name().trim()));
+        if (c.email() != null)
+            builder.and(user.email.equalsIgnoreCase(c.email().trim()));
+        if (c.role() != null)
+            builder.and(user.role.eq(c.role()));
+        if (c.startDate() != null)
+            builder.and(user.createdAt.goe(c.startDate()));
+        if (c.endDate() != null)
+            builder.and(user.createdAt.loe(c.endDate()));
+        if (c.isActive() != null)
+            builder.and(user.isActive.eq(c.isActive()));
+
+        return queryFactory
+            .selectFrom(user)
+            .where(builder)
+            .orderBy(user.createdAt.desc())
+            .fetch();
+    }
+
+    // Style 2: null-predicate shorthand — cleaner for small filter sets
+    // QueryDSL silently ignores null predicates in .where()
+    private BooleanExpression nameContains(String name) {
+        return name != null ? QUser.user.name.containsIgnoreCase(name) : null;
+    }
+    private BooleanExpression hasRole(UserRole role) {
+        return role != null ? QUser.user.role.eq(role) : null;
+    }
+    private BooleanExpression createdAfter(LocalDateTime dt) {
+        return dt != null ? QUser.user.createdAt.goe(dt) : null;
+    }
+
+    public List&lt;User&gt; searchV2(UserSearchCriteria c) {
+        // null predicates are ignored — no BooleanBuilder needed
+        return queryFactory
+            .selectFrom(QUser.user)
+            .where(
+                nameContains(c.name()),
+                hasRole(c.role()),
+                createdAfter(c.startDate())
+            )
+            .orderBy(QUser.user.createdAt.desc())
+            .fetch();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Null-predicate trick (Style 2):</strong> When you return <code>null</code> from a method instead of a predicate, QueryDSL's <code>.where()</code> silently ignores it. This makes each condition a simple ternary — no explicit BooleanBuilder needed. This pattern is the QueryDSL equivalent of Prisma's behavior where undefined fields are simply omitted from the WHERE clause.
+    </div>
+  </div>
+
+  <!-- SECTION 5: PROJECTIONS -->
+  <div class="section">
+    <h2><span class="num">5</span> QueryDSL Projections — Type-Safe DTO Mapping</h2>
+    <p class="section-intro">Projections map query results directly to DTOs — generating <code>SELECT u.id, u.name, u.email</code> instead of <code>SELECT *</code>, and skipping the full entity loading overhead. This is equivalent to Prisma's <code>select: { id: true, name: true }</code> option or TypeORM's <code>select: ['id', 'name']</code>, but enforced at compile time with Option 3.</p>
+
+    <h3>Option 1: Projections.bean() — Setter-based</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Projections.bean()<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// DTO with setters (or Lombok @Data)
+@Data
+public class UserDto {
+    private Long id;
+    private String name;
+    private String email;
+}
+
+// Query: projects to UserDto using field name matching
+List&lt;UserDto&gt; dtos = queryFactory
+    .select(Projections.bean(
+        UserDto.class,    // target class
+        user.id,          // must match field name 'id'
+        user.name,        // must match field name 'name'
+        user.email        // must match field name 'email'
+    ))
+    .from(user)
+    .where(user.isActive.isTrue())
+    .fetch();
+// Generated SQL: SELECT u.id, u.name, u.email FROM users u WHERE u.is_active = true</code></pre>
+    </div>
+
+    <h3>Option 2: Projections.constructor() — For Records</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Projections.constructor() with Java record<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Java 21 record — immutable, perfect for API responses
+public record UserSummaryDto(Long id, String name, String email) {}
+
+// constructor() maps by position — argument ORDER must match constructor
+List&lt;UserSummaryDto&gt; dtos = queryFactory
+    .select(Projections.constructor(
+        UserSummaryDto.class,
+        user.id,      // arg 1 → id
+        user.name,    // arg 2 → name
+        user.email    // arg 3 → email
+    ))
+    .from(user)
+    .orderBy(user.name.asc())
+    .fetch();
+// Note: field names don't need to match — constructor argument ORDER matters</code></pre>
+    </div>
+
+    <h3>Option 3: @QueryProjection — Fully Compile-Time Safe (recommended)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @QueryProjection generates QUserDto<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// 1. Annotate the DTO constructor — APT generates QUserDto (like QUser for entities)
+public class UserDto {
+    private final Long id;
+    private final String name;
+    private final String email;
+
+    @QueryProjection  // triggers APT to generate QUserDto
+    public UserDto(Long id, String name, String email) {
+        this.id    = id;
+        this.name  = name;
+        this.email = email;
+    }
+    // getters...
+}
+
+// 2. After mvn compile, use QUserDto in queries — fully type-safe
+List&lt;UserDto&gt; dtos = queryFactory
+    .select(new QUserDto(    // &lt;-- compile error if constructor signature changes
+        user.id,
+        user.name,
+        user.email
+    ))
+    .from(user)
+    .where(user.isActive.isTrue())
+    .fetch();
+
+// If you add a field to UserDto's constructor and forget to update this call:
+// COMPILE ERROR — caught at build time, not 3am in production.</code></pre>
+    </div>
+
+    <table class="styled-table">
+      <thead><tr><th>Projection Type</th><th>Compile Safe?</th><th>Requires</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Projections.bean()</strong></td><td>Partial — field names by convention</td><td>Setters on target class</td><td>Quick prototyping, existing DTO classes</td></tr>
+        <tr><td><strong>Projections.constructor()</strong></td><td>Partial — arg count must match</td><td>All-args constructor</td><td>Java records, simple immutable DTOs</td></tr>
+        <tr><td><strong>@QueryProjection</strong></td><td>Full — compile error on mismatch</td><td>APT re-run after DTO changes</td><td>Production APIs, long-lived code, team codebases</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 6: PAGINATION -->
+  <div class="section">
+    <h2><span class="num">6</span> QueryDSL with Spring Data Pagination</h2>
+    <p class="section-intro">QueryDSL and Spring Data Pageable work together in two patterns. Pattern A (QuerydslPredicateExecutor) is the simpler drop-in. Pattern B (custom JPAQueryFactory repository) gives you full SQL control — needed when you want projections, complex joins, or custom ORDER BY logic.</p>
+
+    <h3>Pattern A: QuerydslPredicateExecutor (simpler)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — QuerydslPredicateExecutor on repository<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Extend QuerydslPredicateExecutor — unlocks findAll(Predicate, Pageable)
+public interface UserRepository
+        extends JpaRepository&lt;User, Long&gt;,
+                QuerydslPredicateExecutor&lt;User&gt; {
+    // Your existing methods still work unchanged
+}
+
+// Service usage
+@Service
+@RequiredArgsConstructor
+public class UserService {
+    private final UserRepository userRepository;
+
+    public Page&lt;User&gt; search(UserSearchCriteria c, Pageable pageable) {
+        QUser user = QUser.user;
+        BooleanBuilder builder = new BooleanBuilder();
+
+        if (c.name() != null)   builder.and(user.name.containsIgnoreCase(c.name()));
+        if (c.status() != null) builder.and(user.status.eq(c.status()));
+        if (c.role() != null)   builder.and(user.role.eq(c.role()));
+
+        // Spring handles the COUNT(*) query and Page wrapping automatically
+        return userRepository.findAll(builder, pageable);
+    }
+}</code></pre>
+    </div>
+
+    <h3>Pattern B: Custom Repository with JPAQueryFactory (full control)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — custom QueryDSL repository returning Page&lt;DTO&gt;<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Interface
+public interface UserQueryRepository {
+    Page&lt;UserDto&gt; searchUsers(UserSearchCriteria criteria, Pageable pageable);
+}
+
+// Implementation
+@Repository
+@RequiredArgsConstructor
+public class UserQueryRepositoryImpl implements UserQueryRepository {
+
+    private final JPAQueryFactory queryFactory;
+
+    @Override
+    public Page&lt;UserDto&gt; searchUsers(UserSearchCriteria c, Pageable pageable) {
+        QUser user = QUser.user;
+        BooleanBuilder predicate = buildPredicate(c, user);
+
+        // Query 1: fetch the data page, projected directly to DTO
+        List&lt;UserDto&gt; content = queryFactory
+            .select(new QUserDto(user.id, user.name, user.email))
+            .from(user)
+            .where(predicate)
+            .orderBy(toOrderSpecifier(pageable.getSort(), user))
+            .offset(pageable.getOffset())
+            .limit(pageable.getPageSize())
+            .fetch();
+
+        // Query 2: count total matching rows for Page metadata
+        Long total = queryFactory
+            .select(user.count())
+            .from(user)
+            .where(predicate)
+            .fetchOne();
+
+        // Wrap in PageImpl — Spring's concrete Page implementation
+        return new PageImpl&lt;&gt;(content, pageable, total != null ? total : 0L);
+    }
+
+    private BooleanBuilder buildPredicate(UserSearchCriteria c, QUser user) {
+        BooleanBuilder b = new BooleanBuilder();
+        if (c.name() != null)   b.and(user.name.containsIgnoreCase(c.name()));
+        if (c.status() != null) b.and(user.status.eq(c.status()));
+        if (c.role() != null)   b.and(user.role.eq(c.role()));
+        return b;
+    }
+
+    // Convert Spring Sort to QueryDSL OrderSpecifier array
+    private OrderSpecifier&lt;?&gt;[] toOrderSpecifier(Sort sort, QUser user) {
+        return sort.stream()
+            .map(o -&gt; switch (o.getProperty()) {
+                case "name"      -&gt; o.isAscending() ? user.name.asc()      : user.name.desc();
+                case "email"     -&gt; o.isAscending() ? user.email.asc()     : user.email.desc();
+                case "createdAt" -&gt; o.isAscending() ? user.createdAt.asc() : user.createdAt.desc();
+                default          -&gt; user.id.asc();
+            })
+            .toArray(OrderSpecifier[]::new);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Why two queries?</strong> The content query fetches the page data. The count query provides <code>totalElements</code> so Spring can compute <code>totalPages</code>. This is exactly what Spring Data does internally for <code>Page&lt;T&gt;</code> repository methods — you are doing it manually for full control: choosing which columns to SELECT, whether to JOIN, and how to ORDER. Pattern A is simpler but always fetches the full entity and cannot use DTO projections.
+    </div>
+  </div>
+
+  <!-- SECTION 7: JOOQ -->
+  <div class="section">
+    <h2><span class="num">7</span> JOOQ — Database-First Type-Safe SQL</h2>
+    <p class="section-intro">JOOQ takes the opposite philosophy from QueryDSL. QueryDSL is JPA-first: it reads your Java entities and generates Q-classes. JOOQ is database-first: it connects to your actual PostgreSQL schema and generates Java types. This is conceptually identical to how Prisma works — schema-first, with the DB as the source of truth.</p>
+
+    <h3>QueryDSL vs JOOQ vs Criteria API vs JPQL — When to Use Which</h3>
+    <div class="tool-choice-grid">
+      <div class="tool-col hdr">QueryDSL</div>
+      <div class="tool-col hdr">JOOQ</div>
+      <div class="tool-col hdr">Criteria API</div>
+      <div class="tool-col hdr">JPQL</div>
+      <div class="tool-col qdsl">
+        <div class="tool-name">JPA shops</div>
+        <ul>
+          <li>Works with JPA entities</li>
+          <li>BooleanBuilder dynamic filters</li>
+          <li>Type-safe DTO projections</li>
+          <li>Spring Data integration</li>
+          <li>Good fetch join support</li>
+        </ul>
+      </div>
+      <div class="tool-col jooqc">
+        <div class="tool-name">SQL purists</div>
+        <ul>
+          <li>DB schema drives types</li>
+          <li>Window functions / CTEs</li>
+          <li>DB-specific functions</li>
+          <li>Complex GROUP BY / HAVING</li>
+          <li>Best performance control</li>
+        </ul>
+      </div>
+      <div class="tool-col crit">
+        <div class="tool-name">Built-in but verbose</div>
+        <ul>
+          <li>Zero extra dependency</li>
+          <li>Part of JPA spec</li>
+          <li>Extremely verbose code</li>
+          <li>Rarely used directly</li>
+          <li>Foundation for QueryDSL</li>
+        </ul>
+      </div>
+      <div class="tool-col jpqlc">
+        <div class="tool-name">Simple cases only</div>
+        <ul>
+          <li>Easy to read</li>
+          <li>Works with @Query</li>
+          <li>String field names</li>
+          <li>Static queries only</li>
+          <li>Good for simple lookups</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>JOOQ Philosophy: Database-First Code Generation</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">QueryDSL (Entity-First) vs JOOQ (Database-First)</div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap;justify-content:center;font-size:0.84rem;">
+        <div style="text-align:center;min-width:210px;">
+          <div style="font-weight:800;color:var(--green-dark);margin-bottom:10px;font-size:0.9rem;">QueryDSL: Entity-First</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div style="background:#e8f5d9;border:2px solid var(--green);border-radius:8px;padding:8px 16px;font-family:monospace;font-size:0.8rem;font-weight:700;">User.java (JPA entity)</div>
+            <div style="color:var(--green-dark);font-size:1rem;font-weight:800;">&#8595; APT generates on mvn compile</div>
+            <div style="background:#e8f5d9;border:2px solid var(--green);border-radius:8px;padding:8px 16px;font-family:monospace;font-size:0.8rem;">QUser.java (query type)</div>
+            <div style="color:var(--green-dark);font-size:1rem;font-weight:800;">&#8595; you write queries</div>
+            <div style="background:#e8f5d9;border:2px solid var(--green);border-radius:8px;padding:8px 16px;font-family:monospace;font-size:0.8rem;">queryFactory.from(QUser.user)</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;font-size:1.4rem;color:var(--gray-500);font-weight:700;">vs</div>
+        <div style="text-align:center;min-width:210px;">
+          <div style="font-weight:800;color:#3b6fce;margin-bottom:10px;font-size:0.9rem;">JOOQ: Database-First</div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div style="background:#e8f0fc;border:2px solid #3b6fce;border-radius:8px;padding:8px 16px;font-family:monospace;font-size:0.8rem;font-weight:700;">PostgreSQL schema (DB)</div>
+            <div style="color:#3b6fce;font-size:1rem;font-weight:800;">&#8595; JOOQ codegen from live DB</div>
+            <div style="background:#e8f0fc;border:2px solid #3b6fce;border-radius:8px;padding:8px 16px;font-family:monospace;font-size:0.8rem;">Tables.USERS, UsersRecord</div>
+            <div style="color:#3b6fce;font-size:1rem;font-weight:800;">&#8595; you write queries</div>
+            <div style="background:#e8f0fc;border:2px solid #3b6fce;border-radius:8px;padding:8px 16px;font-family:monospace;font-size:0.8rem;">dsl.selectFrom(USERS).where(...)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>JOOQ Maven Setup</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">XML — pom.xml (JOOQ with Spring Boot)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-jooq&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;
+
+&lt;build&gt;&lt;plugins&gt;
+  &lt;plugin&gt;
+    &lt;groupId&gt;org.jooq&lt;/groupId&gt;
+    &lt;artifactId&gt;jooq-codegen-maven&lt;/artifactId&gt;
+    &lt;executions&gt;
+      &lt;execution&gt;&lt;goals&gt;&lt;goal&gt;generate&lt;/goal&gt;&lt;/goals&gt;&lt;/execution&gt;
+    &lt;/executions&gt;
+    &lt;configuration&gt;
+      &lt;jdbc&gt;
+        &lt;driver&gt;org.postgresql.Driver&lt;/driver&gt;
+        &lt;url&gt;jdbc:postgresql://localhost:5432/mydb&lt;/url&gt;
+        &lt;user&gt;postgres&lt;/user&gt;
+        &lt;password&gt;secret&lt;/password&gt;
+      &lt;/jdbc&gt;
+      &lt;generator&gt;
+        &lt;database&gt;
+          &lt;name&gt;org.jooq.meta.postgres.PostgresDatabase&lt;/name&gt;
+          &lt;includes&gt;.*&lt;/includes&gt;
+          &lt;inputSchema&gt;public&lt;/inputSchema&gt;
+        &lt;/database&gt;
+        &lt;target&gt;
+          &lt;packageName&gt;com.example.jooq&lt;/packageName&gt;
+          &lt;directory&gt;target/generated-sources/jooq&lt;/directory&gt;
+        &lt;/target&gt;
+      &lt;/generator&gt;
+    &lt;/configuration&gt;
+  &lt;/plugin&gt;
+&lt;/plugins&gt;&lt;/build&gt;</code></pre>
+    </div>
+
+    <h3>JOOQ Basic Queries — SQL Mirrored in Java</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Knex.js</div>
+        <pre><code class="language-javascript">// Join + aggregate
+const result = await knex('users as u')
+  .join('orders as o', 'u.id', 'o.user_id')
+  .where('u.status', 'ACTIVE')
+  .where('o.amount', '>', 100)
+  .select(
+    'u.id', 'u.name',
+    knex.raw('sum(o.amount) as total')
+  )
+  .groupBy('u.id', 'u.name')
+  .orderBy('total', 'desc')
+  .limit(10);</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header jooq">JOOQ — mirrors SQL exactly</div>
+        <pre><code class="language-java">import static com.example.jooq.Tables.*;
+import static org.jooq.impl.DSL.*;
+
+// Identical structure to the SQL — fully type-safe
+Result&lt;?&gt; result = dsl
+    .select(USERS.ID, USERS.NAME,
+            sum(ORDERS.AMOUNT).as("total"))
+    .from(USERS)
+    .join(ORDERS).on(USERS.ID.eq(ORDERS.USER_ID))
+    .where(USERS.STATUS.eq("ACTIVE"))
+    .and(ORDERS.AMOUNT.gt(new BigDecimal("100")))
+    .groupBy(USERS.ID, USERS.NAME)
+    .orderBy(field("total").desc())
+    .limit(10)
+    .fetch();</code></pre>
+      </div>
+    </div>
+
+    <h3>JOOQ Advanced Features — Where QueryDSL Falls Short</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Window functions and CTEs (JOOQ only)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// JOOQ: Window function — rank users by spend within each region
+// Equivalent SQL: SELECT name, region, sum(amount),
+//   rank() OVER (PARTITION BY region ORDER BY sum(amount) DESC) as rank_in_region
+Result&lt;?&gt; ranked = dsl
+    .select(
+        USERS.NAME,
+        USERS.REGION,
+        sum(ORDERS.AMOUNT).as("total"),
+        rank().over(
+            partitionBy(USERS.REGION)
+                .orderBy(sum(ORDERS.AMOUNT).desc())
+        ).as("rank_in_region")
+    )
+    .from(USERS)
+    .join(ORDERS).on(USERS.ID.eq(ORDERS.USER_ID))
+    .groupBy(USERS.ID, USERS.NAME, USERS.REGION)
+    .fetch();
+
+// CTE (Common Table Expression):
+// WITH top_users AS (SELECT user_id, sum(amount) AS total FROM orders GROUP BY user_id)
+// SELECT u.name, t.total FROM users u JOIN top_users t ON u.id = t.user_id
+CommonTableExpression&lt;?&gt; topUsers = name("top_users")
+    .as(dsl.select(ORDERS.USER_ID, sum(ORDERS.AMOUNT).as("total"))
+          .from(ORDERS)
+          .groupBy(ORDERS.USER_ID));
+
+Result&lt;?&gt; vips = dsl
+    .with(topUsers)
+    .select(USERS.NAME, field("top_users.total"))
+    .from(USERS)
+    .join(topUsers).on(USERS.ID.eq(field("top_users.user_id", Long.class)))
+    .fetch();</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>When to choose JOOQ over QueryDSL:</strong> Reach for JOOQ when you need SQL features that JPQL/JPA cannot represent — window functions (<code>RANK()</code>, <code>LAG()</code>, <code>LEAD()</code>), recursive CTEs, complex <code>GROUP BY ROLLUP</code>, or database-specific functions like PostgreSQL's <code>jsonb_agg</code>, <code>array_agg</code>, or <code>generate_series</code>. Also choose JOOQ when your team thinks in SQL-first terms and the DB schema is the single source of truth (exactly like the Prisma workflow). For standard CRUD + multi-filter dynamic queries, QueryDSL is simpler to set up.
+    </div>
+  </div>
+
+  <!-- SECTION 8: QUERYDSL VS SPECIFICATIONS -->
+  <div class="section">
+    <h2><span class="num">8</span> QueryDSL vs Spring Data Specifications</h2>
+    <p class="section-intro">You covered Spring Data Specifications on Day 10. Both tools solve the dynamic query problem. Seeing the same query written both ways makes the trade-offs concrete.</p>
+
+    <h3>Same Query — Two Approaches</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Spring Data Specifications (Day 10)</div>
+        <pre><code class="language-java">// Specification class
+public class UserSpec {
+    public static Specification&lt;User&gt; hasName(String name) {
+        // 'name' is still a plain string — root.get("name")
+        return (root, query, cb) -&gt;
+            cb.like(cb.lower(root.get("name")),
+                    "%" + name.toLowerCase() + "%");
+    }
+    public static Specification&lt;User&gt; isActive() {
+        return (root, query, cb) -&gt;
+            cb.equal(root.get("status"), UserStatus.ACTIVE);
+    }
+}
+
+// Service usage
+Specification&lt;User&gt; spec = Specification
+    .where(UserSpec.hasName("john"))
+    .and(UserSpec.isActive());
+
+return userRepository.findAll(spec,
+    PageRequest.of(0, 20, Sort.by("createdAt").desc()));
+
+// Rename 'name' to 'fullName' in User entity:
+// root.get("name") STILL COMPILES but fails at runtime.</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">QueryDSL BooleanBuilder</div>
+        <pre><code class="language-java">// No separate class needed — inline or in a repo impl
+QUser user = QUser.user;
+BooleanBuilder builder = new BooleanBuilder();
+
+// user.name is a typed StringPath — not a string
+builder.and(user.name.containsIgnoreCase("john"));
+builder.and(user.status.eq(UserStatus.ACTIVE));
+
+List&lt;User&gt; result = queryFactory
+    .selectFrom(user)
+    .where(builder)
+    .orderBy(user.createdAt.desc())
+    .offset(0).limit(20)
+    .fetch();
+
+// Rename 'name' to 'fullName' in User entity:
+// APT regenerates QUser → user.name NO LONGER EXISTS
+// COMPILE ERROR immediately — not a 3am production alert.</code></pre>
+      </div>
+    </div>
+
+    <table class="styled-table">
+      <thead><tr><th>Criterion</th><th>Specifications</th><th>QueryDSL</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Field name safety</strong></td><td>String-based <code>root.get("name")</code> — breaks silently on rename</td><td>Typed path <code>user.name</code> — compile error on rename</td></tr>
+        <tr><td><strong>Readability</strong></td><td>Verbose Criteria API lambda syntax</td><td>Fluent, SQL-like — easy to read and review</td></tr>
+        <tr><td><strong>Setup cost</strong></td><td>Zero — built into Spring Data JPA</td><td>APT plugin + JPAQueryFactory bean required</td></tr>
+        <tr><td><strong>Join support</strong></td><td>Manual <code>root.join()</code> — verbose</td><td>Fluent <code>.leftJoin().fetchJoin()</code> — clean</td></tr>
+        <tr><td><strong>DTO projections</strong></td><td>Not built-in for Specification queries</td><td>First-class — bean/constructor/@QueryProjection</td></tr>
+        <tr><td><strong>Spring Data integration</strong></td><td>Native — JpaSpecificationExecutor</td><td>Via QuerydslPredicateExecutor or custom repo</td></tr>
+        <tr><td><strong>Best for</strong></td><td>Simple filtering, minimizing dependencies, existing Spring Data repos</td><td>Complex queries, projections, refactor-safe field names</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>Pragmatic rule of thumb:</strong> For a new project, start with Spring Data Specifications if the team is already comfortable with it — it requires no extra setup. Switch to QueryDSL when you hit one of these pain points: you need DTO projections in the same query, you have complex fetch joins, or you are constantly bitten by renaming entities and not catching broken JPQL until runtime. From a TypeScript background, QueryDSL's compile-time safety will feel more natural — similar to how TypeScript caught your bugs before they reached the browser.
+    </div>
+  </div>
+
+  <!-- SECTION 9: REAL-WORLD EXAMPLE -->
+  <div class="section">
+    <h2><span class="num">9</span> Real-World Example: Complete User Search API</h2>
+    <p class="section-intro">The complete vertical slice — criteria DTO, QueryDSL repository, service layer, REST controller. This is what a production user search API looks like with QueryDSL. For Node.js context: this replaces the pattern of Express route &rarr; Knex query builder &rarr; DTO mapping.</p>
+
+    <h3>1. UserSearchCriteria DTO (all fields optional)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserSearchCriteria.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// TypeScript equivalent: Partial&lt;UserSearchFilters&gt;
+// All fields null by default — null means "no filter on this field"
+public record UserSearchCriteria(
+    String name,             // ILIKE '%name%'
+    String email,            // exact match
+    String role,             // exact enum match (ADMIN, USER, MODERATOR)
+    LocalDate createdFrom,   // createdAt &gt;= createdFrom (start of day)
+    LocalDate createdTo,     // createdAt &lt;= createdTo   (end of day)
+    Boolean isActive,        // exact boolean match
+    Integer minAge,          // age &gt;= minAge
+    Integer maxAge           // age &lt;= maxAge
+) {}</code></pre>
+    </div>
+
+    <h3>2. UserDto with @QueryProjection</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserDto.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Getter
+public class UserDto {
+    private final Long id;
+    private final String name;
+    private final String email;
+    private final String role;
+    private final LocalDateTime createdAt;
+    private final Boolean isActive;
+
+    @QueryProjection  // APT generates QUserDto — enables compile-time safe projection
+    public UserDto(Long id, String name, String email,
+                   String role, LocalDateTime createdAt, Boolean isActive) {
+        this.id        = id;
+        this.name      = name;
+        this.email     = email;
+        this.role      = role;
+        this.createdAt = createdAt;
+        this.isActive  = isActive;
+    }
+}</code></pre>
+    </div>
+
+    <h3>3. UserQueryRepository (Interface + Implementation)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserQueryRepository.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Interface
+public interface UserQueryRepository {
+    Page&lt;UserDto&gt; search(UserSearchCriteria criteria, Pageable pageable);
+    long countByCriteria(UserSearchCriteria criteria);
+}
+
+// Implementation
+@Repository
+@RequiredArgsConstructor
+public class UserQueryRepositoryImpl implements UserQueryRepository {
+
+    private final JPAQueryFactory queryFactory;
+
+    @Override
+    public Page&lt;UserDto&gt; search(UserSearchCriteria c, Pageable pageable) {
+        QUser user = QUser.user;
+        BooleanBuilder predicate = buildPredicate(c, user);
+
+        // Data query — projects directly to DTO, no full entity load
+        List&lt;UserDto&gt; content = queryFactory
+            .select(new QUserDto(
+                user.id, user.name, user.email,
+                user.role.stringValue(), user.createdAt, user.isActive
+            ))
+            .from(user)
+            .where(predicate)
+            .orderBy(buildOrderSpecifiers(pageable.getSort(), user))
+            .offset(pageable.getOffset())
+            .limit(pageable.getPageSize())
+            .fetch();
+
+        // Count query — separate query for Page metadata
+        Long total = queryFactory
+            .select(user.count())
+            .from(user)
+            .where(predicate)
+            .fetchOne();
+
+        return new PageImpl&lt;&gt;(content, pageable, total != null ? total : 0L);
+    }
+
+    @Override
+    public long countByCriteria(UserSearchCriteria c) {
+        Long count = queryFactory
+            .select(QUser.user.count())
+            .from(QUser.user)
+            .where(buildPredicate(c, QUser.user))
+            .fetchOne();
+        return count != null ? count : 0L;
+    }
+
+    // All filter logic centralized — single place to add/modify filters
+    private BooleanBuilder buildPredicate(UserSearchCriteria c, QUser user) {
+        BooleanBuilder b = new BooleanBuilder();
+
+        if (c.name() != null &amp;&amp; !c.name().isBlank())
+            b.and(user.name.containsIgnoreCase(c.name().trim()));
+        if (c.email() != null)
+            b.and(user.email.equalsIgnoreCase(c.email().trim()));
+        if (c.role() != null)
+            b.and(user.role.stringValue().equalsIgnoreCase(c.role()));
+        if (c.createdFrom() != null)
+            b.and(user.createdAt.goe(c.createdFrom().atStartOfDay()));
+        if (c.createdTo() != null)
+            b.and(user.createdAt.loe(c.createdTo().atTime(23, 59, 59)));
+        if (c.isActive() != null)
+            b.and(user.isActive.eq(c.isActive()));
+        if (c.minAge() != null)
+            b.and(user.age.goe(c.minAge()));
+        if (c.maxAge() != null)
+            b.and(user.age.loe(c.maxAge()));
+
+        return b;
+    }
+
+    private OrderSpecifier&lt;?&gt;[] buildOrderSpecifiers(Sort sort, QUser user) {
+        return sort.stream()
+            .map(o -&gt; switch (o.getProperty()) {
+                case "name"      -&gt; o.isAscending() ? user.name.asc()      : user.name.desc();
+                case "email"     -&gt; o.isAscending() ? user.email.asc()     : user.email.desc();
+                case "createdAt" -&gt; o.isAscending() ? user.createdAt.asc() : user.createdAt.desc();
+                case "age"       -&gt; o.isAscending() ? user.age.asc()       : user.age.desc();
+                default          -&gt; user.id.asc();
+            })
+            .toArray(OrderSpecifier[]::new);
+    }
+}</code></pre>
+    </div>
+
+    <h3>4. Service Layer</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserSearchService.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class UserSearchService {
+
+    private final UserQueryRepository userQueryRepository;
+
+    public Page&lt;UserDto&gt; searchUsers(UserSearchCriteria criteria, Pageable pageable) {
+        // Enforce maximum page size — never allow unbounded queries from client
+        if (pageable.getPageSize() &gt; 100) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Maximum page size is 100. Requested: " + pageable.getPageSize()
+            );
+        }
+        return userQueryRepository.search(criteria, pageable);
+    }
+
+    public long countUsers(UserSearchCriteria criteria) {
+        return userQueryRepository.countByCriteria(criteria);
+    }
+}</code></pre>
+    </div>
+
+    <h3>5. REST Controller with @RequestParam Binding</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserSearchController.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+public class UserSearchController {
+
+    private final UserSearchService userSearchService;
+
+    // GET /api/v1/users/search?name=john&amp;role=ADMIN&amp;isActive=true&amp;page=0&amp;size=20&amp;sortBy=createdAt&amp;direction=desc
+    @GetMapping("/search")
+    public ResponseEntity&lt;Page&lt;UserDto&gt;&gt; search(
+            // All filter params optional — null if not provided
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String role,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdTo,
+            @RequestParam(required = false) Boolean isActive,
+            @RequestParam(required = false) Integer minAge,
+            @RequestParam(required = false) Integer maxAge,
+            // Pagination params with safe defaults
+            @RequestParam(defaultValue = "0")         int page,
+            @RequestParam(defaultValue = "20")        int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc")      String direction) {
+
+        // Whitelist sort fields — never trust client strings for ORDER BY
+        Set&lt;String&gt; allowedSortFields = Set.of("id", "name", "email", "createdAt", "age");
+        if (!allowedSortFields.contains(sortBy)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Invalid sort field: " + sortBy + ". Allowed: " + allowedSortFields
+            );
+        }
+
+        UserSearchCriteria criteria = new UserSearchCriteria(
+            name, email, role, createdFrom, createdTo, isActive, minAge, maxAge
+        );
+
+        Pageable pageable = PageRequest.of(
+            page, size,
+            Sort.by(Sort.Direction.fromString(direction), sortBy)
+        );
+
+        return ResponseEntity.ok(userSearchService.searchUsers(criteria, pageable));
+    }
+
+    @GetMapping("/search/count")
+    public ResponseEntity&lt;Map&lt;String, Long&gt;&gt; count(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String role,
+            @RequestParam(required = false) Boolean isActive) {
+
+        UserSearchCriteria criteria = new UserSearchCriteria(
+            name, null, role, null, null, isActive, null, null
+        );
+        return ResponseEntity.ok(Map.of("count", userSearchService.countUsers(criteria)));
+    }
+}
+
+// Example requests:
+// GET /api/v1/users/search
+// GET /api/v1/users/search?name=john
+// GET /api/v1/users/search?role=ADMIN&amp;isActive=true&amp;page=0&amp;size=10
+// GET /api/v1/users/search?createdFrom=2024-01-01&amp;createdTo=2024-12-31&amp;sortBy=name&amp;direction=asc
+// GET /api/v1/users/search?minAge=25&amp;maxAge=40&amp;role=USER&amp;page=1&amp;size=50</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 10: GOTCHAS -->
+  <div class="section">
+    <h2><span class="num">10</span> Common Mistakes &amp; Gotchas</h2>
+    <p class="section-intro">Mistakes that waste hours in production. Most are non-obvious until you hit them for the first time.</p>
+
+    <div class="gotcha-list">
+      <div class="gotcha danger">
+        <strong>Gotcha 1: Q-classes out of date after entity changes</strong>
+        <p>You add a new field to <code>User.java</code>. Your <code>QUser.java</code> is stale — the new field does not exist on it yet. You write <code>user.newField.eq(value)</code> and see a compile error that looks mysterious. Fix: run <code>mvn compile</code> or trigger IDE rebuild after any entity change. In CI/CD: ensure <code>mvn compile</code> runs before <code>mvn test</code> in your pipeline. Stale Q-classes are the most common source of QueryDSL confusion on new projects.</p>
+      </div>
+      <div class="gotcha danger">
+        <strong>Gotcha 2: Cartesian product from multiple collection fetch joins</strong>
+        <p>Fetch-joining two collections in one query — e.g., <code>leftJoin(user.roles, role).fetchJoin().leftJoin(user.posts, post).fetchJoin()</code> — produces a Cartesian product. A user with 3 roles and 10 posts returns 30 duplicate User rows. Fix: only fetch-join one collection per query. For multiple collections, use separate queries or configure <code>@BatchSize</code> on the collections. Always add <code>.distinct()</code> after any collection fetch join.</p>
+      </div>
+      <div class="gotcha warning">
+        <strong>Gotcha 3: Mixing QueryDSL predicates with Spring Data method name queries</strong>
+        <p>You cannot use QueryDSL predicates in Spring Data derived method names like <code>findByName(QUser.user.name.eq("test"))</code>. They are completely separate mechanisms. Spring Data method name resolution only accepts plain Java values as parameters. Use QueryDSL through <code>JPAQueryFactory</code> directly or through <code>QuerydslPredicateExecutor.findAll(Predicate, Pageable)</code> — never in derived query method signatures.</p>
+      </div>
+      <div class="gotcha warning">
+        <strong>Gotcha 4: JOOQ bypasses the JPA EntityManager</strong>
+        <p>JOOQ executes SQL via JDBC directly — it does not go through JPA. If you mix JOOQ reads with JPA writes in the same <code>@Transactional</code> method, the JPA first-level cache (identity map) is not aware of JOOQ's changes. JPA inserts not yet flushed to the DB are invisible to JOOQ queries. Fix: call <code>entityManager.flush()</code> before any JOOQ read that must see JPA changes, or keep JPA and JOOQ concerns in separate service methods.</p>
+      </div>
+      <div class="gotcha warning">
+        <strong>Gotcha 5: Empty BooleanBuilder returns ALL rows</strong>
+        <p>An empty <code>BooleanBuilder</code> produces no WHERE clause. If every optional filter is null (client sends no query params), your search endpoint silently becomes <code>SELECT * FROM users</code> with no limit. Fix: always enforce pagination (<code>.limit(pageable.getPageSize())</code> is required) and validate maximum page size in the service layer (reject <code>size &gt; 100</code>). A bounded page query on a table with millions of rows is safe; an unbounded query is not.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (90 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — QueryDSL Setup and Basic Queries (30 min)</div>
+        <div class="task-title">Add QueryDSL to your project and write your first typed queries</div>
+        <div class="task-desc">Add the querydsl-jpa and querydsl-apt Maven dependencies plus the APT plugin to pom.xml. Run mvn compile and verify QUser.java appears in target/generated-sources/java. Mark that directory as a Sources Root in IntelliJ. Create a JPAQueryFactory bean. Write a UserQueryRepository with three queries: (1) find all active users, (2) find users whose name contains a given string (case-insensitive), (3) find users with age between minAge and maxAge. Wire each to a test endpoint and verify the SQL with show-sql: true.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Dynamic Search with BooleanBuilder + Pagination (40 min)</div>
+        <div class="task-title">Build the full multi-filter paginated search API with QueryDSL</div>
+        <div class="task-desc">Implement the complete UserSearchCriteria + UserQueryRepositoryImpl from Section 9 above. Include both the data query (with QUserDto projection) and the count query, wrapped in PageImpl. Wire it to a GET /api/v1/users/search controller endpoint with all optional @RequestParam fields. Test with: (1) no filters — returns page 1, (2) name=john — filter applies, (3) role=ADMIN and isActive=true together, (4) page=0 and size=5 and sortBy=name and direction=asc — verify correct SQL ORDER BY and LIMIT. Enable show-sql: true to inspect each generated query.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — @QueryProjection vs Projections.constructor() (20 min)</div>
+        <div class="task-title">Experience the compile-time safety difference hands-on</div>
+        <div class="task-desc">Start with Projections.constructor() — write a query projecting to UserSummaryDto(Long id, String name, String email). Then add a new field (String phone) to UserSummaryDto's constructor without updating the query — notice the constructor() version DOES NOT fail to compile (runtime error). Switch to @QueryProjection: annotate the constructor, run mvn compile to generate QUserSummaryDto, then update the query to use new QUserSummaryDto(user.id, user.name, user.email). Now add the phone field to the constructor but NOT to the query — observe the COMPILE error. This is the core value proposition of @QueryProjection.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the advantage of QueryDSL over JPQL?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          JPQL uses string literals for field and entity names. For example: <code>"SELECT u FROM User u WHERE u.name = :name"</code>. If you rename the field <code>name</code> to <code>fullName</code> in the <code>User</code> entity, the JPQL string still compiles without error but throws a runtime exception when the query executes. That bug surfaces in production or tests — not at build time.<br><br>
+          QueryDSL generates typed Q-classes from JPA entities at compile time via APT. Field references become typed Java objects — <code>user.name</code> (a <code>StringPath</code>) rather than the string <code>"u.name"</code>. If you rename the entity field, the APT-generated <code>QUser</code> no longer has a <code>name</code> property, so every QueryDSL query that referenced it fails to compile immediately. For engineers coming from TypeScript, this is exactly the same as how renaming a property in a TypeScript interface immediately surfaces every broken usage as a type error — before you push to CI.
+          <br><br>Beyond rename safety, QueryDSL's BooleanBuilder makes dynamic multi-optional-filter queries far cleaner than string concatenation in JPQL, and it has first-class support for DTO projections that generate minimal SELECT columns.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between QueryDSL and Spring Data Specifications?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Both solve the same core problem — building dynamic queries from multiple optional filter parameters — but differ in setup cost, type safety, and capability.<br><br>
+          <strong>Spring Data Specifications</strong> are built into Spring Data JPA (zero extra setup). They use JPA Criteria API lambdas and are composable with <code>Specification.where(null).and(spec)</code>. However, field names inside a Specification are still plain strings — <code>root.get("name")</code> — which compiles even if the entity field no longer exists, silently breaking at runtime.<br><br>
+          <strong>QueryDSL</strong> requires the APT plugin setup and Q-class generation. It provides fully typed field paths (<code>user.name</code>, <code>user.status</code>) enforced at compile time. It natively supports projections (mapping query results directly to DTOs in one query), has a more readable fluent API, and handles complex fetch joins more clearly than the Criteria API. Choose Specifications when you want minimal setup and simple filtering on an existing project. Choose QueryDSL when you need projection support, complex joins, or want the best possible refactoring safety.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>When would you choose JOOQ over QueryDSL?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Choose JOOQ when your queries require SQL features that JPA/JPQL cannot represent. Specific scenarios where JOOQ wins:<br><br>
+          (1) <strong>Window functions</strong> — <code>RANK() OVER (PARTITION BY region ORDER BY revenue DESC)</code>. JOOQ expresses these natively; QueryDSL cannot generate them. (2) <strong>Recursive CTEs</strong> — <code>WITH RECURSIVE</code> for hierarchical data (org charts, category trees). (3) <strong>Database-specific functions</strong> — PostgreSQL's <code>jsonb_agg</code>, <code>array_agg</code>, <code>generate_series</code>, or <code>ON CONFLICT DO UPDATE</code> upserts. (4) <strong>Complex multi-level GROUP BY / HAVING</strong> with several aggregations. (5) <strong>Database-first teams</strong> — if your workflow is schema-first (DB schema is the source of truth) and you generate code from it, JOOQ fits exactly like the Prisma workflow: schema drives types, not Java entities.<br><br>
+          For standard CRUD, multi-filter dynamic queries, and apps using JPA entities heavily, QueryDSL is simpler to set up and integrates more naturally with Spring Data. The two tools are complementary — some teams use QueryDSL for entity queries and JOOQ for complex reporting queries in the same project.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you implement dynamic search with multiple optional filters in Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Two main patterns in Spring Boot:<br><br>
+          <strong>Option 1 — Spring Data Specifications:</strong> Make the repository extend <code>JpaSpecificationExecutor&lt;Entity&gt;</code>. Create a class of static factory methods, each returning a <code>Specification&lt;Entity&gt;</code> for one filter criterion using the JPA Criteria API. In the service, start with <code>Specification.where(null)</code> and conditionally call <code>.and(spec)</code> for each non-null filter parameter. Pass the composed spec to <code>repository.findAll(spec, pageable)</code> — Spring generates a single SQL WHERE clause and handles the COUNT query for Page metadata.<br><br>
+          <strong>Option 2 — QueryDSL BooleanBuilder:</strong> Register a <code>JPAQueryFactory</code> bean. In the custom repository implementation, create a <code>BooleanBuilder</code>, then conditionally call <code>builder.and(user.field.condition())</code> for each non-null filter. Execute two queries: one for the data page (<code>queryFactory.select(...).from(user).where(builder).offset(...).limit(...).fetch()</code>), one for the total count. Wrap in <code>PageImpl</code>.<br><br>
+          In both cases, critical invariants are: validate and cap the page size (reject size &gt; 100), whitelist allowed sort field names, and always apply a LIMIT so that empty filters never return unbounded results.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the N+1 problem and how does QueryDSL's fetch join solve it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The N+1 problem occurs when fetching a list of N entities that have lazy-loaded associations. Loading N users fires 1 SQL query to retrieve the users. Then, when application code accesses each user's lazy collection (for example, <code>user.getRoles()</code> in a loop), JPA fires one additional SQL query per user — N extra queries. With 100 users, this is 101 queries. With 1000 users, 1001 queries. At scale this is catastrophic for database connection pools and response latency.<br><br>
+          QueryDSL's <code>.leftJoin(user.roles, role).fetchJoin()</code> instructs JPA to use a SQL LEFT JOIN to load the <code>roles</code> collection in the same query as the users. This reduces 101 queries to 1. The <code>fetchJoin()</code> suffix is what tells JPA to eagerly initialize the collection — without it, the join is still present in the SQL but the collection is not populated in the JPA context.<br><br>
+          Always add <code>.distinct()</code> after a collection fetch join to prevent duplicate parent rows (a user with 3 roles returns 3 rows from the JOIN — <code>distinct()</code> collapses them). For TypeScript engineers: this is identical to Prisma's <code>include: { roles: true }</code> which sends one batched query instead of a separate per-entity lookup. Verify your fix by enabling <code>spring.jpa.show-sql: true</code> and counting the SQL statements in the logs before and after adding the fetch join.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHASE 2 COMPLETE -->
+  <div class="phase-complete">
+    <h2>Phase 2 Complete!</h2>
+    <p class="subtitle">Days 6-11 — Data Layer Mastery. You now have the full toolkit for any data access pattern in Spring Boot.</p>
+    <div class="days-grid">
+      <div class="day-item">
+        <div class="day-label">Day 6</div>
+        <div class="day-topic">JPA Entities &amp; Relationships</div>
+      </div>
+      <div class="day-item">
+        <div class="day-label">Day 7</div>
+        <div class="day-topic">Spring Data JPA Repositories</div>
+      </div>
+      <div class="day-item">
+        <div class="day-label">Day 8</div>
+        <div class="day-topic">JPQL, @Query &amp; Native Queries</div>
+      </div>
+      <div class="day-item">
+        <div class="day-label">Day 9</div>
+        <div class="day-topic">Flyway Migrations &amp; Schema Evolution</div>
+      </div>
+      <div class="day-item">
+        <div class="day-label">Day 10</div>
+        <div class="day-topic">Pagination, Specifications &amp; Projections</div>
+      </div>
+      <div class="day-item">
+        <div class="day-label">Day 11</div>
+        <div class="day-topic">QueryDSL &amp; JOOQ Advanced Querying</div>
+      </div>
+    </div>
+    <p style="opacity:0.8;font-size:0.88rem;margin:20px 0 8px;">You can now build any data access pattern in Spring Boot — from simple CRUD to compile-time safe dynamic multi-filter APIs with projections and pagination. Phase 3 covers Security: Spring Security, JWT authentication, OAuth2, and role-based access control.</p>
+    <a href="spring-boot-30day-plan.html" class="next-phase-btn">Start Phase 3: Security &amp; Auth &#8594;</a>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day10.html" class="bottom-btn">&#8592; Day 10: Pagination &amp; Specifications</a>
+    <a href="spring-boot-30day-plan.html" class="bottom-btn next">Phase 3: Security &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+  }
+</script>
+</body>
+</html>

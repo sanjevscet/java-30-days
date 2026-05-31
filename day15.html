@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 15 — OAuth2 &amp; OpenID Connect | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* OAuth2 roles diagram */
+    .oauth-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+    .oauth-role-card { border-radius: 10px; padding: 16px; text-align: center; }
+    .oauth-role-card.owner { background: var(--blue-light); border: 2px solid var(--blue); }
+    .oauth-role-card.client { background: var(--orange-light); border: 2px solid var(--orange); }
+    .oauth-role-card.auth { background: var(--yellow-light); border: 2px solid var(--yellow); }
+    .oauth-role-card.resource { background: var(--green-light); border: 2px solid var(--green); }
+    .oauth-role-label { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .oauth-role-label.owner { color: var(--blue); }
+    .oauth-role-label.client { color: var(--orange); }
+    .oauth-role-label.auth { color: #92400e; }
+    .oauth-role-label.resource { color: var(--green-dark); }
+    .oauth-role-name { font-weight: 700; font-size: 0.88rem; margin-bottom: 4px; }
+    .oauth-role-example { font-size: 0.75rem; opacity: 0.8; }
+
+    /* Grant type cards */
+    .grant-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 16px 0; }
+    .grant-card { border-radius: 10px; overflow: hidden; border: 2px solid var(--gray-200); }
+    .grant-card-header { padding: 10px 14px; font-weight: 800; font-size: 0.82rem; }
+    .grant-card-header.code { background: var(--green); color: #fff; }
+    .grant-card-header.client-cred { background: var(--blue); color: #fff; }
+    .grant-card-header.device { background: var(--orange); color: #fff; }
+    .grant-card-header.implicit { background: #6b7280; color: #fff; }
+    .grant-card-body { padding: 12px 14px; font-size: 0.8rem; background: var(--gray-50); }
+    .grant-card-body li { margin-bottom: 4px; margin-left: 14px; }
+    .deprecated-badge { display: inline-block; background: var(--red); color: #fff; font-size: 0.65rem; font-weight: 800; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+
+    /* Authorization Code Flow steps */
+    .flow-steps { display: flex; flex-direction: column; gap: 0; }
+    .flow-step { display: flex; align-items: flex-start; gap: 14px; }
+    .flow-step-connector { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+    .flow-step-num { width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; flex-shrink: 0; }
+    .flow-step-line { width: 2px; height: 24px; background: var(--gray-200); }
+    .flow-step-content { padding: 4px 0 18px; }
+    .flow-step-title { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); margin-bottom: 2px; }
+    .flow-step-detail { font-size: 0.78rem; color: var(--gray-500); }
+
+    /* Token comparison */
+    .token-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .token-compare { grid-template-columns: 1fr; } }
+    .token-card { border-radius: 10px; padding: 18px; }
+    .token-card.access { background: var(--blue-light); border: 2px solid var(--blue); }
+    .token-card.id { background: var(--orange-light); border: 2px solid var(--orange); }
+    .token-card-title { font-weight: 800; font-size: 0.88rem; margin-bottom: 8px; }
+    .token-card.access .token-card-title { color: var(--blue); }
+    .token-card.id .token-card-title { color: var(--orange); }
+    .token-card ul { list-style: none; font-size: 0.8rem; }
+    .token-card ul li { padding: 3px 0; }
+    .token-card ul li::before { content: '- '; }
+
+    /* Client vs Resource Server comparison */
+    .role-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .role-compare { grid-template-columns: 1fr; } }
+    .role-card { border-radius: 10px; padding: 18px; }
+    .role-card.client { background: var(--green-light); border: 2px solid var(--green); }
+    .role-card.server { background: var(--blue-light); border: 2px solid var(--blue); }
+    .role-card-title { font-weight: 800; font-size: 0.9rem; margin-bottom: 8px; }
+    .role-card.client .role-card-title { color: var(--green-dark); }
+    .role-card.server .role-card-title { color: var(--blue); }
+    .role-card ul { list-style: none; font-size: 0.82rem; }
+    .role-card ul li { padding: 3px 0; }
+    .role-card ul li::before { content: '+ '; font-weight: 700; }
+
+    /* PKCE diagram */
+    .pkce-flow { display: flex; flex-direction: column; gap: 6px; }
+    .pkce-step { border-radius: 8px; padding: 10px 16px; font-size: 0.82rem; }
+    .pkce-step.browser { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .pkce-step.server { background: var(--green-light); border-left: 4px solid var(--green); }
+    .pkce-step.auth { background: var(--orange-light); border-left: 4px solid var(--orange); }
+    .pkce-step strong { font-weight: 700; }
+
+    /* Mistake boxes */
+    .mistake-list { display: flex; flex-direction: column; gap: 12px; }
+    .mistake { background: var(--red-light); border: 1px solid #fca5a5; border-left: 4px solid var(--red); border-radius: 10px; padding: 14px 18px; font-size: 0.87rem; }
+    .mistake strong { color: var(--red); display: block; margin-bottom: 4px; font-size: 0.88rem; }
+
+    /* Phase complete celebration */
+    .phase-complete { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 100%); border-radius: var(--radius); padding: 36px 32px; margin-bottom: 24px; color: #fff; text-align: center; position: relative; overflow: hidden; }
+    .phase-complete::before { content: ''; position: absolute; top: -40px; right: -40px; width: 160px; height: 160px; background: rgba(109,179,63,0.15); border-radius: 50%; }
+    .phase-complete::after { content: ''; position: absolute; bottom: -60px; left: -30px; width: 200px; height: 200px; background: rgba(109,179,63,0.08); border-radius: 50%; }
+    .phase-badge-big { display: inline-block; background: #a8e063; color: #1a3a1a; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 14px; border-radius: 999px; margin-bottom: 16px; }
+    .phase-complete h2 { font-size: 1.7rem; font-weight: 800; color: #fff; margin-bottom: 10px; }
+    .phase-complete p { opacity: 0.85; font-size: 0.92rem; margin-bottom: 20px; }
+    .phase-days-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 20px 0; }
+    .phase-day-pill { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 10px 14px; text-align: left; }
+    .phase-day-pill .pill-day { font-size: 0.68rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+    .phase-day-pill .pill-title { font-size: 0.82rem; font-weight: 600; }
+    .phase-nav-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+    .phase-nav-btn { padding: 10px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; transition: all 0.2s; }
+    .phase-nav-btn.outline { background: transparent; border: 2px solid rgba(255,255,255,0.4); color: #fff; }
+    .phase-nav-btn.outline:hover { background: rgba(255,255,255,0.1); border-color: #fff; }
+    .phase-nav-btn.solid { background: #a8e063; border: 2px solid #a8e063; color: #1a3a1a; }
+    .phase-nav-btn.solid:hover { background: #6db33f; border-color: #6db33f; color: #fff; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 15 of 30</span>
+  <div class="nav-right">
+    <a href="day14.html" class="nav-btn">&#8592; Day 14</a>
+    <a href="day16.html" class="nav-btn">Day 16 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 3: Security &amp; Auth &bull; Day 15</div>
+  <h1>OAuth2 &amp; OpenID Connect</h1>
+  <div class="hero-sub">Delegate authentication to Google, GitHub, Keycloak, or any standards-compliant provider</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">OAuth2 Client</span>
+    <span class="hero-tag">Resource Server</span>
+    <span class="hero-tag">OIDC</span>
+    <span class="hero-tag">PKCE</span>
+    <span class="hero-tag">Keycloak</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand OAuth2's four roles and the delegation model</li>
+      <li>Know the four grant types and when to use each</li>
+      <li>Trace the Authorization Code flow end-to-end</li>
+      <li>Understand what OpenID Connect adds on top of OAuth2</li>
+      <li>Configure Spring Boot as an OAuth2 Client (Login with Google/GitHub)</li>
+      <li>Write a CustomOAuth2UserService to create local users on first login</li>
+      <li>Configure Spring Boot as an OAuth2 Resource Server (validate JWTs from Keycloak/Auth0)</li>
+      <li>Implement Client Credentials flow for service-to-service auth</li>
+      <li>Understand PKCE and why SPAs need it</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> What is OAuth2?</h2>
+    <p class="section-intro">OAuth2 solves the delegation problem: how do you let a third-party application access a user's resources without giving it the user's password? Instead of sharing credentials, OAuth2 issues limited-scope tokens that can be revoked without changing the user's password.</p>
+
+    <h3>The Delegation Problem</h3>
+    <p>Imagine a fitness app that wants to read your calendar to schedule workouts. Without OAuth2, the naive solution is: "Give us your Google password and we'll read your calendar." This is terrible — the app gets full access to everything, you cannot revoke access without changing your password, and if the fitness app is breached, your Google account is compromised.</p>
+    <p>OAuth2's answer: Google issues a token scoped to <em>only</em> calendar read access. The fitness app uses this token. You can revoke it from Google's security settings anytime without touching your password.</p>
+
+    <h3>Node.js Parallel: passport.js OAuth2 Strategies</h3>
+    <p>In Node.js you likely used passport.js with <code>passport-google-oauth20</code> or <code>passport-github2</code>. You registered a strategy, provided a callback URL, and implemented a <code>verify</code> callback to create or find the user in your DB. Spring Boot's OAuth2 support does the same thing but through configuration — the boilerplate is eliminated.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — passport-google-oauth20</div>
+        <pre><code class="language-javascript">passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL: '/auth/google/callback'
+  },
+  async (accessToken, refreshToken, profile, done) => {
+    // Find or create user in DB
+    let user = await User.findOne({
+      googleId: profile.id
+    });
+    if (!user) {
+      user = await User.create({
+        googleId: profile.id,
+        email: profile.emails[0].value,
+        name: profile.displayName
+      });
+    }
+    return done(null, user);
+  }
+));
+
+// Routes
+app.get('/auth/google',
+  passport.authenticate('google', {
+    scope: ['profile', 'email']
+  }));
+
+app.get('/auth/google/callback',
+  passport.authenticate('google', {
+    failureRedirect: '/login'
+  }),
+  (req, res) => res.redirect('/dashboard'));</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot — OAuth2 Client</div>
+        <pre><code class="language-yaml"># application.yml — most boilerplate eliminated
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid,profile,email
+</code></pre>
+        <pre><code class="language-java">// SecurityConfig.java
+http.oauth2Login(oauth2 -> oauth2
+    .userInfoEndpoint(u -> u
+        .userService(customOAuth2UserService))
+    .successHandler(successHandler)
+);
+// Spring handles redirect, code exchange,
+// token fetching, and user info automatically
+// You just implement what to DO with the user</code></pre>
+      </div>
+    </div>
+
+    <h3>The Four OAuth2 Roles</h3>
+    <div class="oauth-roles">
+      <div class="oauth-role-card owner">
+        <div class="oauth-role-label owner">Role 1</div>
+        <div class="oauth-role-name">Resource Owner</div>
+        <div class="oauth-role-example">The user — owns the data and grants permission</div>
+      </div>
+      <div class="oauth-role-card client">
+        <div class="oauth-role-label client">Role 2</div>
+        <div class="oauth-role-name">Client</div>
+        <div class="oauth-role-example">Your app — wants access to the user's resources</div>
+      </div>
+      <div class="oauth-role-card auth">
+        <div class="oauth-role-label auth">Role 3</div>
+        <div class="oauth-role-name">Authorization Server</div>
+        <div class="oauth-role-example">Google, GitHub, Keycloak — issues tokens</div>
+      </div>
+      <div class="oauth-role-card resource">
+        <div class="oauth-role-label resource">Role 4</div>
+        <div class="oauth-role-name">Resource Server</div>
+        <div class="oauth-role-example">Google's API, your API — holds the protected data</div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>OAuth2 vs OIDC — Critical Distinction:</strong> OAuth2 is an <em>authorization</em> protocol — it answers "can this app access this resource?" It does NOT authenticate users (prove who they are). OpenID Connect (OIDC) is a thin identity layer on top of OAuth2 that adds authentication — it answers "who is this user?" OIDC adds an <code>id_token</code> containing user identity claims. When you use "Login with Google," you are using OIDC (which uses OAuth2 underneath).
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> OAuth2 Grant Types</h2>
+    <p class="section-intro">Grant types define how a client obtains an access token. The right grant type depends on what kind of application you are building and whether a human user is involved. Use the wrong grant type and you create security vulnerabilities.</p>
+
+    <div class="grant-grid">
+      <div class="grant-card">
+        <div class="grant-card-header code">Authorization Code</div>
+        <div class="grant-card-body">
+          <ul>
+            <li>Web apps with a server side</li>
+            <li>Most secure — client secret stays on server</li>
+            <li>PKCE variant for SPAs and mobile</li>
+            <li>Use this for "Login with Google"</li>
+          </ul>
+        </div>
+      </div>
+      <div class="grant-card">
+        <div class="grant-card-header client-cred">Client Credentials</div>
+        <div class="grant-card-body">
+          <ul>
+            <li>Machine-to-machine (M2M)</li>
+            <li>No user involved</li>
+            <li>Microservice calling microservice</li>
+            <li>Background jobs, daemons</li>
+          </ul>
+        </div>
+      </div>
+      <div class="grant-card">
+        <div class="grant-card-header device">Device Code</div>
+        <div class="grant-card-body">
+          <ul>
+            <li>Devices without browsers</li>
+            <li>Smart TVs, CLI tools, IoT</li>
+            <li>User approves on a separate device</li>
+            <li>Less common in typical web APIs</li>
+          </ul>
+        </div>
+      </div>
+      <div class="grant-card">
+        <div class="grant-card-header implicit">Implicit <span class="deprecated-badge">DEPRECATED</span></div>
+        <div class="grant-card-body">
+          <ul>
+            <li>Tokens returned in URL fragment</li>
+            <li>No client secret, no code exchange</li>
+            <li>Vulnerable to token leakage</li>
+            <li>Use Authorization Code + PKCE instead</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box danger">
+      <strong>Never Use Implicit Flow:</strong> The Implicit grant type was designed for SPAs before PKCE existed. It returns the access token directly in the URL fragment which is logged in browser history and server logs. It has been deprecated by RFC 9700. Always use Authorization Code + PKCE for browser-based apps and mobile apps.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Authorization Code Flow — Step by Step</h2>
+    <p class="section-intro">The Authorization Code flow is the foundation of "Login with Google/GitHub/Facebook." Understanding each step helps you debug issues and design secure integrations. Spring Boot handles steps 2–6 automatically — you only need to implement what happens with the user data in step 7.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Authorization Code Flow — End to End</div>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="flow-step-connector">
+            <div class="flow-step-num">1</div>
+            <div class="flow-step-line"></div>
+          </div>
+          <div class="flow-step-content">
+            <div class="flow-step-title">User clicks "Login with Google" on your app</div>
+            <div class="flow-step-detail">Your app (the client) begins the OAuth2 flow.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-connector">
+            <div class="flow-step-num">2</div>
+            <div class="flow-step-line"></div>
+          </div>
+          <div class="flow-step-content">
+            <div class="flow-step-title">Browser redirects to Google with authorization parameters</div>
+            <div class="flow-step-detail">URL contains: <code>client_id</code>, <code>redirect_uri</code>, <code>scope=openid profile email</code>, <code>response_type=code</code>, <code>state</code> (CSRF token), and optionally <code>code_challenge</code> for PKCE.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-connector">
+            <div class="flow-step-num">3</div>
+            <div class="flow-step-line"></div>
+          </div>
+          <div class="flow-step-content">
+            <div class="flow-step-title">User authenticates at Google and grants consent</div>
+            <div class="flow-step-detail">Google shows its login page and the permissions consent screen. This happens entirely at Google — your app never sees the password.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-connector">
+            <div class="flow-step-num">4</div>
+            <div class="flow-step-line"></div>
+          </div>
+          <div class="flow-step-content">
+            <div class="flow-step-title">Google redirects back to your app with an authorization code</div>
+            <div class="flow-step-detail">Redirect to your <code>redirect_uri</code> with <code>?code=AUTHORIZATION_CODE&amp;state=STATE_TOKEN</code>. The code is short-lived (usually 60 seconds) and single-use. Validate the state parameter to prevent CSRF.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-connector">
+            <div class="flow-step-num">5</div>
+            <div class="flow-step-line"></div>
+          </div>
+          <div class="flow-step-content">
+            <div class="flow-step-title">Spring exchanges the authorization code for tokens (server-to-server)</div>
+            <div class="flow-step-detail">Spring makes a POST to Google's token endpoint with the code, client_id, and client_secret. This is a back-channel call — the client_secret is never exposed to the browser. Google returns an access_token, id_token, and optionally a refresh_token.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-connector">
+            <div class="flow-step-num">6</div>
+            <div class="flow-step-line"></div>
+          </div>
+          <div class="flow-step-content">
+            <div class="flow-step-title">Spring decodes the id_token and extracts user identity</div>
+            <div class="flow-step-detail">The id_token is a JWT containing claims: <code>sub</code> (unique user ID at Google), <code>email</code>, <code>name</code>, <code>picture</code>. Spring may also call the UserInfo endpoint for additional claims.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-connector">
+            <div class="flow-step-num">7</div>
+          </div>
+          <div class="flow-step-content">
+            <div class="flow-step-title">Your CustomOAuth2UserService runs — create or update local user</div>
+            <div class="flow-step-detail">This is where your application code runs. Look up the user by email or Google sub. If first login, create a local user record. Update last login time. Return the OAuth2User object. Spring then creates an authenticated session.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> OpenID Connect (OIDC) — Identity on Top of OAuth2</h2>
+    <p class="section-intro">OAuth2 alone cannot tell you WHO the user is — it only grants access to resources. OpenID Connect is a standardized identity layer on top of OAuth2 that adds the id_token containing verified user identity information.</p>
+
+    <div class="token-compare">
+      <div class="token-card access">
+        <div class="token-card-title">access_token (OAuth2)</div>
+        <ul>
+          <li>Authorizes access to resources</li>
+          <li>Opaque string OR JWT</li>
+          <li>Sent to Resource Server in Authorization header</li>
+          <li>Contains scopes (what is allowed)</li>
+          <li>Short-lived (minutes to hours)</li>
+          <li>Answer: "What can this client do?"</li>
+        </ul>
+      </div>
+      <div class="token-card id">
+        <div class="token-card-title">id_token (OIDC)</div>
+        <ul>
+          <li>Proves the user's identity</li>
+          <li>Always a JWT (signed by auth server)</li>
+          <li>Consumed by your app, not sent to APIs</li>
+          <li>Contains claims: sub, email, name, picture</li>
+          <li>Short-lived (typically 1 hour)</li>
+          <li>Answer: "Who is this user?"</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Standard OIDC Claims in the id_token</h3>
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Claim</th>
+          <th>Description</th>
+          <th>Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>sub</code></td>
+          <td>Subject — unique user ID at this provider (use as your foreign key)</td>
+          <td><code>10769150350006150715113082367</code></td>
+        </tr>
+        <tr>
+          <td><code>email</code></td>
+          <td>User's email address</td>
+          <td><code>alice@example.com</code></td>
+        </tr>
+        <tr>
+          <td><code>email_verified</code></td>
+          <td>Whether the email is verified by the provider</td>
+          <td><code>true</code></td>
+        </tr>
+        <tr>
+          <td><code>name</code></td>
+          <td>Full display name</td>
+          <td><code>Alice Smith</code></td>
+        </tr>
+        <tr>
+          <td><code>picture</code></td>
+          <td>URL of the user's profile photo</td>
+          <td><code>https://lh3.googleusercontent.com/...</code></td>
+        </tr>
+        <tr>
+          <td><code>iss</code></td>
+          <td>Issuer — which auth server issued this token</td>
+          <td><code>https://accounts.google.com</code></td>
+        </tr>
+        <tr>
+          <td><code>aud</code></td>
+          <td>Audience — which client this token is intended for</td>
+          <td>Your client_id</td>
+        </tr>
+        <tr>
+          <td><code>exp</code></td>
+          <td>Expiration timestamp</td>
+          <td><code>1717171717</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>Use sub, not email, as your foreign key:</strong> Users can change their email address. The <code>sub</code> claim is a permanent, stable identifier for a user at a specific provider. When linking a Google account to a local user in your database, store <code>googleId = sub</code> — not just the email. Email is useful as a display value and for matching existing accounts, but sub is the authoritative identifier.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> OAuth2 Client Setup — Login with Google &amp; GitHub</h2>
+    <p class="section-intro">Spring Boot's oauth2-client starter makes adding "Login with Google" or "Login with GitHub" a configuration exercise. Spring knows the well-known endpoints for major providers (Google, GitHub, Facebook, Okta) — you just supply the client ID and secret.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — OAuth2 Client Dependency<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-oauth2-client&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Google + GitHub OAuth2 Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          # Google — Spring has built-in knowledge of Google's endpoints
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}       # From Google Cloud Console
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid,profile,email           # openid triggers OIDC and gives id_token
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            # Default redirect: http://localhost:8080/login/oauth2/code/google
+
+          # GitHub
+          github:
+            client-id: ${GITHUB_CLIENT_ID}       # From GitHub Developer Settings
+            client-secret: ${GITHUB_CLIENT_SECRET}
+            scope: user:email,read:user
+            # GitHub does NOT support OIDC — no id_token, uses access_token + /user API
+
+        provider:
+          # For well-known providers (Google, GitHub, Facebook, Okta),
+          # Spring Boot already knows the endpoints — no provider config needed.
+
+          # For custom/enterprise providers, add provider config:
+          # my-company-sso:
+          #   issuer-uri: https://sso.mycompany.com
+          #   authorization-uri: https://sso.mycompany.com/oauth2/authorize
+          #   token-uri: https://sso.mycompany.com/oauth2/token
+          #   user-info-uri: https://sso.mycompany.com/oauth2/userinfo
+          #   jwk-set-uri: https://sso.mycompany.com/oauth2/jwks</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Where to get credentials:</strong> Google: Go to console.cloud.google.com &rarr; APIs &amp; Services &rarr; Credentials &rarr; Create OAuth 2.0 Client ID. Add <code>http://localhost:8080/login/oauth2/code/google</code> as an authorized redirect URI. GitHub: Go to github.com/settings/developers &rarr; New OAuth App. Set the callback URL to <code>http://localhost:8080/login/oauth2/code/github</code>.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> SecurityConfig for OAuth2 Login</h2>
+    <p class="section-intro">Adding oauth2Login() to your SecurityFilterChain enables the full Authorization Code flow. Spring auto-configures the redirect endpoints, code exchange, and user info fetching. You configure what happens on success or failure.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — SecurityConfig with oauth2Login()<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Autowired
+    private CustomOAuth2UserService customOAuth2UserService;
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable())
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/", "/login", "/error").permitAll()
+                .anyRequest().authenticated()
+            )
+            .oauth2Login(oauth2 -> oauth2
+                // Spring auto-creates /login/oauth2/code/{registrationId} endpoints
+                // Auto-creates /oauth2/authorization/{registrationId} redirect endpoints
+
+                // Use your custom service to handle the user info
+                .userInfoEndpoint(userInfo -> userInfo
+                    .userService(customOAuth2UserService)  // For non-OIDC providers (GitHub)
+                    // .oidcUserService(customOidcUserService) // For OIDC providers (Google)
+                )
+
+                // Where to go after successful login
+                .successHandler((request, response, authentication) -> {
+                    response.sendRedirect("/dashboard");
+                })
+
+                // Where to go after failed login
+                .failureHandler((request, response, exception) -> {
+                    response.sendRedirect("/login?error=oauth2_failure");
+                })
+            )
+            .logout(logout -> logout
+                .logoutSuccessUrl("/")
+                .invalidateHttpSession(true)
+                .clearAuthentication(true)
+            );
+
+        return http.build();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Spring auto-creates these URLs for free:</strong> <code>/oauth2/authorization/google</code> (starts the Google flow), <code>/oauth2/authorization/github</code> (starts the GitHub flow), <code>/login/oauth2/code/google</code> (Google's callback URL), <code>/login/oauth2/code/github</code> (GitHub's callback URL). Link to <code>/oauth2/authorization/google</code> in your login page as the "Login with Google" button.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Custom OAuth2UserService</h2>
+    <p class="section-intro">When a user logs in with Google for the first time, you need to create a local user record in your database. On subsequent logins, you update the last login time. This logic lives in a custom OAuth2UserService that Spring calls after fetching the user's info from the provider.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — CustomOAuth2UserService<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class CustomOAuth2UserService extends DefaultOAuth2UserService {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Override
+    public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
+        // Let Spring fetch the user info from the provider (calls the UserInfo endpoint)
+        OAuth2User oAuth2User = super.loadUser(userRequest);
+
+        // Extract the provider name ("google", "github")
+        String provider = userRequest.getClientRegistration().getRegistrationId();
+
+        // Extract attributes from the provider's user info response
+        Map&lt;String, Object&gt; attributes = oAuth2User.getAttributes();
+
+        String email = (String) attributes.get("email");
+        String name  = (String) attributes.get("name");
+
+        // For GitHub, email might be null if the user has a private email
+        // You may need to make an additional API call to get the primary email
+        if (email == null) {
+            throw new OAuth2AuthenticationException("Email not available from " + provider);
+        }
+
+        // Find existing user or create a new one
+        User user = userRepository.findByEmail(email)
+            .orElseGet(() -> createNewUser(email, name, provider));
+
+        // Update last login timestamp
+        user.setLastLoginAt(LocalDateTime.now());
+        userRepository.save(user);
+
+        // Return the OAuth2User — Spring uses this for the Authentication object
+        return oAuth2User;
+    }
+
+    private User createNewUser(String email, String name, String provider) {
+        User user = new User();
+        user.setEmail(email);
+        user.setName(name);
+        user.setProvider(provider);       // "google" or "github"
+        user.setEmailVerified(true);      // Google/GitHub have verified the email
+        user.setCreatedAt(LocalDateTime.now());
+
+        // Assign default role
+        Role userRole = roleRepository.findByName("USER")
+            .orElseThrow(() -> new RuntimeException("Default role USER not found"));
+        user.setRoles(Set.of(userRole));
+
+        return userRepository.save(user);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is the <code>verify</code> callback in passport.js: <code>async (accessToken, refreshToken, profile, done) => { ... }</code>. The same logic: look up user by email/provider ID, create if first time, update if returning user, call <code>done(null, user)</code>. Spring calls your <code>loadUser()</code> exactly when passport would call your verify callback.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> OAuth2 Resource Server — Protecting Your API</h2>
+    <p class="section-intro">While OAuth2 Client is "Login with Google" (your app IS the client), OAuth2 Resource Server is when YOUR API protects its endpoints by validating JWT tokens issued by an external Authorization Server (Keycloak, Auth0, AWS Cognito). This is the pattern for microservices where a dedicated auth server issues tokens.</p>
+
+    <div class="role-compare">
+      <div class="role-card client">
+        <div class="role-card-title">OAuth2 Client</div>
+        <ul>
+          <li>Your app redirects users to log in at Google/GitHub</li>
+          <li>Your app receives tokens from the auth server</li>
+          <li>Your app calls third-party APIs on behalf of the user</li>
+          <li>Starter: spring-boot-starter-oauth2-client</li>
+          <li>Use case: "Login with Google" button</li>
+        </ul>
+      </div>
+      <div class="role-card server">
+        <div class="role-card-title">OAuth2 Resource Server</div>
+        <ul>
+          <li>Your API validates JWT tokens from clients</li>
+          <li>The client got the token from Keycloak/Auth0</li>
+          <li>Your API is the protected resource</li>
+          <li>Starter: spring-boot-starter-oauth2-resource-server</li>
+          <li>Use case: Microservice API behind Keycloak</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — OAuth2 Resource Server Dependency<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-oauth2-resource-server&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Resource Server JWT Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Spring fetches the public keys from the well-known endpoint and validates JWTs
+          issuer-uri: https://your-keycloak.com/realms/myrealm
+          # OR for manual JWK Set URI:
+          # jwk-set-uri: https://your-keycloak.com/realms/myrealm/protocol/openid-connect/certs</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — SecurityConfig as Resource Server<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+public class ResourceServerConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/actuator/health").permitAll()
+                .anyRequest().authenticated()
+            )
+            // This replaces the custom JWT filter from Day 13
+            // Spring validates the JWT from the Authorization: Bearer header automatically
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwt -> jwt
+                    .jwtAuthenticationConverter(jwtAuthenticationConverter())
+                )
+            );
+
+        return http.build();
+    }
+
+    // Extract roles from Keycloak's JWT structure and map to Spring GrantedAuthority
+    @Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter converter = new JwtGrantedAuthoritiesConverter();
+
+        // Keycloak puts roles inside realm_access.roles claim
+        // Adjust claim name based on your auth server's JWT structure
+        converter.setAuthoritiesClaimName("realm_access.roles");
+        converter.setAuthorityPrefix("ROLE_");
+
+        JwtAuthenticationConverter jwtConverter = new JwtAuthenticationConverter();
+        jwtConverter.setJwtGrantedAuthoritiesConverter(converter);
+        return jwtConverter;
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Key advantage over custom JWT:</strong> With spring-boot-starter-oauth2-resource-server, Spring fetches the public keys from the issuer's JWKS endpoint, validates the JWT signature, checks expiry, audience, and issuer — all automatically. You only write the business logic for extracting roles. Compare this to Day 13's custom JWT filter which you wrote entirely from scratch.
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Client Credentials Flow — Service-to-Service Auth</h2>
+    <p class="section-intro">In microservice architectures, services need to call each other securely. There is no human user — Service A needs a token to call Service B's protected API. The Client Credentials grant type is designed for this exact use case.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Client Credentials Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          # This service's identity for calling other services
+          order-service:
+            provider: keycloak
+            client-id: order-service
+            client-secret: ${ORDER_SERVICE_SECRET}
+            authorization-grant-type: client_credentials
+            scope: inventory:read,payment:write
+
+        provider:
+          keycloak:
+            issuer-uri: https://keycloak.mycompany.com/realms/microservices</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — WebClient with OAuth2 Automatic Token Management<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class WebClientConfig {
+
+    @Autowired
+    private OAuth2AuthorizedClientManager authorizedClientManager;
+
+    @Bean
+    public WebClient inventoryWebClient() {
+        // Spring intercepts each request, checks if the token is valid,
+        // fetches a new one automatically if expired, and adds the
+        // Authorization: Bearer &lt;token&gt; header
+        ServletOAuth2AuthorizedClientExchangeFilterFunction oauth2Client =
+            new ServletOAuth2AuthorizedClientExchangeFilterFunction(authorizedClientManager);
+        oauth2Client.setDefaultClientRegistrationId("order-service");
+
+        return WebClient.builder()
+            .baseUrl("https://inventory-service.internal")
+            .apply(oauth2Client.oauth2Configuration())
+            .build();
+    }
+}
+
+@Service
+public class InventoryClient {
+
+    @Autowired
+    private WebClient inventoryWebClient;
+
+    public List&lt;Product&gt; getAvailableProducts() {
+        // Spring automatically attaches a valid Bearer token
+        // Token is cached and refreshed before expiry
+        return inventoryWebClient.get()
+            .uri("/api/products?inStock=true")
+            .retrieve()
+            .bodyToFlux(Product.class)
+            .collectList()
+            .block();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> In Node.js microservices you would use <code>client-oauth2</code> or <code>simple-oauth2</code> library to fetch and cache a client credentials token, then manually attach it as a Bearer token to axios/fetch calls. Spring's WebClient with <code>OAuth2AuthorizedClientExchangeFilterFunction</code> automates token fetching, caching, and refresh — the same work your Node.js token manager would do.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Keycloak Integration</h2>
+    <p class="section-intro">Keycloak is an open-source Identity and Access Management server that implements OAuth2 and OIDC. It is the most common choice for enterprise Spring Boot applications when you need a self-hosted authorization server with user management, SSO, and federation.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Start Keycloak with Docker<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Start Keycloak in development mode
+docker run --name keycloak \
+  -p 8180:8080 \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  quay.io/keycloak/keycloak:26.0.0 \
+  start-dev
+
+# Access Keycloak Admin Console at: http://localhost:8180
+# Login with admin/admin</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Keycloak Setup Steps (Admin Console)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># 1. Create a new Realm (e.g., "myapp-realm")
+#    Realm = isolated tenant with its own users, clients, and roles
+
+# 2. Create a Client (e.g., "spring-api")
+#    Client ID: spring-api
+#    Client Protocol: openid-connect
+#    Access Type: confidential (for server-side apps)
+#    Valid Redirect URIs: http://localhost:8080/*
+
+# 3. Copy the client secret from the Credentials tab
+
+# 4. Create Realm Roles: ADMIN, USER, MODERATOR
+
+# 5. Create test users and assign roles
+
+# 6. Get the well-known endpoint for configuration:
+# http://localhost:8180/realms/myapp-realm/.well-known/openid-configuration</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Spring Boot as Keycloak Resource Server<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/myapp-realm
+          # Spring fetches: http://localhost:8180/realms/myapp-realm/.well-known/openid-configuration
+          # Then uses the jwks_uri from that response to fetch public keys for JWT validation</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Keycloak JWT Structure:</strong> Keycloak puts realm roles in <code>realm_access.roles</code> and client roles in <code>resource_access.{client-id}.roles</code>. When you configure <code>JwtGrantedAuthoritiesConverter</code>, use <code>setAuthoritiesClaimName("realm_access.roles")</code> to extract realm-level roles. For fine-grained client-level roles, implement a custom <code>JwtAuthenticationConverter</code> that reads from the correct claim path.
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> PKCE — Proof Key for Code Exchange</h2>
+    <p class="section-intro">SPAs and mobile apps cannot safely store a client secret — any code running in a browser or mobile app can be inspected. PKCE (pronounced "pixy") solves this: instead of a client secret, it uses a cryptographic challenge that proves the code was requested by the same party that is now exchanging it.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">PKCE Flow — How It Protects the Authorization Code</div>
+      <div class="pkce-flow">
+        <div class="pkce-step browser">
+          <strong>Step 1 (Browser/App):</strong> Generate a random <code>code_verifier</code> (43–128 random chars). Compute <code>code_challenge = BASE64URL(SHA256(code_verifier))</code>. Store code_verifier securely in memory.
+        </div>
+        <div class="pkce-step browser">
+          <strong>Step 2 (Browser &rarr; Auth Server):</strong> Send authorization request with <code>code_challenge</code> and <code>code_challenge_method=S256</code>. Auth server stores the challenge associated with the authorization code.
+        </div>
+        <div class="pkce-step auth">
+          <strong>Step 3 (User authenticates at Auth Server):</strong> Auth server issues authorization code (tied to the code_challenge).
+        </div>
+        <div class="pkce-step browser">
+          <strong>Step 4 (Browser &rarr; Token Endpoint):</strong> Exchange code for tokens, sending the original <code>code_verifier</code> (not just the challenge).
+        </div>
+        <div class="pkce-step auth">
+          <strong>Step 5 (Auth Server verifies):</strong> Auth server hashes the received code_verifier and compares to the stored code_challenge. If they match, issue the token. An attacker who intercepted the code cannot exchange it — they do not have the code_verifier.
+        </div>
+        <div class="pkce-step server">
+          <strong>Spring Boot:</strong> Spring Security automatically generates code_verifier and code_challenge for OAuth2 clients. Set <code>client-authentication-method: none</code> in the registration config for PKCE (no client secret).
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — PKCE for SPA Client (no client secret)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          my-spa:
+            provider: keycloak
+            client-id: my-spa-client
+            # No client-secret for public clients (SPAs, mobile apps)
+            authorization-grant-type: authorization_code
+            client-authentication-method: none  # Signals PKCE usage
+            scope: openid,profile,email
+            redirect-uri: http://localhost:3000/callback</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> Libraries like <code>openid-client</code> or <code>passport-openidconnect</code> implement PKCE transparently. The developer experience is similar — you configure the client without a secret and the library generates the code_verifier/challenge pair automatically. Spring Security does the same for server-side Spring apps acting as OAuth2 clients.
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Common Mistakes</h2>
+    <p class="section-intro">OAuth2 and OIDC have many subtle details. These are the mistakes that catch developers most often, especially those coming from simpler session-based or custom JWT authentication.</p>
+
+    <div class="mistake-list">
+      <div class="mistake">
+        <strong>Using Implicit flow instead of Authorization Code + PKCE</strong>
+        The Implicit flow (response_type=token) returns the access token directly in the URL fragment, which is stored in browser history, accessible to JavaScript, and logged by servers. It has been deprecated by RFC 9700. For SPAs and mobile apps, always use Authorization Code flow with PKCE (code_challenge) which keeps tokens out of URLs entirely.
+      </div>
+      <div class="mistake">
+        <strong>Not validating the state parameter — CSRF on the OAuth2 callback</strong>
+        The <code>state</code> parameter in the authorization request is a CSRF token. When Google redirects back to your callback URL, you MUST verify that the state in the redirect matches what you sent. An attacker can craft a callback URL and trick a victim into completing an OAuth2 login that binds the victim's account to the attacker's provider account. Spring Security validates this automatically — never disable it.
+      </div>
+      <div class="mistake">
+        <strong>Storing OAuth2 access tokens in localStorage</strong>
+        localStorage is accessible to any JavaScript on your page. If your site has an XSS vulnerability, an attacker can steal all tokens from localStorage. Store sensitive tokens in memory (a JavaScript variable that is lost on page refresh) or in httpOnly cookies that JavaScript cannot read. For SPAs, the Backend-For-Frontend (BFF) pattern keeps tokens on the server entirely.
+      </div>
+      <div class="mistake">
+        <strong>Not handling token expiry in the Resource Server</strong>
+        JWTs have an <code>exp</code> claim. Spring Security's resource server automatically rejects expired tokens — but your API client must handle 401 responses and refresh the token before retrying. If you build a service-to-service client with Client Credentials, use Spring's <code>OAuth2AuthorizedClientManager</code> which refreshes tokens automatically before expiry, rather than manually managing token lifecycle.
+      </div>
+      <div class="mistake">
+        <strong>Confusing OAuth2 (authorization) with OIDC (authentication)</strong>
+        OAuth2 answers "can this app access this resource?" It does NOT tell you who the user is. OpenID Connect adds the id_token which answers "who is this user?" If you need to know user identity (name, email, sub), you need OIDC — add <code>scope: openid</code> to your configuration. Using OAuth2 alone to authenticate users (relying on the access token as proof of identity) is a security anti-pattern.
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 3 COMPLETE -->
+  <div class="phase-complete">
+    <div class="phase-badge-big">Phase 3 Complete!</div>
+    <h2>Security &amp; Auth Mastered</h2>
+    <p>You have completed all four days of Phase 3. You now understand the full Spring Security stack from the filter chain to OAuth2 — skills that are directly transferable from your Node.js/passport.js experience and are among the most valued in Spring Boot interviews.</p>
+
+    <div class="phase-days-grid">
+      <div class="phase-day-pill">
+        <div class="pill-day">Day 12</div>
+        <div class="pill-title">Spring Security Filter Chain</div>
+      </div>
+      <div class="phase-day-pill">
+        <div class="pill-day">Day 13</div>
+        <div class="pill-title">JWT Authentication from Scratch</div>
+      </div>
+      <div class="phase-day-pill">
+        <div class="pill-day">Day 14</div>
+        <div class="pill-title">RBAC &amp; Method-Level Security</div>
+      </div>
+      <div class="phase-day-pill">
+        <div class="pill-day">Day 15</div>
+        <div class="pill-title">OAuth2 &amp; OpenID Connect</div>
+      </div>
+    </div>
+
+    <p style="margin-top:8px;">Next up: <strong>Phase 4</strong> covers production-readiness — Actuator, Docker, cloud deployment, performance tuning, and observability. The patterns you will learn in Phase 4 are what separate hobby projects from production systems.</p>
+
+    <div class="phase-nav-btns">
+      <a href="spring-boot-30day-plan.html" class="phase-nav-btn outline">&#8592; Full 30-Day Plan</a>
+      <a href="day16.html" class="phase-nav-btn solid">Start Phase 4: Day 16 &#8594;</a>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Login with GitHub (20 min)</div>
+        <div class="task-title">Add OAuth2 Client and implement GitHub login with a custom user service.</div>
+        <div class="task-desc">Add spring-boot-starter-oauth2-client to pom.xml. Register a GitHub OAuth App and add the credentials to application.yml. Add oauth2Login() to your SecurityFilterChain. Implement CustomOAuth2UserService to find or create a local user on first login, storing the provider name ("github") and the user's email. Add a /profile endpoint that shows the logged-in user's details. Test the full flow in a browser: click Login with GitHub, authenticate, and verify you land on /profile with user data.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Spring Boot as Keycloak Resource Server (25 min)</div>
+        <div class="task-title">Start Keycloak with Docker, create a realm and client, and configure your API to validate Keycloak JWTs.</div>
+        <div class="task-desc">Start Keycloak using the Docker command from Section 10. Create a realm "myapp", a confidential client "spring-api", and two realm roles: ADMIN and USER. Create two test users — one with ADMIN role, one with USER role. Switch your Spring Boot app to use spring-boot-starter-oauth2-resource-server with the Keycloak issuer-uri. Configure JwtAuthenticationConverter to extract realm_access.roles. Use Postman to: (1) get a token from Keycloak's token endpoint using password grant, (2) call your protected API with the Bearer token, (3) verify ADMIN-only endpoints reject the USER token.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Client Credentials for Service-to-Service (15 min)</div>
+        <div class="task-title">Configure a second Spring Boot service to call the first using Client Credentials tokens from Keycloak.</div>
+        <div class="task-desc">In Keycloak, create a second client "worker-service" with client_credentials grant and a client secret. In a second Spring Boot app (or a separate @Bean), configure spring-boot-starter-oauth2-client with authorization-grant-type: client_credentials pointing at Keycloak. Use WebClient with OAuth2AuthorizedClientExchangeFilterFunction to call an endpoint on your first service. Verify the request succeeds with a valid token and fails when you use an incorrect client secret.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>Explain the OAuth2 Authorization Code flow end-to-end</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The Authorization Code flow has seven steps:<br><br>
+          <strong>1.</strong> User clicks "Login with Google" on your app.<br>
+          <strong>2.</strong> Your app (the client) redirects the browser to Google's authorization endpoint with <code>client_id</code>, <code>redirect_uri</code>, <code>scope</code>, <code>response_type=code</code>, and a random <code>state</code> value (CSRF token).<br>
+          <strong>3.</strong> User authenticates at Google and approves the requested scopes.<br>
+          <strong>4.</strong> Google redirects back to your <code>redirect_uri</code> with an authorization code and the state. You validate the state matches what you sent.<br>
+          <strong>5.</strong> Your server makes a back-channel POST to Google's token endpoint, sending the authorization code and your client_secret. This is server-to-server — the secret never reaches the browser.<br>
+          <strong>6.</strong> Google returns an access_token and id_token (if OIDC scope was requested).<br>
+          <strong>7.</strong> Your app extracts user identity from the id_token (or UserInfo endpoint), creates/updates the local user record, and establishes a session.<br><br>
+          The key security property is that the access_token never appears in a browser URL. The authorization code in the URL is useless without the client_secret, which lives only on your server.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between OAuth2 and OpenID Connect?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>OAuth2</strong> is an authorization framework — it defines how a client can obtain limited access to resources on behalf of a user, without knowing the user's credentials. OAuth2 answers: "Can this app access this resource?" It does NOT define who the user is.<br><br>
+          <strong>OpenID Connect (OIDC)</strong> is an authentication layer built on top of OAuth2. It adds a standard way to convey user identity by specifying the id_token — a JWT containing claims about the authenticated user (sub, email, name, picture). OIDC answers: "Who is this user?"<br><br>
+          In practice: when you use "Login with Google," you are using OIDC (which uses OAuth2 as its transport). The <code>openid</code> scope in the authorization request signals that you want OIDC and Google returns an id_token alongside the access_token. Using OAuth2 alone to authenticate users by treating the access token as proof of identity is an anti-pattern — use OIDC and verify the id_token for identity.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between OAuth2 Client and OAuth2 Resource Server in Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          These are two completely different roles in the OAuth2 ecosystem:<br><br>
+          <strong>OAuth2 Client</strong> (spring-boot-starter-oauth2-client): Your application wants to access resources on behalf of a user by delegating authentication to an external provider. Your app redirects users to Google/Keycloak, receives tokens, and either uses those tokens to call third-party APIs, or uses the OIDC id_token to identify the user. "Login with Google" is an OAuth2 Client pattern.<br><br>
+          <strong>OAuth2 Resource Server</strong> (spring-boot-starter-oauth2-resource-server): Your application IS the protected resource. Other applications (or SPAs) present JWT Bearer tokens to access your API. Your app validates those tokens (signature, expiry, issuer) and extracts claims to determine the user's identity and permissions. A microservice behind Keycloak is a Resource Server.<br><br>
+          An application can be both simultaneously — for example, a BFF (Backend-For-Frontend) that uses OAuth2 Client to log in users with Keycloak, AND Resource Server to validate tokens from its mobile app clients.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is PKCE and why is it needed for SPAs?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          PKCE (Proof Key for Code Exchange, pronounced "pixy") solves the problem of securing the Authorization Code flow for public clients — applications that cannot store a client secret (SPAs, mobile apps, CLI tools).<br><br>
+          <strong>The problem:</strong> Traditional Authorization Code flow uses a client_secret to prove the token request comes from the legitimate client. SPAs run in browsers where any code is inspectable — a client_secret would be visible to anyone using browser dev tools.<br><br>
+          <strong>How PKCE works:</strong><br>
+          1. The client generates a random <code>code_verifier</code> string (43–128 chars).<br>
+          2. It computes <code>code_challenge = BASE64URL(SHA256(code_verifier))</code> and sends this with the authorization request.<br>
+          3. The auth server stores the challenge with the issued authorization code.<br>
+          4. When exchanging the code for a token, the client sends the original <code>code_verifier</code>.<br>
+          5. The auth server hashes it and compares to the stored challenge — if they match, the token is issued.<br><br>
+          An attacker who intercepts the authorization code cannot exchange it — they do not have the code_verifier. Even without a client_secret, the exchange is secure because the verifier was never transmitted over the network. Spring Security generates the code_verifier/challenge pair automatically for OAuth2 client registrations with <code>client-authentication-method: none</code>.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you implement "Login with Google" in Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Four steps to implement "Login with Google" in Spring Boot:<br><br>
+          <strong>1. Dependencies:</strong> Add <code>spring-boot-starter-oauth2-client</code> to pom.xml.<br><br>
+          <strong>2. Configuration:</strong> In application.yml, add the Google registration under <code>spring.security.oauth2.client.registration.google</code> with your <code>client-id</code>, <code>client-secret</code>, and <code>scope: openid,profile,email</code>. Spring knows Google's endpoints — no provider config needed.<br><br>
+          <strong>3. SecurityConfig:</strong> Call <code>.oauth2Login()</code> on your HttpSecurity. Configure <code>.userInfoEndpoint().userService(customOAuth2UserService)</code> to plug in your custom user handling. Configure success/failure handlers.<br><br>
+          <strong>4. CustomOAuth2UserService:</strong> Extend <code>DefaultOAuth2UserService</code>, override <code>loadUser()</code>. Call <code>super.loadUser()</code> to fetch Google's user info. Extract email, name, and sub from the attributes. Find the user in your DB by email, or create a new user record if this is their first login. Update last login time. Return the OAuth2User.<br><br>
+          Spring auto-creates <code>/oauth2/authorization/google</code> (start the flow) and <code>/login/oauth2/code/google</code> (the callback). Your "Login with Google" button links to the first URL. Register the second URL as an authorized redirect URI in Google Cloud Console. No manual JWT handling, no manual HTTP calls to Google's endpoints — Spring handles everything.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day14.html" class="bottom-btn">&#8592; Day 14: RBAC &amp; Method Security</a>
+    <a href="day16.html" class="bottom-btn next">Day 16: Actuator &amp; Observability &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

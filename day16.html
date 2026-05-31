@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 16 — Caching with Redis | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-header.redis-h { background: #dc382d; color: #fff; }
+    .compare-header.caffeine-h { background: #8b5cf6; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Cache latency diagram */
+    .latency-diagram { display: flex; flex-direction: column; gap: 16px; }
+    .latency-row { display: flex; align-items: center; gap: 12px; }
+    .latency-label { font-size: 0.8rem; font-weight: 700; min-width: 90px; color: var(--gray-700); }
+    .latency-bar-wrap { flex: 1; background: var(--gray-200); border-radius: 999px; height: 24px; position: relative; overflow: hidden; }
+    .latency-bar { height: 100%; border-radius: 999px; display: flex; align-items: center; padding-left: 10px; font-size: 0.7rem; font-weight: 800; color: #fff; }
+    .latency-bar.db-bar { background: var(--red); width: 100%; }
+    .latency-bar.mem-bar { background: #8b5cf6; width: 4%; }
+    .latency-bar.redis-bar { background: var(--green); width: 8%; }
+    .latency-val { font-size: 0.78rem; font-weight: 700; min-width: 80px; color: var(--gray-700); }
+
+    /* Cache aside flow */
+    .cache-flow { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 500px; margin: 0 auto; }
+    .cache-step { border-radius: 8px; padding: 9px 16px; font-size: 0.82rem; font-weight: 600; width: 100%; }
+    .cache-step.req { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .cache-step.hit { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .cache-step.miss { background: var(--red-light); border: 2px solid var(--red); color: var(--red); }
+    .cache-step.store { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .cache-step.db { background: #1a3a1a; border: 2px solid var(--green); color: #a8e063; }
+    .cache-connector { width: 2px; height: 14px; background: var(--gray-200); margin-left: 20px; }
+    .cache-branch { display: flex; gap: 20px; align-items: flex-start; width: 100%; }
+    .cache-branch-col { display: flex; flex-direction: column; align-items: flex-start; flex: 1; gap: 6px; }
+    .cache-branch-label { font-size: 0.7rem; font-weight: 800; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; }
+
+    /* Invalidation table */
+    .ok-cell { color: var(--green-dark); font-weight: 700; }
+    .warn-cell { color: #92400e; font-weight: 700; }
+    .bad-cell { color: var(--red); font-weight: 700; }
+
+    /* Warning box list */
+    .warning-list { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+    .warning-item { background: var(--red-light); border: 1px solid var(--red); border-radius: 10px; padding: 14px 18px; font-size: 0.88rem; }
+    .warning-item strong { color: var(--red); display: block; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 16 of 30</span>
+  <div class="nav-right">
+    <a href="day15.html" class="nav-btn">&#8592; Day 15</a>
+    <a href="day17.html" class="nav-btn">Day 17 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 4 &bull; Day 16</div>
+  <h1>Caching with Redis</h1>
+  <div class="hero-sub">Speed up your Spring Boot app with Spring Cache abstraction, Redis, and Caffeine</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">@Cacheable</span>
+    <span class="hero-tag">Redis</span>
+    <span class="hero-tag">Caffeine</span>
+    <span class="hero-tag">Cache-Aside</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand the cache-aside pattern and when to apply it</li>
+      <li>Use Spring's provider-agnostic @Cacheable annotation</li>
+      <li>Configure Caffeine (in-memory) and Redis (distributed) as cache providers</li>
+      <li>Master @CacheEvict, @CachePut, and @Caching annotations</li>
+      <li>Design cache keys with SpEL and custom KeyGenerators</li>
+      <li>Configure Jackson JSON serialization for Redis entries</li>
+      <li>Understand cache invalidation strategies and when NOT to cache</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Caching?</h2>
+    <p class="section-intro">Every time your API hits the database it pays a latency cost: network round-trip, query planning, disk I/O, result serialization. For data that changes rarely but is read constantly, this is wasteful. Caching stores the result of an expensive operation so subsequent reads are served instantly without touching the database.</p>
+
+    <h3>The Latency Difference</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Response Time Comparison — Same Data, Different Storage</div>
+      <div class="latency-diagram">
+        <div class="latency-row">
+          <div class="latency-label">PostgreSQL</div>
+          <div class="latency-bar-wrap"><div class="latency-bar db-bar">Disk I/O + Network</div></div>
+          <div class="latency-val">5 – 50ms</div>
+        </div>
+        <div class="latency-row">
+          <div class="latency-label">Redis</div>
+          <div class="latency-bar-wrap"><div class="latency-bar redis-bar"></div></div>
+          <div class="latency-val">0.5 – 2ms</div>
+        </div>
+        <div class="latency-row">
+          <div class="latency-label">In-Memory</div>
+          <div class="latency-bar-wrap"><div class="latency-bar mem-bar"></div></div>
+          <div class="latency-val">&lt; 0.1ms</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>The Cache-Aside Pattern</h3>
+    <p>This is the most common caching pattern. The application code is responsible for reading from and writing to the cache. The cache does not automatically populate itself — the app does it on the first miss. Spring's @Cacheable implements cache-aside automatically.</p>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Cache-Aside Read Flow</div>
+      <div class="cache-flow">
+        <div class="cache-step req">Client requests GET /users/42</div>
+        <div class="cache-connector"></div>
+        <div class="cache-step req">Check cache: key = "users::42"</div>
+        <div class="cache-connector"></div>
+        <div class="cache-branch">
+          <div class="cache-branch-col">
+            <div class="cache-branch-label">Cache HIT</div>
+            <div class="cache-step hit">Return cached value instantly (sub-ms)</div>
+          </div>
+          <div style="padding-top:24px;color:var(--gray-500);font-weight:700;">|</div>
+          <div class="cache-branch-col">
+            <div class="cache-branch-label">Cache MISS</div>
+            <div class="cache-step miss">Cache miss — call DB</div>
+            <div class="cache-step db">Query PostgreSQL (~10ms)</div>
+            <div class="cache-step store">Store result in cache with TTL</div>
+            <div class="cache-step hit">Return result to client</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> In Node.js you do this manually: <code>const cached = await redis.get(key); if (cached) return JSON.parse(cached); const data = await db.query(...); await redis.setEx(key, 600, JSON.stringify(data)); return data;</code> — with <code>node-redis</code>, <code>ioredis</code>, or <code>memory-cache</code>. Spring's @Cacheable automates the entire if-miss-fetch-store cycle with one annotation.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Spring Cache Abstraction</h2>
+    <p class="section-intro">Spring Cache is a facade over multiple cache implementations. You annotate your service methods once, and the actual storage can be Redis, Caffeine, EhCache, or even a simple ConcurrentHashMap — all without changing business logic. This is the same philosophy as SLF4J for logging or JPA for databases.</p>
+
+    <h3>The CacheManager Interface</h3>
+    <p>Every cache provider implements <code>CacheManager</code>. Spring auto-configures the correct implementation based on what is on your classpath and in your <code>application.yml</code>. You almost never interact with CacheManager directly — the annotations handle everything.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring Cache Abstraction Layer</div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <div style="background:var(--blue-light);border:2px solid var(--blue);border-radius:10px;padding:12px 28px;font-weight:700;font-size:0.88rem;color:var(--blue);text-align:center;">Your Code — @Cacheable, @CacheEvict, @CachePut</div>
+        <div style="width:2px;height:18px;background:var(--gray-200);"></div>
+        <div style="background:#1a3a1a;border-radius:10px;padding:12px 28px;font-weight:700;font-size:0.88rem;color:#a8e063;text-align:center;">Spring CacheManager Interface</div>
+        <div style="width:2px;height:18px;background:var(--gray-200);"></div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+          <div style="background:var(--red-light);border:2px solid var(--red);border-radius:8px;padding:10px 16px;font-size:0.8rem;font-weight:700;color:var(--red);text-align:center;">RedisCacheManager<br><span style="font-weight:400;font-size:0.72rem;">Distributed / Multi-instance</span></div>
+          <div style="background:#f3e8ff;border:2px solid #8b5cf6;border-radius:8px;padding:10px 16px;font-size:0.8rem;font-weight:700;color:#6d28d9;text-align:center;">CaffeineCacheManager<br><span style="font-weight:400;font-size:0.72rem;">In-memory / Single instance</span></div>
+          <div style="background:var(--orange-light);border:2px solid var(--orange);border-radius:8px;padding:10px 16px;font-size:0.8rem;font-weight:700;color:var(--orange);text-align:center;">EhCacheCacheManager<br><span style="font-weight:400;font-size:0.72rem;">Disk + Memory / Enterprise</span></div>
+          <div style="background:var(--gray-100);border:2px solid var(--gray-200);border-radius:8px;padding:10px 16px;font-size:0.8rem;font-weight:700;color:var(--gray-700);text-align:center;">ConcurrentMapCacheManager<br><span style="font-weight:400;font-size:0.72rem;">Simple / Testing only</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Provider-Agnostic Design:</strong> Start with Caffeine in development (no Docker needed, zero config). Switch to Redis for production (distributed, survives restarts) by changing one property: <code>spring.cache.type: redis</code>. Your @Cacheable annotations change not at all.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Two Cache Providers — Side by Side</h2>
+    <p class="section-intro">Choose Caffeine for single-instance applications or local development, and Redis for anything running on multiple instances (load-balanced production, Kubernetes). Each has its own Maven dependency and configuration.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header caffeine-h">Caffeine — In-Memory Cache</div>
+        <pre><code class="language-xml">&lt;!-- pom.xml --&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;com.github.ben-manes.caffeine&lt;/groupId&gt;
+  &lt;artifactId&gt;caffeine&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header redis-h">Redis — Distributed Cache</div>
+        <pre><code class="language-xml">&lt;!-- pom.xml --&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-data-redis&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+      </div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header caffeine-h">Caffeine — application.yml</div>
+        <pre><code class="language-yaml">spring:
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=600s</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header redis-h">Redis — application.yml</div>
+        <pre><code class="language-yaml">spring:
+  cache:
+    type: redis
+    redis:
+      time-to-live: 600000
+      cache-null-values: false</code></pre>
+      </div>
+    </div>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Property</th><th>Caffeine</th><th>Redis</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Scope</td><td>Single JVM process</td><td>Shared across all instances</td></tr>
+        <tr><td>Persistence</td><td>Lost on restart</td><td>Configurable (RDB/AOF)</td></tr>
+        <tr><td>Network overhead</td><td>None (in-process)</td><td>~0.5–2ms per op</td></tr>
+        <tr><td>Cache coherence</td><td>No (each instance has own copy)</td><td>Yes (all instances see same data)</td></tr>
+        <tr><td>Best for</td><td>Dev, single-node, static data</td><td>Production, multi-node, session data</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Redis Docker Setup</h2>
+    <p class="section-intro">Redis is a single binary that runs in Docker with no configuration needed for local development. For production, use Redis Sentinel or Redis Cluster for high availability.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">docker-compose.yml — Redis for Local Dev<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">version: '3.8'
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis-dev
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+
+  # Optional: Redis GUI
+  redis-insight:
+    image: redislabs/redisinsight:latest
+    ports:
+      - "8001:8001"
+    depends_on:
+      - redis
+
+volumes:
+  redis_data:</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Full Redis Cache Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+      # For Redis with password:
+      # password: your-redis-password
+      # For Redis Cluster:
+      # cluster:
+      #   nodes: redis1:6379,redis2:6379,redis3:6379
+  cache:
+    type: redis
+    redis:
+      time-to-live: 600000      # 10 minutes default TTL
+      cache-null-values: false   # Don't cache null results
+      key-prefix: "myapp::"     # Namespace keys in Redis
+      use-key-prefix: true</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Verify Redis is Working:</strong> After starting Docker, connect with <code>docker exec -it redis-dev redis-cli</code>, then run <code>PING</code> (should return PONG). After your app makes cached calls, run <code>KEYS *</code> to see stored cache entries and <code>TTL myapp::users::42</code> to check expiry.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> @EnableCaching — Activating the Cache Layer</h2>
+    <p class="section-intro">Spring cache annotations do nothing until you add @EnableCaching. This is the same pattern as @EnableScheduling or @EnableAsync — it registers the AOP proxy infrastructure that intercepts annotated method calls.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Enable Caching on Application Class<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@SpringBootApplication
+@EnableCaching   // <-- this activates all cache annotations
+public class MyApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(MyApplication.class, args);
+    }
+}
+
+// Alternatively, place on a @Configuration class:
+@Configuration
+@EnableCaching
+public class CacheConfig {
+    // Cache bean configuration goes here
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> In Node.js with <code>ioredis</code> you instantiate the client explicitly and wire it everywhere manually. Spring's @EnableCaching + auto-configuration handles client creation, connection pooling, and serialization setup from your <code>application.yml</code> — zero boilerplate.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Core Caching Annotations</h2>
+    <p class="section-intro">Spring provides four caching annotations that cover every scenario. Each is implemented as AOP advice — Spring wraps your method with a proxy that intercepts the call, checks the cache, and decides whether to call your actual method.</p>
+
+    <h3>@Cacheable — Cache the Result</h3>
+    <p>The most common annotation. On first call, the method executes and its return value is stored in the cache. On subsequent calls with the same key, the method is skipped entirely and the cached value is returned directly.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Cacheable Patterns<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    // Basic: cache name = "users", key = method argument #id
+    // SpEL: #id evaluates to the value of the 'id' parameter
+    @Cacheable(value = "users", key = "#id")
+    public User findById(Long id) {
+        // This body only runs on cache MISS
+        log.info("Fetching user {} from database", id);
+        return userRepository.findById(id).orElseThrow();
+    }
+
+    // Composite key using multiple parameters
+    @Cacheable(value = "usersByEmail", key = "#email.toLowerCase()")
+    public Optional&lt;User&gt; findByEmail(String email) {
+        return userRepository.findByEmail(email);
+    }
+
+    // Using the method name as part of the key
+    @Cacheable(value = "reports", key = "#root.method.name + '_' + #userId")
+    public Report generateReport(Long userId) {
+        return reportService.buildReport(userId);
+    }
+
+    // Composite key from an object's fields
+    @Cacheable(value = "products", key = "#filter.category + '_' + #filter.page")
+    public Page&lt;Product&gt; searchProducts(ProductFilter filter, Pageable pageable) {
+        return productRepository.findAll(filter.toSpec(), pageable);
+    }
+}</code></pre>
+    </div>
+
+    <h3>@CacheEvict — Remove from Cache on Write</h3>
+    <p>When data changes, the cached version becomes stale. @CacheEvict removes the cached entry so the next read fetches fresh data from the database.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @CacheEvict Patterns<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    // Remove one specific entry by key
+    @CacheEvict(value = "users", key = "#id")
+    public void deleteUser(Long id) {
+        userRepository.deleteById(id);
+    }
+
+    // Evict on update — invalidate the stale entry
+    @CacheEvict(value = "users", key = "#user.id")
+    public User updateUser(User user) {
+        return userRepository.save(user);
+    }
+
+    // Evict ALL entries in a cache — use carefully on large caches
+    @CacheEvict(value = "users", allEntries = true)
+    public void clearAllUserCache() {
+        // Typically triggered by bulk import or admin action
+    }
+
+    // beforeInvocation = true: evict even if method throws
+    // Default is false: evict only after method returns successfully
+    @CacheEvict(value = "users", key = "#id", beforeInvocation = true)
+    public void deleteUserAggressively(Long id) {
+        userRepository.deleteById(id);
+    }
+}</code></pre>
+    </div>
+
+    <h3>@CachePut — Update Cache After Method Executes</h3>
+    <p>Unlike @Cacheable (which skips the method on hit), @CachePut ALWAYS executes the method and updates the cache with the new result. Use this on update operations to keep the cache warm.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @CachePut vs @CacheEvict<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    // @CachePut: method always runs, result replaces cache entry
+    // Next @Cacheable call returns the fresh value, not stale data
+    @CachePut(value = "users", key = "#user.id")
+    public User updateUser(User user) {
+        return userRepository.save(user);
+    }
+
+    // Contrast with @CacheEvict approach:
+    // @CacheEvict: method runs, cache entry deleted
+    // Next @Cacheable call hits DB to repopulate — one extra DB call
+    @CacheEvict(value = "users", key = "#user.id")
+    public User updateUserEvict(User user) {
+        return userRepository.save(user);
+    }
+}
+
+// Node.js equivalent of @CachePut:
+// async updateUser(user) {
+//   const saved = await db.save(user);
+//   await redis.setEx(`users:${user.id}`, 600, JSON.stringify(saved));
+//   return saved;
+// }</code></pre>
+    </div>
+
+    <h3>@Caching — Combine Multiple Annotations</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Caching for Complex Cache Operations<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    // User may be cached by ID AND by email — evict both on delete
+    @Caching(evict = {
+        @CacheEvict(value = "users",         key = "#id"),
+        @CacheEvict(value = "usersByEmail",  key = "#email")
+    })
+    public void deleteUser(Long id, String email) {
+        userRepository.deleteById(id);
+    }
+
+    // On update: put new value in users cache, evict from reports cache
+    @Caching(
+        put    = { @CachePut(value = "users", key = "#user.id") },
+        evict  = { @CacheEvict(value = "reports", allEntries = true) }
+    )
+    public User updateUser(User user) {
+        return userRepository.save(user);
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Cache Key Design</h2>
+    <p class="section-intro">Cache key collisions cause the wrong data to be returned — one of the worst cache bugs because it is silent. Getting key design right is critical.</p>
+
+    <h3>SpEL Expressions for Keys</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — SpEL Key Expressions Reference<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// #paramName — value of a parameter by name
+@Cacheable(value = "users", key = "#id")
+User findById(Long id);
+
+// #p0, #p1 — positional parameter access
+@Cacheable(value = "users", key = "#p0")
+User findById(Long id);
+
+// #root.method.name — the method name as a string
+@Cacheable(value = "reports", key = "#root.method.name + '_' + #userId")
+Report generate(Long userId);
+
+// #root.target — the target object (useful in KeyGenerator)
+// #root.args[0] — first argument as object
+
+// Chaining object fields
+@Cacheable(value = "orders", key = "#request.userId + '_' + #request.status")
+List&lt;Order&gt; getOrders(OrderRequest request);
+
+// Conditional key with null check
+@Cacheable(value = "users", key = "#email?.toLowerCase() ?: 'unknown'")
+User findByEmail(String email);</code></pre>
+    </div>
+
+    <h3>Custom KeyGenerator Bean</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Custom KeyGenerator for Complex Keys<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component("customKeyGenerator")
+public class CustomKeyGenerator implements KeyGenerator {
+
+    @Override
+    public Object generate(Object target, Method method, Object... params) {
+        // Build a key from class name + method name + all params
+        StringBuilder key = new StringBuilder();
+        key.append(target.getClass().getSimpleName()).append("::");
+        key.append(method.getName()).append("::");
+        for (Object param : params) {
+            key.append(param).append("_");
+        }
+        return key.toString();
+        // Example: "UserService::findById::42_"
+    }
+}
+
+// Usage
+@Cacheable(value = "users", keyGenerator = "customKeyGenerator")
+public User findById(Long id) { ... }</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Avoid Collision:</strong> If two methods use the same cache name (<code>value = "users"</code>) and the same key expression (<code>key = "#id"</code>), they will share the same cache entry. Always use unique cache names per entity type, or include the method name in the key.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Redis-Specific Features — Beyond the Abstraction</h2>
+    <p class="section-intro">Spring Cache abstraction is convenient, but sometimes you need direct Redis access — per-entry TTLs, pub/sub, atomic operations, or storing non-Spring-managed data. RedisTemplate gives you full control.</p>
+
+    <h3>RedisTemplate for Manual Operations</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RedisTemplate Configuration and Usage<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class RedisConfig {
+
+    @Bean
+    public RedisTemplate&lt;String, Object&gt; redisTemplate(RedisConnectionFactory factory) {
+        RedisTemplate&lt;String, Object&gt; template = new RedisTemplate&lt;&gt;();
+        template.setConnectionFactory(factory);
+
+        // Use String serializer for keys (human-readable in Redis CLI)
+        template.setKeySerializer(new StringRedisSerializer());
+        template.setHashKeySerializer(new StringRedisSerializer());
+
+        // Use Jackson JSON for values (readable, not Java serialization binary)
+        Jackson2JsonRedisSerializer&lt;Object&gt; jsonSerializer =
+            new Jackson2JsonRedisSerializer&lt;&gt;(Object.class);
+        template.setValueSerializer(jsonSerializer);
+        template.setHashValueSerializer(jsonSerializer);
+
+        template.afterPropertiesSet();
+        return template;
+    }
+}
+
+// Direct Redis operations in a service
+@Service
+public class SessionService {
+
+    @Autowired
+    private RedisTemplate&lt;String, Object&gt; redisTemplate;
+
+    // Store with per-entry TTL — not possible with @Cacheable alone
+    public void storeSession(String sessionId, UserSession session) {
+        String key = "session:" + sessionId;
+        redisTemplate.opsForValue().set(key, session, 30, TimeUnit.MINUTES);
+    }
+
+    // Atomic increment (counters, rate limiting)
+    public Long incrementRequestCount(String userId) {
+        String key = "rate_limit:" + userId;
+        Long count = redisTemplate.opsForValue().increment(key);
+        if (count == 1) {
+            // First request in window — set expiry
+            redisTemplate.expire(key, 1, TimeUnit.MINUTES);
+        }
+        return count;
+    }
+
+    // Hash operations (user profile fields)
+    public void updateUserField(Long userId, String field, Object value) {
+        redisTemplate.opsForHash().put("user:" + userId, field, value);
+    }
+
+    // Check TTL on a key
+    public Long getTTL(String key) {
+        return redisTemplate.getExpire(key, TimeUnit.SECONDS);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Redis Pub/Sub:</strong> RedisTemplate also supports publish/subscribe for real-time messaging between services. Use <code>redisTemplate.convertAndSend("channel", message)</code> to publish, and register a <code>MessageListenerAdapter</code> bean to subscribe. This is useful for cache invalidation across multiple instances — one service publishes "user-updated" and all instances evict that user's cache entry.
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Cache Serialization — JSON vs Java Binary</h2>
+    <p class="section-intro">By default Spring Boot Redis cache uses Java serialization, which produces unreadable binary blobs in Redis. If you look in Redis CLI you see garbage. Worse, if you change your Java class, all existing cache entries break. Configure Jackson JSON serialization to get readable, class-change-tolerant cache values.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">Default — Java Serialization (Avoid)</div>
+        <pre><code class="language-bash"># What you see in Redis CLI:
+127.0.0.1:6379> GET "users::42"
+"\xac\xed\x00\x05sr\x00\x1bcom.example.User\x12\x34..."
+
+# Problems:
+# - Unreadable in Redis CLI
+# - Tied to Java class structure
+# - Breaks if field names change
+# - Breaks across app versions</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">Configured — JSON Serialization</div>
+        <pre><code class="language-bash"># What you see in Redis CLI:
+127.0.0.1:6379> GET "myapp::users::42"
+{
+  "id": 42,
+  "name": "Alice",
+  "email": "alice@example.com",
+  "createdAt": "2024-01-15T10:30:00"
+}
+
+# Benefits:
+# - Human readable
+# - Language agnostic
+# - Easier debugging</code></pre>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RedisCacheConfiguration with Jackson JSON<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableCaching
+public class CacheConfig {
+
+    @Bean
+    public RedisCacheConfiguration redisCacheConfiguration() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        // Store type info so deserialization works correctly
+        objectMapper.activateDefaultTyping(
+            BasicPolymorphicTypeValidator.builder().allowIfBaseType(Object.class).build(),
+            ObjectMapper.DefaultTyping.NON_FINAL
+        );
+
+        Jackson2JsonRedisSerializer&lt;Object&gt; serializer =
+            new Jackson2JsonRedisSerializer&lt;&gt;(objectMapper, Object.class);
+
+        return RedisCacheConfiguration.defaultCacheConfig()
+            .entryTtl(Duration.ofMinutes(10))           // default TTL
+            .disableCachingNullValues()                  // don't cache nulls
+            .serializeKeysWith(
+                RedisSerializationContext.SerializationPair
+                    .fromSerializer(new StringRedisSerializer()))
+            .serializeValuesWith(
+                RedisSerializationContext.SerializationPair
+                    .fromSerializer(serializer));
+    }
+
+    // Per-cache TTL configuration — override the default
+    @Bean
+    public RedisCacheManagerBuilderCustomizer redisCacheManagerBuilderCustomizer() {
+        return builder -> builder
+            .withCacheConfiguration("users",
+                RedisCacheConfiguration.defaultCacheConfig().entryTtl(Duration.ofMinutes(30)))
+            .withCacheConfiguration("sessions",
+                RedisCacheConfiguration.defaultCacheConfig().entryTtl(Duration.ofHours(2)))
+            .withCacheConfiguration("products",
+                RedisCacheConfiguration.defaultCacheConfig().entryTtl(Duration.ofHours(1)));
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Cache Invalidation Strategies</h2>
+    <p class="section-intro">Phil Karlton famously said there are only two hard things in computer science: cache invalidation and naming things. Stale cache data causes bugs that are notoriously hard to reproduce. Here are the strategies and when to use each.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Strategy</th><th>How It Works</th><th>Consistency</th><th>Complexity</th><th>Best For</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>TTL Expiration</strong></td>
+          <td>Cache entry automatically expires after a set time</td>
+          <td class="warn-cell">Eventual (stale during TTL window)</td>
+          <td class="ok-cell">Low</td>
+          <td>Reference data, config, read-heavy</td>
+        </tr>
+        <tr>
+          <td><strong>@CacheEvict on Write</strong></td>
+          <td>Entry evicted when the corresponding write operation completes</td>
+          <td class="ok-cell">Strong (no stale reads)</td>
+          <td class="ok-cell">Low</td>
+          <td>Most CRUD operations</td>
+        </tr>
+        <tr>
+          <td><strong>@CachePut on Write</strong></td>
+          <td>Entry replaced with fresh data on every write</td>
+          <td class="ok-cell">Strong (cache always warm)</td>
+          <td class="warn-cell">Medium</td>
+          <td>Frequently read + written entities</td>
+        </tr>
+        <tr>
+          <td><strong>Manual Invalidation</strong></td>
+          <td>Business event triggers explicit cache clear via CacheManager</td>
+          <td class="ok-cell">Strong (controlled)</td>
+          <td class="bad-cell">High</td>
+          <td>Complex domain events, bulk operations</td>
+        </tr>
+        <tr>
+          <td><strong>Do NOT Cache</strong></td>
+          <td>No caching at all</td>
+          <td class="ok-cell">Always fresh</td>
+          <td class="ok-cell">None</td>
+          <td>Financial transactions, real-time inventory, user-specific writes</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>When NOT to Cache</h3>
+    <div class="info-box danger">
+      <strong>Do Not Cache These:</strong> Financial data that must be exactly current (account balances mid-transaction), inventory stock counts with strict consistency requirements, data that changes on every read (counters, "last seen" timestamps), user-specific write-heavy data, or anything where serving stale data could cause incorrect business decisions or security issues.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Manual Invalidation via CacheManager<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class AdminCacheService {
+
+    @Autowired
+    private CacheManager cacheManager;
+
+    // Programmatically evict a single entry
+    public void evictUser(Long userId) {
+        Cache usersCache = cacheManager.getCache("users");
+        if (usersCache != null) {
+            usersCache.evict(userId);
+        }
+    }
+
+    // Clear an entire cache namespace
+    public void clearProductCache() {
+        Cache productsCache = cacheManager.getCache("products");
+        if (productsCache != null) {
+            productsCache.clear();
+        }
+    }
+
+    // Clear ALL caches (nuclear option — use in tests only)
+    public void clearAllCaches() {
+        cacheManager.getCacheNames()
+            .forEach(name -> cacheManager.getCache(name).clear());
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Caffeine Configuration for Local Dev</h2>
+    <p class="section-intro">Caffeine is a high-performance in-memory cache built on top of Google Guava. It is the recommended local-dev cache because it requires no external service, starts instantly, and has a powerful configuration spec string.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Caffeine Bean Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableCaching
+@Profile("!prod")   // Only active in non-production profiles
+public class CaffeineCacheConfig {
+
+    @Bean
+    public CacheManager cacheManager() {
+        CaffeineCacheManager manager = new CaffeineCacheManager();
+
+        // Global spec — applies to all caches unless overridden
+        manager.setCaffeine(Caffeine.newBuilder()
+            .maximumSize(1000)                    // max entries in cache
+            .expireAfterWrite(10, TimeUnit.MINUTES)  // TTL from write
+            .expireAfterAccess(5, TimeUnit.MINUTES)  // evict if not accessed
+            .recordStats()                        // enable hit/miss stats
+        );
+
+        // Or use the spec string (equivalent to application.yml caffeine.spec):
+        // manager.setCaffeineSpec(CaffeineSpec.parse(
+        //   "maximumSize=1000,expireAfterWrite=600s,recordStats"
+        // ));
+
+        return manager;
+    }
+}
+
+// Per-cache spec — different TTLs for different caches
+@Configuration
+@EnableCaching
+@Profile("!prod")
+public class CaffeineCacheConfigPerCache {
+
+    @Bean
+    public CacheManager cacheManager() {
+        SimpleCacheManager manager = new SimpleCacheManager();
+        manager.setCaches(List.of(
+            buildCache("users",    500, 30),   // 500 entries, 30 min TTL
+            buildCache("products", 2000, 60),  // 2000 entries, 60 min TTL
+            buildCache("sessions", 200,  5)    // 200 entries, 5 min TTL
+        ));
+        return manager;
+    }
+
+    private CaffeineCache buildCache(String name, int maxSize, int ttlMinutes) {
+        return new CaffeineCache(name, Caffeine.newBuilder()
+            .maximumSize(maxSize)
+            .expireAfterWrite(ttlMinutes, TimeUnit.MINUTES)
+            .build());
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Conditional Caching</h2>
+    <p class="section-intro">Sometimes you only want to cache under certain conditions — for example, never cache negative IDs, or skip caching if the result is null. The <code>condition</code> and <code>unless</code> attributes use SpEL to control this.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — condition and unless Attributes<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    // condition: evaluated BEFORE method runs (using input parameters)
+    // unless: evaluated AFTER method runs (can use #result)
+    @Cacheable(
+        value     = "users",
+        key       = "#id",
+        condition = "#id > 0",          // Only cache for valid IDs
+        unless    = "#result == null"   // Don't cache null results
+    )
+    public User findById(Long id) {
+        return userRepository.findById(id).orElse(null);
+    }
+
+    // Don't cache if the result list is empty
+    @Cacheable(value = "usersByRole", key = "#role", unless = "#result.isEmpty()")
+    public List&lt;User&gt; findByRole(String role) {
+        return userRepository.findByRole(role);
+    }
+
+    // Only cache for premium users (business rule)
+    @Cacheable(value = "reports", key = "#userId", condition = "#isPremium")
+    public Report getDetailedReport(Long userId, boolean isPremium) {
+        return reportService.buildDetailedReport(userId);
+    }
+
+    // Don't cache in certain environments (use @Profile instead for clarity)
+    @Cacheable(value = "products", key = "#id",
+               condition = "!'test'.equals(#root.target.activeProfile)")
+    public Product findProduct(Long id) {
+        return productRepository.findById(id).orElseThrow();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>condition vs unless:</strong> <code>condition</code> is evaluated before the method runs and has access to input parameters only. <code>unless</code> is evaluated after the method runs and has access to <code>#result</code>. Use <code>condition</code> to filter inputs, use <code>unless</code> to filter outputs.
+    </div>
+  </div>
+
+  <!-- SECTION 13 -->
+  <div class="section">
+    <h2><span class="num">13</span> Common Mistakes</h2>
+    <p class="section-intro">Caching bugs are subtle — the application appears to work correctly until it suddenly returns wrong data or runs out of memory. Here are the most common pitfalls.</p>
+
+    <div class="warning-list">
+      <div class="warning-item">
+        <strong>Caching Mutable Collections — Returning the Same Reference</strong>
+        If your method returns a mutable <code>List</code> and a caller modifies it, the cached copy is also modified because they share the same object reference. Use <code>Collections.unmodifiableList()</code> or return a new copy when caching collections. Or ensure your cached objects are immutable records.
+      </div>
+      <div class="warning-item">
+        <strong>Not Setting a TTL — Silent Memory Leak</strong>
+        If you configure a Redis cache without TTL, entries live forever. Over time Redis fills up, hits <code>maxmemory</code>, starts evicting random keys, and you get mysterious cache misses. Always set a TTL. Use <code>time-to-live</code> in <code>application.yml</code> or <code>RedisCacheConfiguration.entryTtl()</code> in code.
+      </div>
+      <div class="warning-item">
+        <strong>Caching Null Values Unintentionally</strong>
+        If your method returns null for a missing entity and you don't set <code>cache-null-values: false</code>, every null result is cached. The next lookup returns null from cache even if the entity was subsequently created. Always set <code>unless = "#result == null"</code> or configure <code>disableCachingNullValues()</code>.
+      </div>
+      <div class="warning-item">
+        <strong>Redis Connection Failure Crashing the App</strong>
+        If Redis goes down and there is no fallback configured, every cached method call throws a <code>RedisConnectionFailureException</code> and your app returns 500 errors. Configure Spring Boot's <code>spring.cache.redis.enable-statistics</code> and handle <code>CacheErrorHandler</code> to log and fall through to the database on cache failure — degraded performance is better than complete outage.
+      </div>
+      <div class="warning-item">
+        <strong>@Cacheable Self-Invocation Does Not Work</strong>
+        Spring Cache is implemented via AOP proxies, exactly like @Transactional. If a method in the same class calls another @Cacheable method directly (<code>this.findById(id)</code>), it bypasses the proxy and the cache is never checked. Move the @Cacheable method to a separate @Service bean to fix this.
+      </div>
+      <div class="warning-item">
+        <strong>Not Handling @CacheEvict Failures</strong>
+        If @CacheEvict is configured with <code>beforeInvocation = false</code> (the default) and the method throws an exception, the eviction is skipped — your cache and DB are now inconsistent. For critical data, use <code>beforeInvocation = true</code> to evict the entry regardless of whether the update operation succeeds.
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Graceful Cache Error Handler<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableCaching
+public class CacheConfig extends CachingConfigurerSupport {
+
+    @Override
+    public CacheErrorHandler errorHandler() {
+        return new CacheErrorHandler() {
+            @Override
+            public void handleCacheGetError(RuntimeException e, Cache cache, Object key) {
+                // Log the error and fall through to the real method
+                log.warn("Cache GET error on cache '{}' key '{}': {}",
+                    cache.getName(), key, e.getMessage());
+            }
+            @Override
+            public void handleCachePutError(RuntimeException e, Cache cache, Object key, Object value) {
+                log.warn("Cache PUT error on cache '{}' key '{}': {}",
+                    cache.getName(), key, e.getMessage());
+            }
+            @Override
+            public void handleCacheEvictError(RuntimeException e, Cache cache, Object key) {
+                log.error("Cache EVICT error on cache '{}' key '{}': {}",
+                    cache.getName(), key, e.getMessage());
+            }
+            @Override
+            public void handleCacheClearError(RuntimeException e, Cache cache) {
+                log.error("Cache CLEAR error on cache '{}': {}", cache.getName(), e.getMessage());
+            }
+        };
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Redis Cache with @Cacheable and @CacheEvict (25 min)</div>
+        <div class="task-title">Add Redis caching to your UserService. Verify cache hits and misses in logs and Redis CLI.</div>
+        <div class="task-desc">Start Redis with Docker Compose. Add <code>spring-boot-starter-data-redis</code> to pom.xml and configure the connection in application.yml. Add @EnableCaching to your main class. Annotate <code>findById</code> with <code>@Cacheable(value = "users", key = "#id")</code> and add <code>log.info("Fetching from DB...")</code> inside. Call the endpoint twice and verify the log message only appears once. Then annotate <code>deleteUser</code> with @CacheEvict and confirm the cache entry disappears from Redis CLI after deletion.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Configure Jackson JSON Serialization (20 min)</div>
+        <div class="task-title">Configure RedisCacheConfiguration with Jackson so cache entries are readable JSON in Redis CLI.</div>
+        <div class="task-desc">Create a <code>CacheConfig</code> class with a <code>RedisCacheConfiguration</code> bean. Configure <code>Jackson2JsonRedisSerializer</code> for values and <code>StringRedisSerializer</code> for keys. Set a default TTL of 10 minutes and disable null value caching. After restarting, make a GET /users/1 request and then inspect Redis: <code>docker exec -it redis-dev redis-cli</code>, then <code>KEYS *</code> and <code>GET "myapp::users::1"</code>. Confirm the value is readable JSON.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Caffeine for Local Profile + Conditional Caching (15 min)</div>
+        <div class="task-title">Add a Caffeine cache configuration for the local profile and add condition/unless attributes.</div>
+        <div class="task-desc">Create an <code>application-local.yml</code> with <code>spring.cache.type: caffeine</code> and a spec string. Update your @Cacheable annotations to add <code>condition = "#id > 0"</code> and <code>unless = "#result == null"</code>. Run with <code>--spring.profiles.active=local</code>. Confirm caching works without Redis running. Then test that passing id=0 is never cached (check logs — DB call happens every time).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @Cacheable, @CacheEvict, and @CachePut?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>@Cacheable</strong> — Cache the method result. On the first call, the method executes and the return value is stored in the cache under the specified key. On subsequent calls with the same key, the method body is skipped entirely and the cached value is returned. Use for read operations.<br><br>
+          <strong>@CacheEvict</strong> — Remove an entry from the cache when data changes. The method always executes (unless <code>beforeInvocation=true</code>), and after it returns successfully, the cache entry is deleted. The next @Cacheable call will hit the database and repopulate the cache. Use on delete and update operations.<br><br>
+          <strong>@CachePut</strong> — Always execute the method AND update the cache with the new result. Unlike @Cacheable (which skips the method on hit), @CachePut never skips the method. Use on update operations when you want the cache to be immediately warmed with the new value, avoiding a subsequent cache miss.<br><br>
+          The key difference between @CacheEvict and @CachePut on an update: @CacheEvict causes the next read to hit the DB (one extra query), while @CachePut keeps the cache warm immediately.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between Redis cache and Caffeine cache? When to use each?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Caffeine</strong> is an in-memory cache that lives inside the JVM process. It is fast (sub-millisecond), requires no external service, and is perfect for local development. However, each application instance has its own independent cache — if you run three replicas, each has a separate copy. Updates on one instance do not propagate to others, meaning different instances may serve stale or inconsistent data.<br><br>
+          <strong>Redis</strong> is a distributed, external cache store. All application instances connect to the same Redis server, so they all see the same cache state. When instance A evicts a key, instances B and C also see it evicted on their next lookup. Redis adds ~0.5–2ms of network latency per operation but provides cache coherence across all instances.<br><br>
+          <strong>When to use each:</strong> Use Caffeine for local development, single-instance deployments, or caching truly static data (enums, config). Use Redis in any multi-instance production environment, for session storage, or when cache invalidation must be consistent across all running pods.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you handle cache eviction when data is updated?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          There are three main approaches depending on the consistency requirement:<br><br>
+          <strong>1. @CacheEvict on the update method:</strong> The simplest approach. Annotate your update/save method with <code>@CacheEvict(value = "users", key = "#user.id")</code>. After the DB write completes, the stale cache entry is removed. The next read re-fetches from DB and repopulates the cache. One extra DB round-trip per write, but simple and correct.<br><br>
+          <strong>2. @CachePut on the update method:</strong> More efficient — the cache is replaced with the freshly written value immediately. No extra DB read after a write. Use this when the entity is read frequently right after being updated.<br><br>
+          <strong>3. TTL-based eventual consistency:</strong> Do nothing on write — let the old entry expire naturally via TTL. Simpler but accepts stale reads during the TTL window. Acceptable for reference data that rarely changes.<br><br>
+          For complex scenarios (evicting from multiple caches, evicting by different keys), use @Caching to combine multiple eviction annotations in one method.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What are the risks of caching, and when should you NOT cache?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Risks of caching:</strong><br>
+          <strong>Stale data:</strong> The cache contains an old version of the data. A user sees yesterday's price or an already-deleted record.<br>
+          <strong>Memory pressure:</strong> Without TTL or eviction policies, caches grow unboundedly. Redis hits its <code>maxmemory</code> limit and starts evicting keys, causing random cache misses.<br>
+          <strong>Cache stampede:</strong> A popular cache entry expires and suddenly hundreds of concurrent requests all miss and hammer the DB simultaneously. Solved with probabilistic early expiration or a distributed lock on cache population.<br>
+          <strong>Inconsistency across nodes:</strong> With in-memory caches (Caffeine) on multiple instances, each node has its own stale copy. One node evicts, others still serve old data.<br><br>
+          <strong>When NOT to cache:</strong><br>
+          - Financial balances or transaction amounts (must always be current)<br>
+          - Inventory counts with strict consistency requirements (last item in stock)<br>
+          - Personal data that varies per user per request (user-specific pricing, A/B test groups)<br>
+          - Data that changes on every read (counters, "last active" timestamps)<br>
+          - Anything requiring regulatory auditability or real-time accuracy
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you configure TTL for cached entries in Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          There are several ways to configure TTL, at different levels of granularity:<br><br>
+          <strong>1. application.yml — global TTL for Redis cache:</strong><br>
+          <code>spring.cache.redis.time-to-live: 600000</code> (milliseconds) applies to all cache names.<br><br>
+          <strong>2. RedisCacheConfiguration bean — programmatic global TTL:</strong><br>
+          Return a <code>RedisCacheConfiguration.defaultCacheConfig().entryTtl(Duration.ofMinutes(10))</code> bean. This supersedes the yml setting and allows using Java Duration API.<br><br>
+          <strong>3. RedisCacheManagerBuilderCustomizer — per-cache TTL:</strong><br>
+          Use the customizer bean to specify different TTLs for different cache names. E.g., "users" cache 30 minutes, "sessions" cache 2 hours, "products" cache 1 hour. This is the recommended approach for production.<br><br>
+          <strong>4. RedisTemplate directly — per-entry TTL:</strong><br>
+          When using <code>redisTemplate.opsForValue().set(key, value, duration, timeUnit)</code>, each entry gets its own TTL. This bypasses Spring Cache abstraction but gives maximum control, useful for session tokens or rate limiting windows.<br><br>
+          <strong>For Caffeine:</strong> Set TTL via <code>expireAfterWrite(10, TimeUnit.MINUTES)</code> in the Caffeine builder, or via the spec string <code>expireAfterWrite=600s</code>.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day15.html" class="bottom-btn">&#8592; Day 15</a>
+    <a href="day17.html" class="bottom-btn next">Day 17: Actuator &amp; Observability &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

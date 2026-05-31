@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30-Day Spring Boot Learning Plan</title>
+  <style>
+    :root {
+      --green: #6db33f;
+      --green-dark: #4a7c22;
+      --green-light: #e8f5d9;
+      --blue: #3b6fce;
+      --blue-light: #e8f0fc;
+      --orange: #f07820;
+      --orange-light: #fef0e4;
+      --purple: #7c4dff;
+      --purple-light: #f0ebff;
+      --red: #e53935;
+      --red-light: #fdecea;
+      --teal: #00897b;
+      --teal-light: #e0f2f0;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-500: #64748b;
+      --gray-700: #334155;
+      --gray-900: #0f172a;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --shadow-hover: 0 8px 30px rgba(0,0,0,0.14);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--gray-700);
+      line-height: 1.6;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 50%, #6db33f 100%);
+      color: #fff;
+      padding: 56px 24px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      position: relative;
+    }
+    header h1 span { color: #a8e063; }
+    header p {
+      margin-top: 12px;
+      font-size: 1.05rem;
+      opacity: 0.88;
+      position: relative;
+    }
+    .header-badges {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      position: relative;
+    }
+    .badge {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── PROGRESS BAR ── */
+    .progress-section {
+      background: var(--card);
+      border-bottom: 1px solid var(--gray-200);
+      padding: 20px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .progress-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .progress-label { font-size: 0.85rem; font-weight: 700; color: var(--gray-700); white-space: nowrap; }
+    .progress-bar-wrap {
+      flex: 1;
+      background: var(--gray-200);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green) 0%, #a8e063 100%);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+    .progress-count { font-size: 0.85rem; font-weight: 700; color: var(--green-dark); white-space: nowrap; }
+
+    /* ── LAYOUT ── */
+    main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+
+    /* ── QUICK STATS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--green);
+    }
+    .stat-card.blue { border-top-color: var(--blue); }
+    .stat-card.orange { border-top-color: var(--orange); }
+    .stat-card.purple { border-top-color: var(--purple); }
+    .stat-card.teal { border-top-color: var(--teal); }
+    .stat-num { font-size: 2rem; font-weight: 800; color: var(--gray-900); }
+    .stat-label { font-size: 0.78rem; color: var(--gray-500); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+
+    /* ── DAILY ROUTINE ── */
+    .routine-card {
+      background: linear-gradient(135deg, #1a3a1a, #2d6a2d);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 36px;
+      box-shadow: var(--shadow);
+    }
+    .routine-card h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.5px; }
+    .routine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .routine-item {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .routine-time { font-size: 1.4rem; font-weight: 800; color: #a8e063; }
+    .routine-min { font-size: 0.75rem; }
+    .routine-desc { font-size: 0.85rem; margin-top: 4px; opacity: 0.85; }
+
+    /* ── PHASE HEADER ── */
+    .phase-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 40px 0 18px;
+    }
+    .phase-pill {
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+    .phase-line { flex: 1; height: 2px; border-radius: 2px; }
+    .phase-title { font-size: 1.15rem; font-weight: 700; color: var(--gray-900); }
+
+    .p1 .phase-pill { background: var(--green-light); color: var(--green-dark); }
+    .p1 .phase-line { background: var(--green-light); }
+    .p2 .phase-pill { background: var(--blue-light); color: var(--blue); }
+    .p2 .phase-line { background: var(--blue-light); }
+    .p3 .phase-pill { background: var(--orange-light); color: var(--orange); }
+    .p3 .phase-line { background: var(--orange-light); }
+    .p4 .phase-pill { background: var(--purple-light); color: var(--purple); }
+    .p4 .phase-line { background: var(--purple-light); }
+    .p5 .phase-pill { background: var(--teal-light); color: var(--teal); }
+    .p5 .phase-line { background: var(--teal-light); }
+    .p6 .phase-pill { background: var(--red-light); color: var(--red); }
+    .p6 .phase-line { background: var(--red-light); }
+
+    /* ── DAY CARDS ── */
+    .days-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+    .day-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .day-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+    .day-card.done { border-color: var(--green); background: #fafffe; }
+    .day-card.done .day-num { opacity: 0.6; }
+
+    .day-card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    .day-num {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .p1 .day-num { background: var(--green-light); color: var(--green-dark); }
+    .p2 .day-num { background: var(--blue-light); color: var(--blue); }
+    .p3 .day-num { background: var(--orange-light); color: var(--orange); }
+    .p4 .day-num { background: var(--purple-light); color: var(--purple); }
+    .p5 .day-num { background: var(--teal-light); color: var(--teal); }
+    .p6 .day-num { background: var(--red-light); color: var(--red); }
+
+    .day-title { font-size: 0.92rem; font-weight: 700; color: var(--gray-900); flex: 1; }
+    .day-check {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--gray-300);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+      font-size: 0.75rem;
+      color: transparent;
+    }
+    .day-card.done .day-check {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    .day-card-body { padding: 14px 18px 16px; }
+
+    .section-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--gray-500);
+      margin-bottom: 6px;
+      margin-top: 10px;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--gray-100);
+      color: var(--gray-700);
+      font-weight: 500;
+    }
+
+    .practice-text { font-size: 0.82rem; color: var(--gray-700); }
+    .practice-text li { margin-left: 14px; margin-bottom: 3px; }
+
+    .interview-box {
+      margin-top: 10px;
+      background: #fffbeb;
+      border-left: 3px solid #f59e0b;
+      border-radius: 0 8px 8px 0;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      color: #78350f;
+      font-style: italic;
+    }
+
+    /* ── MAPPING TABLE ── */
+    .mapping-section { margin: 48px 0 36px; }
+    .mapping-section h2 { font-size: 1.25rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .table-wrap { overflow-x: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
+    table { width: 100%; border-collapse: collapse; background: var(--card); }
+    thead th {
+      background: #1a3a1a;
+      color: #fff;
+      padding: 13px 18px;
+      text-align: left;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    tbody tr:nth-child(even) td { background: var(--gray-50); }
+    tbody td { padding: 11px 18px; font-size: 0.85rem; border-bottom: 1px solid var(--gray-100); }
+    .code { font-family: 'Courier New', monospace; font-size: 0.8rem; background: var(--gray-100); padding: 2px 7px; border-radius: 4px; }
+
+    /* ── RESOURCES ── */
+    .resources-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 16px; }
+    .resource-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--green);
+    }
+    .resource-type { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 4px; }
+    .resource-name { font-size: 0.92rem; font-weight: 700; color: var(--gray-900); }
+    .resource-detail { font-size: 0.78rem; color: var(--gray-500); margin-top: 3px; }
+
+    /* ── CAPSTONE ── */
+    .capstone-card {
+      background: linear-gradient(135deg, #1a1a3a, #2d2d6a);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-top: 16px;
+      box-shadow: var(--shadow);
+    }
+    .capstone-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; color: #a8c8ff; }
+    .capstone-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .capstone-feature {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.83rem;
+    }
+    .feature-icon { font-size: 1.1rem; margin-bottom: 4px; }
+    .feature-label { font-weight: 600; color: #a8c8ff; font-size: 0.78rem; }
+    .feature-desc { opacity: 0.75; font-size: 0.78rem; margin-top: 2px; }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--gray-500);
+      font-size: 0.82rem;
+      border-top: 1px solid var(--gray-200);
+    }
+    footer strong { color: var(--green-dark); }
+
+    @media (max-width: 600px) {
+      .days-grid { grid-template-columns: 1fr; }
+      .routine-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>30-Day <span>Spring Boot</span> Mastery Plan</h1>
+  <p>Designed for experienced developers coming from Node.js / TypeScript &bull; 90 min/day</p>
+  <div class="header-badges">
+    <span class="badge">10 Years Experience</span>
+    <span class="badge">Node.js Background</span>
+    <span class="badge">Interview Ready</span>
+    <span class="badge">Practical Focus</span>
+    <span class="badge">90 min/day</span>
+  </div>
+</header>
+
+<!-- STICKY PROGRESS -->
+<div class="progress-section">
+  <div class="progress-inner">
+    <span class="progress-label">Your Progress</span>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <span class="progress-count" id="progressCount">0 / 30 days</span>
+  </div>
+</div>
+
+<main>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num">30</div>
+      <div class="stat-label">Days</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-num">6</div>
+      <div class="stat-label">Phases</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-num">90</div>
+      <div class="stat-label">Min / Day</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-num">45h</div>
+      <div class="stat-label">Total Hours</div>
+    </div>
+    <div class="stat-card teal">
+      <div class="stat-num">1</div>
+      <div class="stat-label">Capstone App</div>
+    </div>
+  </div>
+
+  <!-- DAILY ROUTINE -->
+  <div class="routine-card">
+    <h2>Daily 90-Minute Schedule</h2>
+    <div class="routine-grid">
+      <div class="routine-item">
+        <div class="routine-time">25 <span class="routine-min">min</span></div>
+        <div class="routine-desc">Read concepts &amp; documentation</div>
+      </div>
+      <div class="routine-item">
+        <div class="routine-time">45 <span class="routine-min">min</span></div>
+        <div class="routine-desc">Hands-on coding practice</div>
+      </div>
+      <div class="routine-item">
+        <div class="routine-time">15 <span class="routine-min">min</span></div>
+        <div class="routine-desc">Write interview Q&amp;As + commit to GitHub</div>
+      </div>
+      <div class="routine-item">
+        <div class="routine-time">5 <span class="routine-min">min</span></div>
+        <div class="routine-desc">Review &amp; plan next day</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 1 -->
+  <div class="phase-header p1">
+    <span class="phase-pill">Phase 1</span>
+    <span class="phase-title">Foundation &mdash; Days 1&ndash;5</span>
+    <div class="phase-line"></div>
+  </div>
+  <div class="days-grid">
+
+    <div class="day-card p1" onclick="goToDay(1)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 1</span>
+        <span class="day-title">Java Refresher for JS Developers</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 1)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Java vs TypeScript</span>
+          <span class="tag">JVM / JDK / JRE</span>
+          <span class="tag">Maven vs npm</span>
+          <span class="tag">pom.xml</span>
+          <span class="tag">Annotations</span>
+          <span class="tag">Generics</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Install JDK 21 + IntelliJ IDEA Community</li>
+          <li>Write Java class with generics</li>
+          <li>Create Maven project manually</li>
+        </ul>
+        <div class="interview-box">"How does Java differ from dynamically typed languages?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p1" onclick="goToDay(2)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 2</span>
+        <span class="day-title">Spring Core: IoC &amp; Dependency Injection</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 2)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">IoC Container</span>
+          <span class="tag">@Component</span>
+          <span class="tag">@Service</span>
+          <span class="tag">@Repository</span>
+          <span class="tag">@Autowired</span>
+          <span class="tag">@Bean</span>
+          <span class="tag">@Configuration</span>
+          <span class="tag">Constructor Injection</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Create and wire beans together</li>
+          <li>Understand ApplicationContext</li>
+        </ul>
+        <div class="interview-box">"Explain DI. Why constructor injection over field injection?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p1" onclick="goToDay(3)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 3</span>
+        <span class="day-title">Spring Boot Basics &amp; Auto-Configuration</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 3)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@SpringBootApplication</span>
+          <span class="tag">Auto-configuration</span>
+          <span class="tag">application.yml</span>
+          <span class="tag">Profiles</span>
+          <span class="tag">Spring Initializr</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Bootstrap project from start.spring.io</li>
+          <li>Create dev &amp; prod profiles with different DB configs</li>
+        </ul>
+        <div class="interview-box">"How does Spring Boot auto-configuration work?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p1" onclick="goToDay(4)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 4</span>
+        <span class="day-title">REST API with Spring MVC</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 4)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@RestController</span>
+          <span class="tag">@RequestMapping</span>
+          <span class="tag">@PathVariable</span>
+          <span class="tag">@RequestBody</span>
+          <span class="tag">ResponseEntity&lt;T&gt;</span>
+          <span class="tag">HTTP Methods</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Build a full Users CRUD REST API</li>
+          <li>Return proper HTTP status codes</li>
+        </ul>
+        <div class="interview-box">"Difference between @Controller and @RestController?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p1" onclick="goToDay(5)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 5</span>
+        <span class="day-title">Validation &amp; Global Exception Handling</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 5)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@Valid</span>
+          <span class="tag">@NotNull / @NotBlank</span>
+          <span class="tag">@Size / @Email</span>
+          <span class="tag">@ControllerAdvice</span>
+          <span class="tag">@ExceptionHandler</span>
+          <span class="tag">ProblemDetail</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add validation to Users API</li>
+          <li>Create a global error handler with consistent responses</li>
+        </ul>
+        <div class="interview-box">"How do you handle exceptions globally in Spring Boot?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PHASE 2 -->
+  <div class="phase-header p2">
+    <span class="phase-pill">Phase 2</span>
+    <span class="phase-title">Data Layer &mdash; Days 6&ndash;11</span>
+    <div class="phase-line"></div>
+  </div>
+  <div class="days-grid">
+
+    <div class="day-card p2" onclick="goToDay(6)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 6</span>
+        <span class="day-title">Spring Data JPA Basics</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 6)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@Entity / @Table</span>
+          <span class="tag">@Id / @GeneratedValue</span>
+          <span class="tag">JpaRepository</span>
+          <span class="tag">CrudRepository</span>
+          <span class="tag">ORM Mapping</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Map Users table to JPA Entity</li>
+          <li>Use built-in repository methods</li>
+        </ul>
+        <div class="interview-box">"What is the N+1 problem in ORM?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#3b6fce;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p2" onclick="goToDay(7)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 7</span>
+        <span class="day-title">JPA Relationships &amp; Custom Queries</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 7)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@OneToMany</span>
+          <span class="tag">@ManyToOne</span>
+          <span class="tag">@ManyToMany</span>
+          <span class="tag">FetchType.LAZY</span>
+          <span class="tag">@Query (JPQL)</span>
+          <span class="tag">@EntityGraph</span>
+          <span class="tag">Cascade Types</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Model Blog: User &rarr; Posts &rarr; Comments</li>
+          <li>Write custom JPQL queries</li>
+        </ul>
+        <div class="interview-box">"FetchType.LAZY vs EAGER — N+1 solutions?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#3b6fce;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p2" onclick="goToDay(8)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 8</span>
+        <span class="day-title">PostgreSQL &amp; Transactions</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 8)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">HikariCP Pool</span>
+          <span class="tag">@Transactional</span>
+          <span class="tag">Propagation Types</span>
+          <span class="tag">Isolation Levels</span>
+          <span class="tag">Optimistic Locking</span>
+          <span class="tag">@Version</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Connect to PostgreSQL via Docker</li>
+          <li>Test transaction rollback scenarios</li>
+        </ul>
+        <div class="interview-box">"Explain @Transactional propagation types"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#3b6fce;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p2" onclick="goToDay(9)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 9</span>
+        <span class="day-title">Flyway DB Migrations</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 9)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Flyway</span>
+          <span class="tag">Versioned Migrations</span>
+          <span class="tag">V1__init.sql</span>
+          <span class="tag">Baseline / Repair</span>
+          <span class="tag">Liquibase (alt)</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add Flyway to project</li>
+          <li>Write 3 migration scripts: create, alter, index</li>
+        </ul>
+        <div class="interview-box">"How do you handle DB schema changes in production?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#3b6fce;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p2" onclick="goToDay(10)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 10</span>
+        <span class="day-title">Pagination, Specs &amp; Projections</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 10)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Pageable / Page&lt;T&gt;</span>
+          <span class="tag">JpaSpecificationExecutor</span>
+          <span class="tag">Criteria API</span>
+          <span class="tag">DTO Projections</span>
+          <span class="tag">Dynamic Filters</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add pagination + filtering to API</li>
+          <li>Build search endpoint with multiple optional filters</li>
+        </ul>
+        <div class="interview-box">"How do you implement dynamic queries without JPQL for every combination?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#3b6fce;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p2" onclick="goToDay(11)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 11</span>
+        <span class="day-title">QueryDSL / JOOQ</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 11)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">QueryDSL</span>
+          <span class="tag">Type-safe Queries</span>
+          <span class="tag">JOOQ</span>
+          <span class="tag">SQL-first Approach</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Rewrite 2–3 queries using QueryDSL</li>
+          <li>Compare with plain JPQL</li>
+        </ul>
+        <div class="interview-box">"When would you choose JOOQ over JPA?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#3b6fce;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PHASE 3 -->
+  <div class="phase-header p3">
+    <span class="phase-pill">Phase 3</span>
+    <span class="phase-title">Security &mdash; Days 12&ndash;15</span>
+    <div class="phase-line"></div>
+  </div>
+  <div class="days-grid">
+
+    <div class="day-card p3" onclick="goToDay(12)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 12</span>
+        <span class="day-title">Spring Security Fundamentals</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 12)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Filter Chain</span>
+          <span class="tag">SecurityFilterChain</span>
+          <span class="tag">UserDetailsService</span>
+          <span class="tag">BCryptPasswordEncoder</span>
+          <span class="tag">CSRF</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Secure API: public vs protected endpoints</li>
+          <li>Implement basic form login</li>
+        </ul>
+        <div class="interview-box">"Walk me through a request through Spring Security filter chain"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p3" onclick="goToDay(13)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 13</span>
+        <span class="day-title">JWT Authentication</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 13)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Stateless Auth</span>
+          <span class="tag">JwtAuthFilter</span>
+          <span class="tag">OncePerRequestFilter</span>
+          <span class="tag">Token Generation</span>
+          <span class="tag">Refresh Tokens</span>
+          <span class="tag">SecurityContextHolder</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Build full JWT auth: register → login → protected routes</li>
+          <li>Implement refresh token endpoint</li>
+        </ul>
+        <div class="interview-box">"How does JWT work in Spring Security vs session-based auth?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p3" onclick="goToDay(14)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 14</span>
+        <span class="day-title">RBAC &amp; Method-Level Security</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 14)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@PreAuthorize</span>
+          <span class="tag">@PostAuthorize</span>
+          <span class="tag">hasRole()</span>
+          <span class="tag">hasAuthority()</span>
+          <span class="tag">@EnableMethodSecurity</span>
+          <span class="tag">PermissionEvaluator</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add ADMIN &amp; USER roles</li>
+          <li>Protect endpoints by role, records by owner</li>
+        </ul>
+        <div class="interview-box">"Difference between hasRole and hasAuthority?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p3" onclick="goToDay(15)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 15</span>
+        <span class="day-title">OAuth2 &amp; OpenID Connect</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 15)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Authorization Code Flow</span>
+          <span class="tag">Client Credentials</span>
+          <span class="tag">OAuth2 Client</span>
+          <span class="tag">Resource Server</span>
+          <span class="tag">Google/GitHub SSO</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add "Login with Google"</li>
+          <li>Configure as OAuth2 Resource Server</li>
+        </ul>
+        <div class="interview-box">"Explain OAuth2 Authorization Code flow end-to-end"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PHASE 4 -->
+  <div class="phase-header p4">
+    <span class="phase-pill">Phase 4</span>
+    <span class="phase-title">Advanced Spring Boot &mdash; Days 16&ndash;21</span>
+    <div class="phase-line"></div>
+  </div>
+  <div class="days-grid">
+
+    <div class="day-card p4" onclick="goToDay(16)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 16</span>
+        <span class="day-title">Caching with Redis</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 16)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@EnableCaching</span>
+          <span class="tag">@Cacheable</span>
+          <span class="tag">@CacheEvict</span>
+          <span class="tag">@CachePut</span>
+          <span class="tag">Redis</span>
+          <span class="tag">Caffeine</span>
+          <span class="tag">TTL Config</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add Redis caching to hot endpoints</li>
+          <li>Implement cache eviction on updates</li>
+        </ul>
+        <div class="interview-box">"Cache invalidation strategies? When not to use caching?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p4" onclick="goToDay(17)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 17</span>
+        <span class="day-title">Actuator &amp; Observability</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 17)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Actuator Endpoints</span>
+          <span class="tag">Custom Health Indicator</span>
+          <span class="tag">Micrometer Metrics</span>
+          <span class="tag">Distributed Tracing</span>
+          <span class="tag">Logback / SLF4J</span>
+          <span class="tag">MDC Correlation ID</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add Actuator; build a custom health check</li>
+          <li>Add correlation ID to all log lines via MDC</li>
+        </ul>
+        <div class="interview-box">"How do you monitor a Spring Boot app in production?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p4" onclick="goToDay(18)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 18</span>
+        <span class="day-title">Async Processing &amp; Scheduling</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 18)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@Async</span>
+          <span class="tag">@EnableAsync</span>
+          <span class="tag">CompletableFuture</span>
+          <span class="tag">ThreadPoolTaskExecutor</span>
+          <span class="tag">@Scheduled</span>
+          <span class="tag">Cron Expressions</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Make email sending async</li>
+          <li>Create a scheduled cleanup job</li>
+        </ul>
+        <div class="interview-box">"How does @Async work? What thread pool does it use?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p4" onclick="goToDay(19)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 19</span>
+        <span class="day-title">Messaging: Kafka / RabbitMQ</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 19)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@KafkaListener</span>
+          <span class="tag">KafkaTemplate</span>
+          <span class="tag">@RabbitListener</span>
+          <span class="tag">Dead Letter Queue</span>
+          <span class="tag">Idempotent Consumers</span>
+          <span class="tag">Event-driven</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Publish event on user registration</li>
+          <li>Consume in notification service</li>
+        </ul>
+        <div class="interview-box">"At-least-once vs exactly-once. How do you handle duplicates?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p4" onclick="goToDay(20)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 20</span>
+        <span class="day-title">HTTP Clients &amp; Resilience</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 20)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">RestClient (Spring 6.1+)</span>
+          <span class="tag">WebClient</span>
+          <span class="tag">Resilience4j</span>
+          <span class="tag">Retry</span>
+          <span class="tag">Circuit Breaker</span>
+          <span class="tag">Timeout Config</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Call external API using RestClient</li>
+          <li>Add retry + circuit breaker</li>
+        </ul>
+        <div class="interview-box">"Why was WebClient introduced? RestClient vs WebClient?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p4" onclick="goToDay(21)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 21</span>
+        <span class="day-title">Testing in Spring Boot</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 21)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">@SpringBootTest</span>
+          <span class="tag">@WebMvcTest</span>
+          <span class="tag">@DataJpaTest</span>
+          <span class="tag">MockMvc</span>
+          <span class="tag">@MockBean</span>
+          <span class="tag">Testcontainers</span>
+          <span class="tag">JUnit 5</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Unit tests for service layer</li>
+          <li>Integration tests with Testcontainers + PostgreSQL</li>
+          <li>Controller tests with MockMvc</li>
+        </ul>
+        <div class="interview-box">"Difference between unit and integration tests. How do you test DB layer?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PHASE 5 -->
+  <div class="phase-header p5">
+    <span class="phase-pill">Phase 5</span>
+    <span class="phase-title">Microservices &amp; Production &mdash; Days 22&ndash;27</span>
+    <div class="phase-line"></div>
+  </div>
+  <div class="days-grid">
+
+    <div class="day-card p5" onclick="goToDay(22)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 22</span>
+        <span class="day-title">Microservices with Spring Cloud</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 22)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Spring Cloud</span>
+          <span class="tag">Eureka (Discovery)</span>
+          <span class="tag">Spring Cloud Gateway</span>
+          <span class="tag">Config Server</span>
+          <span class="tag">12-Factor App</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Create 2 microservices + API gateway</li>
+          <li>Register with Eureka service discovery</li>
+        </ul>
+        <div class="interview-box">"How do microservices communicate? Sync vs async trade-offs?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p5" onclick="goToDay(23)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 23</span>
+        <span class="day-title">Resilience Patterns</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 23)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">CircuitBreaker</span>
+          <span class="tag">Retry</span>
+          <span class="tag">RateLimiter</span>
+          <span class="tag">Bulkhead</span>
+          <span class="tag">Fallback Methods</span>
+          <span class="tag">Saga Pattern</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add CircuitBreaker to inter-service call</li>
+          <li>Implement fallback response</li>
+        </ul>
+        <div class="interview-box">"Circuit breaker states: CLOSED, OPEN, HALF-OPEN"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p5" onclick="goToDay(24)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 24</span>
+        <span class="day-title">Docker &amp; Containerization</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 24)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Dockerfile</span>
+          <span class="tag">Multi-stage Builds</span>
+          <span class="tag">docker-compose</span>
+          <span class="tag">Buildpacks</span>
+          <span class="tag">JVM Container Tuning</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Containerize Spring Boot app</li>
+          <li>docker-compose with app + postgres + redis + kafka</li>
+        </ul>
+        <div class="interview-box">"How do you optimize Docker image size for Spring Boot?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p5" onclick="goToDay(25)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 25</span>
+        <span class="day-title">Performance Tuning &amp; Best Practices</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 25)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">JVM Heap Tuning</span>
+          <span class="tag">GC: G1GC / ZGC</span>
+          <span class="tag">HikariCP Sizing</span>
+          <span class="tag">Slow Query Detection</span>
+          <span class="tag">readOnly=true</span>
+          <span class="tag">DTO Pattern</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Profile app with IntelliJ Profiler</li>
+          <li>Identify and fix a slow query</li>
+        </ul>
+        <div class="interview-box">"How do you optimize a Spring Boot app under load?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p5" onclick="goToDay(26)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 26</span>
+        <span class="day-title">Spring WebFlux (Reactive)</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 26)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Project Reactor</span>
+          <span class="tag">Mono&lt;T&gt;</span>
+          <span class="tag">Flux&lt;T&gt;</span>
+          <span class="tag">R2DBC</span>
+          <span class="tag">Backpressure</span>
+          <span class="tag">Reactive vs Imperative</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Convert one endpoint to reactive</li>
+          <li>Use Flux for streaming response</li>
+        </ul>
+        <div class="interview-box">"When would you choose WebFlux over Spring MVC?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p5" onclick="goToDay(27)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 27</span>
+        <span class="day-title">API Design &amp; OpenAPI Docs</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 27)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">springdoc-openapi</span>
+          <span class="tag">@Operation</span>
+          <span class="tag">@Schema</span>
+          <span class="tag">Swagger UI</span>
+          <span class="tag">API Versioning</span>
+          <span class="tag">HATEOAS</span>
+          <span class="tag">Rate Limiting</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Add full OpenAPI docs</li>
+          <li>Implement URI-based versioning (/v1/, /v2/)</li>
+        </ul>
+        <div class="interview-box">"How do you version REST APIs? Trade-offs of URI vs header versioning?"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PHASE 6 -->
+  <div class="phase-header p6">
+    <span class="phase-pill">Phase 6</span>
+    <span class="phase-title">Interview Prep &amp; Capstone &mdash; Days 28&ndash;30</span>
+    <div class="phase-line"></div>
+  </div>
+  <div class="days-grid">
+
+    <div class="day-card p6" onclick="goToDay(28)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 28</span>
+        <span class="day-title">Spring Internals Deep Dive</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 28)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Key Concepts</div>
+        <div class="tag-list">
+          <span class="tag">Bean Lifecycle</span>
+          <span class="tag">@PostConstruct</span>
+          <span class="tag">JDK Proxy vs CGLIB</span>
+          <span class="tag">Self-invocation Problem</span>
+          <span class="tag">Circular Dependencies</span>
+          <span class="tag">BeanFactory vs ApplicationContext</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Answer 20 Spring interview questions aloud</li>
+          <li>Build a mini IoC container from scratch</li>
+        </ul>
+        <div class="interview-box">"Explain the full Spring bean lifecycle from instantiation to destroy"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p6" onclick="goToDay(29)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 29</span>
+        <span class="day-title">System Design with Spring Boot</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 29)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="section-label">Scenarios to Prepare</div>
+        <div class="tag-list">
+          <span class="tag">Order Service</span>
+          <span class="tag">Notification System</span>
+          <span class="tag">API Rate Limiting</span>
+          <span class="tag">File Upload Service</span>
+          <span class="tag">Multi-tenancy</span>
+        </div>
+        <div class="section-label">Practice</div>
+        <ul class="practice-text">
+          <li>Draw architecture diagrams for each scenario</li>
+          <li>Write pseudo-code for key components</li>
+        </ul>
+        <div class="interview-box">"Design a scalable notification system handling email/SMS/push"</div>
+        <div style="margin-top:12px;text-align:right;"><span style="font-size:0.75rem;color:#6db33f;font-weight:700;">View Detailed Guide &#8594;</span></div>
+      </div>
+    </div>
+
+    <div class="day-card p6" onclick="goToDay(30)" style="cursor:pointer;">
+      <div class="day-card-header">
+        <span class="day-num">Day 30</span>
+        <span class="day-title">Capstone: Job Board API</span>
+        <div class="day-check" onclick="event.stopPropagation(); toggleDay(this.closest('.day-card'), 30)">&#10003;</div>
+      </div>
+      <div class="day-card-body">
+        <div class="capstone-card">
+          <h3>Build a Complete "Job Board" API</h3>
+          <div class="capstone-features">
+            <div class="capstone-feature">
+              <div class="feature-icon">&#128274;</div>
+              <div class="feature-label">Auth</div>
+              <div class="feature-desc">JWT + Refresh Tokens</div>
+            </div>
+            <div class="capstone-feature">
+              <div class="feature-icon">&#128100;</div>
+              <div class="feature-label">Users</div>
+              <div class="feature-desc">Register, Login, Profile</div>
+            </div>
+            <div class="capstone-feature">
+              <div class="feature-icon">&#128188;</div>
+              <div class="feature-label">Jobs</div>
+              <div class="feature-desc">CRUD (employers only)</div>
+            </div>
+            <div class="capstone-feature">
+              <div class="feature-icon">&#128203;</div>
+              <div class="feature-label">Applications</div>
+              <div class="feature-desc">Apply, track status</div>
+            </div>
+            <div class="capstone-feature">
+              <div class="feature-icon">&#128269;</div>
+              <div class="feature-label">Search</div>
+              <div class="feature-desc">Paginated, filtered</div>
+            </div>
+            <div class="capstone-feature">
+              <div class="feature-icon">&#128232;</div>
+              <div class="feature-label">Events</div>
+              <div class="feature-desc">Kafka notifications</div>
+            </div>
+            <div class="capstone-feature">
+              <div class="feature-icon">&#9889;</div>
+              <div class="feature-label">Cache</div>
+              <div class="feature-desc">Redis for hot listings</div>
+            </div>
+            <div class="capstone-feature">
+              <div class="feature-icon">&#9989;</div>
+              <div class="feature-label">Tests</div>
+              <div class="feature-desc">Unit + Testcontainers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAPPING TABLE -->
+  <div class="mapping-section">
+    <h2>Node.js / TypeScript &rarr; Spring Boot Mapping</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Node.js / TypeScript</th>
+            <th>Spring Boot Equivalent</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="code">express</span> / <span class="code">fastify</span></td><td>Spring MVC / WebFlux</td></tr>
+          <tr><td><span class="code">package.json</span></td><td><span class="code">pom.xml</span></td></tr>
+          <tr><td><span class="code">npm install</span></td><td><span class="code">mvn install</span></td></tr>
+          <tr><td><span class="code">.env</span> files</td><td><span class="code">application.yml</span> + Profiles</td></tr>
+          <tr><td><span class="code">passport.js</span></td><td>Spring Security</td></tr>
+          <tr><td><span class="code">TypeORM</span> / <span class="code">Prisma</span></td><td>Spring Data JPA / Hibernate</td></tr>
+          <tr><td><span class="code">pg</span> / <span class="code">knex</span></td><td>JDBC / JOOQ</td></tr>
+          <tr><td><span class="code">jest</span></td><td>JUnit 5 + Mockito</td></tr>
+          <tr><td><span class="code">axios</span></td><td>WebClient / RestClient</td></tr>
+          <tr><td><span class="code">bull</span> (queue)</td><td>Spring Kafka / RabbitMQ</td></tr>
+          <tr><td><span class="code">node-cron</span></td><td><span class="code">@Scheduled</span></td></tr>
+          <tr><td><span class="code">dotenv</span> profiles</td><td>Spring Profiles (<span class="code">@Profile</span>)</td></tr>
+          <tr><td>Middleware (<span class="code">app.use()</span>)</td><td>Filters / Interceptors</td></tr>
+          <tr><td><span class="code">async/await</span></td><td><span class="code">@Async</span> + CompletableFuture / Reactor</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div>
+    <h2 style="font-size:1.25rem;font-weight:800;color:var(--gray-900);margin-bottom:16px;">Key Resources</h2>
+    <div class="resources-grid">
+      <div class="resource-card">
+        <div class="resource-type">Book</div>
+        <div class="resource-name">Spring Boot in Action</div>
+        <div class="resource-detail">Craig Walls — comprehensive guide</div>
+      </div>
+      <div class="resource-card" style="border-left-color:var(--blue)">
+        <div class="resource-type">Official Docs</div>
+        <div class="resource-name">docs.spring.io</div>
+        <div class="resource-detail">Always accurate, well-structured</div>
+      </div>
+      <div class="resource-card" style="border-left-color:var(--orange)">
+        <div class="resource-type">Blog</div>
+        <div class="resource-name">Baeldung.com</div>
+        <div class="resource-detail">Best Spring tutorial blog</div>
+      </div>
+      <div class="resource-card" style="border-left-color:var(--purple)">
+        <div class="resource-type">YouTube</div>
+        <div class="resource-name">Amigoscode</div>
+        <div class="resource-detail">Practical Spring Boot series</div>
+      </div>
+      <div class="resource-card" style="border-left-color:var(--teal)">
+        <div class="resource-type">YouTube</div>
+        <div class="resource-name">Daily Code Buffer</div>
+        <div class="resource-detail">Spring Boot deep dives</div>
+      </div>
+      <div class="resource-card" style="border-left-color:var(--red)">
+        <div class="resource-type">Testing</div>
+        <div class="resource-name">Testcontainers.com</div>
+        <div class="resource-detail">Real DB integration testing</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Built for <strong>Sanjeev</strong> &mdash; 30-Day Spring Boot Plan &bull; 90 min/day &bull; 45 hours total &bull; Interview Ready
+</footer>
+
+<script>
+  const STORAGE_KEY = 'springboot_30day_progress';
+
+  function loadProgress() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch { return {}; }
+  }
+
+  function saveProgress(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function updateProgressBar() {
+    const data = loadProgress();
+    const done = Object.values(data).filter(Boolean).length;
+    const pct = Math.round((done / 30) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressCount').textContent = done + ' / 30 days';
+  }
+
+  function toggleDay(card, dayNum) {
+    const data = loadProgress();
+    data[dayNum] = !data[dayNum];
+    saveProgress(data);
+    if (data[dayNum]) {
+      card.classList.add('done');
+    } else {
+      card.classList.remove('done');
+    }
+    updateProgressBar();
+  }
+
+  function goToDay(n) {
+    window.location.href = 'day' + n + '.html';
+  }
+
+  // Init on load
+  window.addEventListener('DOMContentLoaded', () => {
+    const data = loadProgress();
+    document.querySelectorAll('.day-card').forEach((card, i) => {
+      const dayNum = i + 1;
+      if (data[dayNum]) card.classList.add('done');
+    });
+    updateProgressBar();
+  });
+</script>
+</body>
+</html>

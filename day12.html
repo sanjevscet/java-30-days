@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 12 — Spring Security Fundamentals | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Filter chain diagram */
+    .filter-chain { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .filter-box { border-radius: 8px; padding: 10px 28px; font-size: 0.82rem; font-weight: 700; text-align: center; min-width: 280px; }
+    .filter-box.request { background: #1a3a1a; color: #a8e063; border: 2px solid var(--green); }
+    .filter-box.filter { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .filter-box.filter.active { background: #dbeafe; border-color: #2563eb; color: #1d4ed8; }
+    .filter-box.controller { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .filter-box.error { background: var(--red-light); border: 2px solid var(--red); color: var(--red); }
+    .filter-connector { width: 2px; height: 16px; background: var(--gray-200); }
+    .filter-label { font-size: 0.68rem; color: var(--gray-500); margin: 2px 0; font-style: italic; }
+
+    /* Auth flow diagram */
+    .auth-flow { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+    .auth-node { border-radius: 8px; padding: 10px 14px; text-align: center; font-size: 0.78rem; font-weight: 700; }
+    .auth-node.token { background: #fef0e4; border: 2px solid var(--orange); color: var(--orange); }
+    .auth-node.manager { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .auth-node.provider { background: #f3e8ff; border: 2px solid #9333ea; color: #9333ea; }
+    .auth-node.service { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .auth-node.db { background: #1a3a1a; color: #a8e063; border: 2px solid var(--green-dark); }
+    .auth-arrow { font-size: 1.1rem; color: var(--gray-500); }
+
+    /* Warning box list */
+    .mistake-list { display: flex; flex-direction: column; gap: 14px; margin: 16px 0; }
+    .mistake-item { background: var(--red-light); border: 1px solid var(--red); border-radius: 10px; padding: 14px 18px; }
+    .mistake-item .mistake-title { font-weight: 700; color: var(--red); font-size: 0.88rem; margin-bottom: 4px; }
+    .mistake-item .mistake-desc { font-size: 0.83rem; color: #7f1d1d; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 12 of 30</span>
+  <div class="nav-right">
+    <a href="day11.html" class="nav-btn">&#8592; Day 11</a>
+    <a href="day13.html" class="nav-btn">Day 13 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 3: Security &amp; Auth &bull; Day 12</div>
+  <h1>Spring Security Fundamentals</h1>
+  <div class="hero-sub">Understand the filter chain, authentication contracts, and secure configuration</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Spring Security 6</span>
+    <span class="hero-tag">FilterChain</span>
+    <span class="hero-tag">BCrypt</span>
+    <span class="hero-tag">CSRF / CORS</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand Spring Security's filter chain architecture</li>
+      <li>Configure SecurityFilterChain (Spring Security 6 / Boot 3 style)</li>
+      <li>Implement UserDetails and UserDetailsService from scratch</li>
+      <li>Hash passwords correctly with BCryptPasswordEncoder</li>
+      <li>Understand AuthenticationManager and DaoAuthenticationProvider</li>
+      <li>Configure CSRF protection and CORS for REST APIs</li>
+      <li>Access the authenticated user via SecurityContextHolder</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Spring Security?</h2>
+    <p class="section-intro">In Node.js you assemble authentication yourself from a stack of packages. Spring Security is a single, comprehensive framework that handles it all — but you must understand what it does for you versus what you must configure.</p>
+
+    <h3>The Node.js Security Stack</h3>
+    <p>As a Node.js developer, you have probably used some combination of these packages to secure an Express app:</p>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Node.js Package</th><th>What It Does</th><th>Spring Security Equivalent</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>helmet</code></td><td>Sets security-related HTTP headers</td><td>Built-in via Spring Security headers config</td></tr>
+        <tr><td><code>cors</code></td><td>Cross-Origin Resource Sharing middleware</td><td><code>CorsConfigurationSource</code> bean</td></tr>
+        <tr><td><code>passport</code> + strategy</td><td>Authentication middleware framework</td><td><code>AuthenticationManager</code> + <code>AuthenticationProvider</code></td></tr>
+        <tr><td><code>passport-local</code></td><td>Username/password authentication</td><td><code>DaoAuthenticationProvider</code></td></tr>
+        <tr><td><code>express-jwt</code> / <code>passport-jwt</code></td><td>JWT validation middleware</td><td>Custom <code>OncePerRequestFilter</code> (Day 13)</td></tr>
+        <tr><td><code>bcryptjs</code></td><td>Password hashing</td><td><code>BCryptPasswordEncoder</code></td></tr>
+        <tr><td><code>csurf</code></td><td>CSRF protection</td><td>Built-in CSRF filter (enabled by default)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>What Spring Security Gives You For Free</h3>
+    <p>The moment you add <code>spring-boot-starter-security</code> to your pom.xml, you get without writing a single line of code:</p>
+    <ul style="margin: 0 0 12px 20px; font-size: 0.92rem;">
+      <li>HTTP Basic Authentication on all endpoints</li>
+      <li>A generated login page at <code>/login</code></li>
+      <li>CSRF protection on all state-changing requests (POST, PUT, DELETE)</li>
+      <li>Session fixation protection</li>
+      <li>Secure HTTP response headers (X-Frame-Options, X-Content-Type-Options, etc.)</li>
+      <li>A random password printed to the console for the default <code>user</code> account</li>
+    </ul>
+
+    <h3>What Spring Security Does NOT Do</h3>
+    <div class="info-box note">
+      <strong>Important Boundary:</strong> Spring Security is NOT a session store, NOT a database, and NOT an identity provider. It does not store your users — you do that in your own database. It does not issue OAuth2 tokens on its own (you need Spring Authorization Server for that). It is a security enforcement layer that sits between HTTP requests and your controllers.
+    </div>
+
+    <h3>What You Must Configure Yourself</h3>
+    <p>For a real REST API you must configure: which endpoints are public vs protected, what authentication mechanism to use (JWT, OAuth2, Basic), your own <code>UserDetailsService</code> that loads users from your database, and your password encoder. The defaults are designed for server-rendered apps with sessions — for stateless REST APIs you will override almost all of them.</p>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> The Filter Chain Architecture</h2>
+    <p class="section-intro">Every HTTP request passes through a chain of security filters before reaching your controller. Think of this exactly like Express middleware: <code>app.use()</code> registers middleware that runs in order. Spring Security's filters are the same concept, just managed by a Servlet container.</p>
+
+    <h3>Node.js vs Spring Security Request Flow</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — Express Middleware Chain</div>
+        <pre><code class="language-javascript">// Each app.use() = one filter
+app.use(helmet());          // headers
+app.use(cors(corsOptions)); // CORS
+app.use(express.json());    // body parsing
+
+// Auth middleware
+app.use(verifyToken);       // JWT check
+
+// Route handler (controller)
+app.get('/api/users', getUsers);</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Security — Filter Chain</div>
+        <pre><code class="language-java">// Filters run automatically in order:
+// SecurityContextPersistenceFilter
+// CorsFilter
+// CsrfFilter
+// UsernamePasswordAuthenticationFilter
+// BasicAuthenticationFilter
+// ExceptionTranslationFilter
+// FilterSecurityInterceptor
+
+// Then your @RestController runs</code></pre>
+      </div>
+    </div>
+
+    <h3>Key Filters Explained</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">HTTP Request Through Spring Security Filter Chain</div>
+      <div class="filter-chain">
+        <div class="filter-box request">Incoming HTTP Request</div>
+        <div class="filter-connector"></div>
+        <div class="filter-box filter">SecurityContextPersistenceFilter</div>
+        <div class="filter-label">Loads SecurityContext from session (or creates empty one)</div>
+        <div class="filter-connector"></div>
+        <div class="filter-box filter active">UsernamePasswordAuthenticationFilter</div>
+        <div class="filter-label">Intercepts POST /login, extracts credentials, authenticates</div>
+        <div class="filter-connector"></div>
+        <div class="filter-box filter">BasicAuthenticationFilter</div>
+        <div class="filter-label">Checks Authorization: Basic header if present</div>
+        <div class="filter-connector"></div>
+        <div class="filter-box filter">ExceptionTranslationFilter</div>
+        <div class="filter-label">Catches AuthenticationException (401) and AccessDeniedException (403)</div>
+        <div class="filter-connector"></div>
+        <div class="filter-box filter">FilterSecurityInterceptor</div>
+        <div class="filter-label">Checks if authenticated user has required role/authority</div>
+        <div class="filter-connector"></div>
+        <div class="filter-box controller">Your @RestController Method</div>
+      </div>
+    </div>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Filter</th><th>Purpose</th><th>Node.js Analogy</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>SecurityContextPersistenceFilter</code></td><td>Restores authenticated user from session into thread-local storage</td><td>Session middleware reading <code>req.session.user</code></td></tr>
+        <tr><td><code>UsernamePasswordAuthenticationFilter</code></td><td>Handles form login — extracts username/password from POST body</td><td>Passport LocalStrategy middleware</td></tr>
+        <tr><td><code>BasicAuthenticationFilter</code></td><td>Decodes <code>Authorization: Basic base64(user:pass)</code> header</td><td>Custom middleware parsing Basic header</td></tr>
+        <tr><td><code>ExceptionTranslationFilter</code></td><td>Converts security exceptions to proper HTTP 401/403 responses</td><td>Express error handler <code>(err, req, res, next)</code></td></tr>
+        <tr><td><code>FilterSecurityInterceptor</code></td><td>Enforces authorization rules — does the user have the required role?</td><td>Role-checking middleware <code>requireRole('ADMIN')</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>Key Insight:</strong> For JWT-based REST APIs (Day 13), you will insert your own custom filter into this chain — before <code>UsernamePasswordAuthenticationFilter</code>. It reads the Bearer token, validates it, and populates the SecurityContext. Exactly like putting <code>app.use(verifyJwt)</code> before your route handlers in Express.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Maven Dependency &amp; Auto-Configuration</h2>
+    <p class="section-intro">One dependency activates the entire Spring Security framework with sensible (but opinionated) defaults. Understanding what auto-configuration does helps you know exactly what to override.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Spring Security Starter<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-security&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- For testing security (MockMvc with security) --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.security&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-security-test&lt;/artifactId&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <h3>What Auto-Configuration Sets Up</h3>
+    <p>Spring Boot's <code>SecurityAutoConfiguration</code> and <code>UserDetailsServiceAutoConfiguration</code> activate when this starter is on the classpath. What you get without any configuration code:</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header good">Auto-Configured (Free)</div>
+        <pre><code class="language-bash"># Default behavior out of the box:
+- All endpoints require authentication
+- HTTP Basic Auth enabled
+- Login page at /login
+- Logout at /logout
+- CSRF protection active
+- Random password for user "user"
+  printed to console on startup
+- Secure HTTP headers set</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header bad">What You Will Override</div>
+        <pre><code class="language-bash"># For a REST API you will replace:
+- Which endpoints are public
+- Authentication mechanism (JWT, not Basic)
+- Your own UserDetailsService (DB users)
+- Your own PasswordEncoder (BCrypt)
+- Session policy (STATELESS, not session)
+- CSRF (disable for REST APIs)
+- CORS (configure for your frontend)</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Auto-Config Suppression:</strong> Once you define your own <code>SecurityFilterChain</code> bean, Spring Boot backs off and uses your configuration instead of the defaults. You are not fighting the framework — you are replacing the default chain with your custom one.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> SecurityFilterChain Configuration</h2>
+    <p class="section-intro">Spring Security 6 (used in Spring Boot 3) dropped the old WebSecurityConfigurerAdapter class. The modern approach is a plain @Bean that returns SecurityFilterChain. This is simpler and more composable.</p>
+
+    <div class="info-box danger">
+      <strong>Do Not Use:</strong> <code>extends WebSecurityConfigurerAdapter</code> — this was deprecated in Spring Security 5.7 and removed in Spring Security 6. You will find it in older tutorials. Ignore them.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">SecurityConfig.java — Modern Spring Security 6 Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+            // 1. Authorization rules
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/api/auth/**").permitAll()       // public
+                .requestMatchers("/api/admin/**").hasRole("ADMIN") // role-gated
+                .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+                .anyRequest().authenticated()                      // everything else needs auth
+            )
+            // 2. Stateless session (required for JWT REST APIs)
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+            // 3. Disable CSRF for stateless REST (explained in section 8)
+            .csrf(csrf -> csrf.disable())
+            // 4. CORS configuration (section 9)
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()));
+
+        return http.build();
+    }
+}</code></pre>
+    </div>
+
+    <h3>Line-by-Line Explanation</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Code</th><th>What It Does</th><th>Node.js Equivalent</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>.requestMatchers("/api/auth/**").permitAll()</code></td><td>These paths skip all authentication — no token needed</td><td><code>router.post('/login', handler)</code> — no auth middleware</td></tr>
+        <tr><td><code>.hasRole("ADMIN")</code></td><td>Only users with the ADMIN role can access this path</td><td><code>requireRole('ADMIN')</code> middleware</td></tr>
+        <tr><td><code>.anyRequest().authenticated()</code></td><td>All other paths require a valid authentication — order matters, this is the catch-all</td><td><code>app.use(requireAuth)</code> after public routes</td></tr>
+        <tr><td><code>SessionCreationPolicy.STATELESS</code></td><td>Spring Security will never create or use an HTTP session. Every request must carry its own credentials (JWT).</td><td>Not setting <code>express-session</code>, relying on Bearer tokens instead</td></tr>
+        <tr><td><code>.csrf(csrf -> csrf.disable())</code></td><td>Turns off CSRF protection (safe for stateless JWT APIs — see section 8)</td><td>Not including <code>csurf</code> middleware</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box warning">
+      <strong>requestMatchers order matters:</strong> Rules are evaluated top to bottom, first match wins. Always put specific paths before <code>.anyRequest()</code>. If you put <code>.anyRequest().authenticated()</code> first, nothing else will be evaluated.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> UserDetails &amp; UserDetailsService</h2>
+    <p class="section-intro">These are the two core contracts Spring Security uses for authentication. UserDetails is what Spring Security knows about a user. UserDetailsService is the bridge between Spring Security and your database. You implement both.</p>
+
+    <h3>The UserDetails Interface</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">UserDetails.java — Spring Security Interface (you implement this)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">public interface UserDetails extends Serializable {
+    // Return the username (used to authenticate)
+    String getUsername();
+
+    // Return the HASHED password (never plain text)
+    String getPassword();
+
+    // Return roles/permissions — e.g. [ROLE_USER, ROLE_ADMIN]
+    Collection&lt;? extends GrantedAuthority&gt; getAuthorities();
+
+    // Account status — return true to allow login
+    boolean isAccountNonExpired();
+    boolean isAccountNonLocked();
+    boolean isCredentialsNonExpired();
+    boolean isEnabled();
+}</code></pre>
+    </div>
+
+    <h3>Custom User Entity Implementing UserDetails</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">User.java — JPA Entity + UserDetails<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Entity
+@Table(name = "users")
+public class User implements UserDetails {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(unique = true, nullable = false)
+    private String email;
+
+    @Column(nullable = false)
+    private String password; // BCrypt hash stored here
+
+    @Enumerated(EnumType.STRING)
+    private Role role; // e.g. enum Role { USER, ADMIN }
+
+    private boolean enabled = true;
+
+    // UserDetails implementation
+    @Override
+    public String getUsername() { return email; }  // email is the username
+
+    @Override
+    public String getPassword() { return password; }
+
+    @Override
+    public Collection&lt;? extends GrantedAuthority&gt; getAuthorities() {
+        // Spring Security expects roles prefixed with "ROLE_"
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+    }
+
+    // Simplest implementation: always return true
+    @Override public boolean isAccountNonExpired() { return true; }
+    @Override public boolean isAccountNonLocked() { return true; }
+    @Override public boolean isCredentialsNonExpired() { return true; }
+    @Override public boolean isEnabled() { return enabled; }
+
+    // Getters, setters, constructors...
+}</code></pre>
+    </div>
+
+    <h3>Custom UserDetailsService</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">UserDetailsServiceImpl.java — Load user from database<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class UserDetailsServiceImpl implements UserDetailsService {
+
+    private final UserRepository userRepository;
+
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        // "username" here is whatever was passed to authenticate()
+        // In our case we use email as the username
+        return userRepository.findByEmail(username)
+            .orElseThrow(() ->
+                new UsernameNotFoundException("User not found: " + username)
+            );
+        // Our User entity implements UserDetails, so we return it directly
+        // Spring Security will then call getPassword() and compare with BCrypt
+    }
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — Passport LocalStrategy</div>
+        <pre><code class="language-javascript">passport.use(new LocalStrategy(
+  { usernameField: 'email' },
+  async (email, password, done) => {
+    try {
+      const user = await User.findOne({ email });
+      if (!user) {
+        return done(null, false,
+          { message: 'User not found' });
+      }
+      const valid = await bcrypt.compare(
+        password, user.passwordHash
+      );
+      if (!valid) {
+        return done(null, false,
+          { message: 'Wrong password' });
+      }
+      return done(null, user);
+    } catch (err) {
+      return done(err);
+    }
+  }
+));</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Security — UserDetailsService</div>
+        <pre><code class="language-java">@Service
+public class UserDetailsServiceImpl
+    implements UserDetailsService {
+
+  private final UserRepository repo;
+
+  @Override
+  public UserDetails loadUserByUsername(
+      String email) {
+    // Only load the user — Spring Security
+    // handles the password comparison via
+    // PasswordEncoder automatically
+    return repo.findByEmail(email)
+      .orElseThrow(() ->
+        new UsernameNotFoundException(email)
+      );
+  }
+}
+// No manual bcrypt.compare() needed here —
+// DaoAuthenticationProvider does it for you</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Password Encoding with BCrypt</h2>
+    <p class="section-intro">Never store plain text passwords. This is not optional. BCrypt is the standard algorithm — it is slow by design (to resist brute force), includes a random salt, and produces a different hash each time even for the same input.</p>
+
+    <h3>Node.js Parallel</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — bcryptjs</div>
+        <pre><code class="language-javascript">import bcrypt from 'bcryptjs';
+
+// Hash on registration (cost factor = 12)
+const hash = await bcrypt.hash(password, 12);
+await db.user.create({ passwordHash: hash });
+
+// Verify on login
+const isValid = await bcrypt.compare(
+  plainTextPassword,
+  storedHash
+);
+if (!isValid) throw new Error('Bad credentials');</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring — BCryptPasswordEncoder</div>
+        <pre><code class="language-java">// Declare the bean once
+@Bean
+public PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder(12); // strength
+}
+
+// Hash on registration
+String hash = passwordEncoder.encode(rawPassword);
+user.setPassword(hash);
+
+// Verify on login (done automatically by
+// DaoAuthenticationProvider — you rarely
+// call this directly)
+boolean valid = passwordEncoder
+    .matches(rawPassword, storedHash);</code></pre>
+      </div>
+    </div>
+
+    <h3>BCrypt Strength / Cost Factor</h3>
+    <p>The constructor argument (default 10, shown as 12 above) is the log2 cost factor. Each increment doubles the hashing time. Cost 10 = ~100ms, Cost 12 = ~400ms on a modern server. Higher = safer against brute force, but slower. 10-12 is the sweet spot for most applications.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">SecurityConfig.java — PasswordEncoder Bean<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class SecurityConfig {
+
+    // Declare ONCE as a Spring bean
+    // Inject it wherever you need hashing
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+        // Default strength = 10
+        // Use BCryptPasswordEncoder(12) for stronger hashing
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box danger">
+      <strong>Never Do These:</strong> <code>MessageDigestPasswordEncoder("MD5")</code> — MD5 is broken. <code>NoOpPasswordEncoder.getInstance()</code> — stores plain text, for testing only. <code>SHA-1</code> or <code>SHA-256</code> without salting — rainbow table vulnerable. Always use <code>BCryptPasswordEncoder</code>, <code>Argon2PasswordEncoder</code>, or <code>SCryptPasswordEncoder</code>.
+    </div>
+
+    <h3>encode() vs matches()</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Method</th><th>When to Call It</th><th>What It Returns</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>encode(rawPassword)</code></td><td>Registration — before saving to DB</td><td>A BCrypt hash string like <code>$2a$10$...</code></td></tr>
+        <tr><td><code>matches(raw, encoded)</code></td><td>Login — compare user input with DB hash</td><td><code>true</code> or <code>false</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> AuthenticationManager &amp; AuthenticationProvider</h2>
+    <p class="section-intro">Understanding how authentication works end-to-end helps you debug it when it fails and extend it when you need custom behavior (like multi-factor auth or OAuth).</p>
+
+    <h3>The Full Authentication Flow</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Authentication Chain — Login Request</div>
+      <div class="auth-flow">
+        <div class="auth-node token">UsernamePassword<br>AuthenticationToken<br><small style="font-weight:400;">(email + plain password)</small></div>
+        <div class="auth-arrow">&#8594;</div>
+        <div class="auth-node manager">Authentication<br>Manager<br><small style="font-weight:400;">(delegates to providers)</small></div>
+        <div class="auth-arrow">&#8594;</div>
+        <div class="auth-node provider">DaoAuthentication<br>Provider<br><small style="font-weight:400;">(Spring's built-in)</small></div>
+        <div class="auth-arrow">&#8594;</div>
+        <div class="auth-node service">UserDetailsService<br><small style="font-weight:400;">(your code)</small></div>
+        <div class="auth-arrow">&#8594;</div>
+        <div class="auth-node db">PostgreSQL<br><small style="font-weight:400;">SELECT * FROM users</small></div>
+      </div>
+      <p style="text-align:center; font-size:0.78rem; color:var(--gray-500); margin-top:12px;">DaoAuthenticationProvider calls BCrypt.matches() internally — you never call it manually on login</p>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">SecurityConfig.java — Wiring AuthenticationProvider<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@RequiredArgsConstructor
+public class SecurityConfig {
+
+    private final UserDetailsService userDetailsService;
+    private final PasswordEncoder passwordEncoder;
+
+    // AuthenticationProvider: knows HOW to authenticate
+    // DaoAuthenticationProvider = database-backed auth
+    @Bean
+    public AuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return provider;
+    }
+
+    // AuthenticationManager: the entry point your AuthController calls
+    @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> <code>AuthenticationManager</code> is like Passport's <code>passport.authenticate('local')</code> call — it is the entry point. <code>DaoAuthenticationProvider</code> is like the LocalStrategy — it knows how to check username + password. <code>UserDetailsService</code> is the async callback that does the DB query.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> CSRF Protection</h2>
+    <p class="section-intro">CSRF (Cross-Site Request Forgery) is an attack where a malicious website tricks your browser into making authenticated requests to your API. Spring Security enables CSRF protection by default. Understanding when to disable it is critical.</p>
+
+    <h3>How CSRF Works</h3>
+    <p>Browser-based session cookies are automatically sent with every request to a domain, even from third-party sites. If your API uses session cookies for auth, an attacker can embed a form on their site that POSTs to your API and the browser will include the session cookie. CSRF tokens solve this by requiring a secret token that the attacker cannot read from a different origin.</p>
+
+    <h3>When to Disable CSRF</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header good">Disable CSRF (REST + JWT)</div>
+        <pre><code class="language-java">// Safe to disable when:
+// 1. Your API is stateless (no sessions)
+// 2. Authentication is via Bearer token
+//    in Authorization header (not cookies)
+// 3. Browsers don't auto-send Bearer headers
+//    cross-origin — no CSRF risk
+
+http.csrf(csrf -> csrf.disable());</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header bad">Keep CSRF Enabled (Sessions)</div>
+        <pre><code class="language-java">// Must keep CSRF enabled when:
+// 1. Using session cookies for auth
+// 2. Serving HTML forms from the same app
+// 3. Traditional server-rendered apps
+
+// For SPAs with sessions, use cookie-based:
+http.csrf(csrf -> csrf
+    .csrfTokenRepository(
+        CookieCsrfTokenRepository
+            .withHttpOnlyFalse()
+    )
+);</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>The Rule:</strong> If authentication uses a Bearer token in the <code>Authorization</code> header, CSRF is not a concern — browsers never automatically attach that header cross-origin. Disable CSRF for stateless JWT REST APIs. Enable it for anything using cookies.
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> CORS Configuration</h2>
+    <p class="section-intro">CORS lets your Spring Boot API accept requests from a different origin (e.g., your React frontend on localhost:3000). Without CORS configuration, browsers will block all cross-origin requests. Node.js parallel: the cors npm package.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">SecurityConfig.java — CorsConfigurationSource Bean<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Bean
+public CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration config = new CorsConfiguration();
+
+    // Which origins are allowed to call this API
+    config.setAllowedOrigins(List.of(
+        "http://localhost:3000",    // React dev server
+        "https://yourapp.com"       // Production frontend
+    ));
+
+    // Which HTTP methods are allowed
+    config.setAllowedMethods(List.of(
+        "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"
+    ));
+
+    // Which headers the client can send
+    config.setAllowedHeaders(List.of("*"));
+
+    // Allow cookies/auth headers in cross-origin requests
+    config.setAllowCredentials(true);
+
+    // Cache preflight response for 1 hour
+    config.setMaxAge(3600L);
+
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/api/**", config); // apply to /api/** only
+    return source;
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — cors package</div>
+        <pre><code class="language-javascript">import cors from 'cors';
+
+app.use(cors({
+  origin: [
+    'http://localhost:3000',
+    'https://yourapp.com'
+  ],
+  methods: ['GET','POST','PUT','DELETE','OPTIONS'],
+  allowedHeaders: ['*'],
+  credentials: true,
+  maxAge: 3600
+}));</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Wire CORS into SecurityFilterChain</div>
+        <pre><code class="language-java">@Bean
+public SecurityFilterChain filterChain(
+        HttpSecurity http) throws Exception {
+    http
+        // Reference the CORS bean
+        .cors(cors -> cors
+            .configurationSource(
+                corsConfigurationSource()
+            )
+        )
+        .csrf(csrf -> csrf.disable())
+        // ... rest of config
+    ;
+    return http.build();
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Important:</strong> Do not use <code>config.setAllowedOrigins(List.of("*"))</code> with <code>setAllowCredentials(true)</code> — this combination is rejected by browsers. When credentials are allowed, you must specify exact origins.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> SecurityContextHolder — Accessing the Current User</h2>
+    <p class="section-intro">Spring Security stores the authenticated user in a ThreadLocal-backed SecurityContextHolder. Each request thread has its own SecurityContext. This is how you get the logged-in user anywhere in your code without passing it around.</p>
+
+    <h3>How It Works</h3>
+    <p>When a JWT filter (or any other auth filter) successfully authenticates a request, it sets a <code>UsernamePasswordAuthenticationToken</code> in the SecurityContext. Your service and controller code can then retrieve it at any point during that request's lifecycle.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Anywhere in your code — Get current authenticated user<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Option 1: Programmatic access (works in @Service too)
+Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+UserDetails user = (UserDetails) auth.getPrincipal();
+String email = user.getUsername();
+
+// Option 2: @AuthenticationPrincipal in @RestController (cleaner)
+@GetMapping("/me")
+public ResponseEntity&lt;UserDTO&gt; getCurrentUser(
+        @AuthenticationPrincipal UserDetails userDetails) {
+    // Spring injects the UserDetails automatically
+    // No SecurityContextHolder boilerplate needed
+    return ResponseEntity.ok(new UserDTO(userDetails));
+}
+
+// Option 3: If your User entity implements UserDetails, inject it directly
+@GetMapping("/me")
+public ResponseEntity&lt;UserDTO&gt; getMe(
+        @AuthenticationPrincipal User currentUser) {
+    // currentUser is your actual User JPA entity
+    return ResponseEntity.ok(UserDTO.from(currentUser));
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — req.user (Passport)</div>
+        <pre><code class="language-javascript">// After passport.authenticate() or
+// your JWT middleware sets req.user:
+app.get('/me', requireAuth, (req, res) => {
+  // req.user is whatever your
+  // deserializeUser/strategy returned
+  res.json({
+    id: req.user.id,
+    email: req.user.email
+  });
+});</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring — @AuthenticationPrincipal</div>
+        <pre><code class="language-java">@RestController
+public class UserController {
+
+  @GetMapping("/api/me")
+  public ResponseEntity&lt;UserDTO&gt; getMe(
+      @AuthenticationPrincipal User user) {
+    // Spring injects the authenticated
+    // User entity directly — no req object
+    return ResponseEntity.ok(
+        UserDTO.from(user)
+    );
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>ThreadLocal Warning:</strong> SecurityContextHolder uses ThreadLocal by default. In reactive applications (WebFlux) or async code that spawns new threads, the context may not propagate. For async, use <code>SecurityContextHolder.getContext()</code> before the async block and pass it explicitly, or configure <code>MODE_INHERITABLETHREADLOCAL</code>.
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Common Mistakes</h2>
+    <p class="section-intro">These are the errors that trip up developers who are new to Spring Security, especially those coming from Node.js where security is more manual.</p>
+
+    <div class="mistake-list">
+      <div class="mistake-item">
+        <div class="mistake-title">Using WebSecurityConfigurerAdapter (removed in Spring Security 6)</div>
+        <div class="mistake-desc">Older tutorials show <code>extends WebSecurityConfigurerAdapter</code> and overriding <code>configure(HttpSecurity http)</code>. This class was deprecated in 5.7 and removed in 6.0. If you are on Spring Boot 3.x, use the <code>@Bean SecurityFilterChain</code> approach shown in section 4. Mixing old and new styles causes startup errors.</div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-title">Returning 403 when the correct status is 401</div>
+        <div class="mistake-desc">401 Unauthorized = not authenticated (no token or invalid token). 403 Forbidden = authenticated but not authorized (valid token, wrong role). Spring Security's default behavior can conflate these. Implement a custom <code>AuthenticationEntryPoint</code> to return 401 on missing/invalid auth, and a custom <code>AccessDeniedHandler</code> for 403 on missing permissions. Proper status codes are essential for frontend clients to handle errors correctly.</div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-title">CSRF causing 403 on POST requests</div>
+        <div class="mistake-desc">If you add Spring Security and immediately get 403 on all POST requests, CSRF protection is the culprit. Either send a CSRF token with each request (for session-based apps), or disable CSRF if you are building a stateless JWT REST API. Never disable it blindly — understand the trade-off first (see section 8).</div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-title">Storing passwords as plain text or MD5</div>
+        <div class="mistake-desc">Spring Security will warn loudly if you use <code>NoOpPasswordEncoder</code> in production. MD5 and SHA-1 are cryptographically broken for password storage — rainbow tables can crack them instantly. Always use <code>BCryptPasswordEncoder</code>. If you have legacy plain-text passwords, use <code>DelegatingPasswordEncoder</code> to migrate them progressively.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 12 — Practice -->
+  <div class="practice-section">
+    <h2>Practice Tasks</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1</div>
+        <div class="task-title">Set Up Spring Security with a Custom UserDetailsService</div>
+        <div class="task-desc">Add spring-boot-starter-security. Create a User entity that implements UserDetails. Create a UserRepository with findByEmail(). Implement UserDetailsService. Declare BCryptPasswordEncoder and DaoAuthenticationProvider beans. Test that calling /api/admin/** without auth returns 401 and with invalid credentials returns 401.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2</div>
+        <div class="task-title">Configure Public vs Protected Routes</div>
+        <div class="task-desc">Build a SecurityFilterChain that permits /api/auth/**, /api/products GET without auth, and requires authentication for all other routes. Add STATELESS session policy. Disable CSRF. Configure CORS for localhost:3000. Verify with curl that public endpoints return 200 and protected endpoints return 401.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3</div>
+        <div class="task-title">Implement a /api/me Endpoint</div>
+        <div class="task-desc">Create a GET /api/me endpoint that uses @AuthenticationPrincipal to return the current user's email and role. Test with HTTP Basic Auth using curl --user email:password to verify the endpoint returns your user's data. Add a second user with ADMIN role and test that /api/admin/** returns 403 for the USER role and 200 for ADMIN.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 13 — Interview Q&A -->
+  <div class="interview-section">
+    <h2>Interview Q&amp;A</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>Walk me through a request through Spring Security's filter chain</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          When an HTTP request arrives, it enters the Spring Security filter chain before reaching any controller. First, <strong>SecurityContextPersistenceFilter</strong> loads any existing SecurityContext (from session or creates a new empty one). Then filters like <strong>BasicAuthenticationFilter</strong> check for Basic auth headers, and your custom JWT filter checks for a Bearer token. If authentication succeeds, the filter populates the SecurityContext with an <code>Authentication</code> object. <strong>ExceptionTranslationFilter</strong> sits further down and catches any <code>AuthenticationException</code> (no/invalid auth) to return 401, or <code>AccessDeniedException</code> (wrong role) to return 403. Finally, <strong>FilterSecurityInterceptor</strong> checks the authorization rules (the <code>requestMatchers</code> configuration) and either allows the request to reach the controller or throws an <code>AccessDeniedException</code>.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between Authentication and Authorization?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Authentication</strong> is verifying who you are — "I claim to be user@example.com, here is my password/token." Spring Security handles this via <code>AuthenticationManager</code> and <code>UserDetailsService</code>. The result is an <code>Authentication</code> object stored in the SecurityContext with <code>isAuthenticated() == true</code>.<br><br>
+          <strong>Authorization</strong> is deciding what you are allowed to do — "You are authenticated as user@example.com, but do you have the ADMIN role to call DELETE /api/users/5?" Spring Security handles this via <code>FilterSecurityInterceptor</code> checking your <code>requestMatchers</code> rules, or via <code>@PreAuthorize</code> annotations on methods.<br><br>
+          HTTP status codes reflect this: 401 Unauthorized = authentication failed. 403 Forbidden = authenticated but not authorized.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is UserDetailsService and how do you implement it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <code>UserDetailsService</code> is a single-method interface: <code>loadUserByUsername(String username)</code> that returns a <code>UserDetails</code> object. It is the bridge between Spring Security and your user storage. Spring Security calls it when authenticating a user — it passes the username (whatever the user submitted), and you must return the user from your database or throw <code>UsernameNotFoundException</code>.<br><br>
+          To implement it: annotate a class with <code>@Service</code>, implement <code>UserDetailsService</code>, inject your <code>UserRepository</code>, and in <code>loadUserByUsername</code> call <code>repository.findByEmail(username).orElseThrow(() -> new UsernameNotFoundException(...))</code>. Your <code>User</code> entity should implement <code>UserDetails</code> directly — then you can return it as-is. Wire it to <code>DaoAuthenticationProvider</code> via <code>provider.setUserDetailsService(yourService)</code>.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>Why do we disable CSRF for REST APIs?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          CSRF attacks work because browsers automatically include session cookies in every request to a domain, even requests originating from a different (malicious) website. A CSRF token prevents this by requiring a secret value that the attacker's site cannot read due to the same-origin policy.<br><br>
+          However, for stateless REST APIs that use JWT Bearer tokens in the <code>Authorization</code> header instead of cookies for authentication, CSRF is not a threat. Here is why: browsers do NOT automatically include custom headers like <code>Authorization: Bearer ...</code> in cross-origin requests. An attacker's site would need JavaScript to explicitly set that header, but cross-origin JavaScript cannot read the token from your frontend's localStorage. Therefore the attack vector does not exist, and CSRF protection would only cause friction (403 errors on POST requests) with no security benefit.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How does BCrypt password hashing work?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          BCrypt is an adaptive password hashing algorithm based on the Blowfish cipher. It has three key properties that make it ideal for passwords:<br><br>
+          <strong>1. Salted by design:</strong> BCrypt automatically generates a random 128-bit salt and includes it in the output hash string. This means even if two users have the same password, their hashes are different. It prevents rainbow table attacks.<br><br>
+          <strong>2. Adaptive cost factor:</strong> The strength parameter (10, 12, etc.) is the log2 number of rounds. Increasing it by 1 doubles the computation time. As hardware gets faster, you increase the cost factor to maintain security. The current hash output includes the cost factor, so old hashes with a lower cost can still be verified.<br><br>
+          <strong>3. Slow by design:</strong> Intentional slowness makes brute-force and dictionary attacks impractical. At cost 12, hashing takes ~400ms — acceptable for one login but completely infeasible for millions of guesses per second.<br><br>
+          The output format is: <code>$2a$12$[22 chars of salt][31 chars of hash]</code>. The <code>matches(raw, hash)</code> method extracts the salt from the stored hash and re-hashes the input with it to compare.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day11.html" class="bottom-btn">&#8592; Day 11</a>
+    <a href="day13.html" class="bottom-btn next">Day 13: JWT Authentication &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

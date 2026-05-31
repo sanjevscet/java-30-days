@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 28 — Spring Internals Deep Dive | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Lifecycle diagram */
+    .lifecycle-steps { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .lifecycle-step { border-radius: 8px; padding: 10px 22px; font-size: 0.83rem; font-weight: 600; text-align: center; min-width: 320px; }
+    .lifecycle-step.instantiate { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .lifecycle-step.inject { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .lifecycle-step.aware { background: #f3e8ff; border: 2px solid #9333ea; color: #7e22ce; }
+    .lifecycle-step.bpp-before { background: var(--yellow-light); border: 2px solid var(--yellow); color: #92400e; }
+    .lifecycle-step.init { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .lifecycle-step.bpp-after { background: var(--yellow-light); border: 2px solid var(--yellow); color: #92400e; }
+    .lifecycle-step.ready { background: #1a3a1a; border: 2px solid var(--green); color: #a8e063; }
+    .lifecycle-step.destroy { background: var(--red-light); border: 2px solid var(--red); color: var(--red); }
+    .lifecycle-connector { width: 2px; height: 16px; background: var(--gray-300, #cbd5e1); }
+    .lifecycle-label { font-size: 0.68rem; color: var(--gray-500); font-style: italic; margin-top: 2px; text-align: center; }
+
+    /* Hierarchy diagram */
+    .hierarchy { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .hier-box { border-radius: 8px; padding: 10px 22px; font-size: 0.83rem; font-weight: 700; text-align: center; min-width: 300px; }
+    .hier-box.top { background: #1a3a1a; color: #a8e063; border: 2px solid var(--green); }
+    .hier-box.mid { background: var(--blue-light); color: var(--blue); border: 2px solid var(--blue); }
+    .hier-box.base { background: var(--gray-100); color: var(--gray-700); border: 2px solid var(--gray-200); }
+    .hier-connector { width: 2px; height: 18px; background: var(--gray-200); }
+    .hier-sub { font-size: 0.72rem; font-weight: 400; opacity: 0.8; margin-top: 2px; }
+    .hier-impls { display: flex; gap: 10px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+    .hier-impl { background: var(--orange-light); border: 1px solid var(--orange); color: var(--orange); border-radius: 6px; padding: 5px 12px; font-size: 0.75rem; font-weight: 600; }
+
+    /* Proxy diagram */
+    .proxy-flow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .proxy-node { border-radius: 10px; padding: 12px 18px; text-align: center; font-size: 0.82rem; font-weight: 700; }
+    .proxy-node.caller { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .proxy-node.proxy { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .proxy-node.bean { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .proxy-arrow { font-size: 1.4rem; color: var(--gray-500); }
+    .proxy-note { font-size: 0.72rem; font-weight: 400; margin-top: 4px; opacity: 0.8; }
+
+    /* Top 20 Q list */
+    .top20-list { display: flex; flex-direction: column; gap: 10px; }
+    .top20-item { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; padding: 12px 16px; font-size: 0.86rem; display: flex; gap: 12px; align-items: flex-start; }
+    .top20-num { background: var(--green); color: #fff; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+    .top20-q { font-weight: 700; color: var(--gray-900); margin-bottom: 4px; }
+    .top20-a { font-size: 0.82rem; color: var(--gray-500); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 28 of 30</span>
+  <div class="nav-right">
+    <a href="day27.html" class="nav-btn">&#8592; Day 27</a>
+    <a href="day29.html" class="nav-btn">Day 29 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 6: Interview Prep &amp; Capstone &bull; Day 28</div>
+  <h1>Spring Internals Deep Dive</h1>
+  <div class="hero-sub">Master the "why" behind Spring — the level senior interviews demand</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Bean Lifecycle</span>
+    <span class="hero-tag">AOP Proxies</span>
+    <span class="hero-tag">Auto-Configuration</span>
+    <span class="hero-tag">Interview Prep</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Master Today</h2>
+    <ul>
+      <li>BeanFactory vs ApplicationContext hierarchy and implementations</li>
+      <li>Complete Spring bean lifecycle — every phase, in order</li>
+      <li>JDK Dynamic Proxy vs CGLIB Proxy — how Spring decides</li>
+      <li>The self-invocation problem and every viable solution</li>
+      <li>Circular dependencies — detection, resolution, and design smells</li>
+      <li>@Configuration full mode vs @Component lite mode</li>
+      <li>How Spring Boot auto-configuration works under the hood</li>
+      <li>Application events, @TransactionalEventListener</li>
+      <li>Top 20 Spring interview questions answered</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Internals Matter for Interviews</h2>
+    <p class="section-intro">Senior interviews don't stop at "how do you use @Transactional?" They ask "how does @Transactional work?" That requires knowing the proxy model. They ask "why did self-invocation fail?" That requires knowing how proxies are wired. This is the difference between a mid-level and a senior Spring developer.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js Internals You Already Know</div>
+        <pre><code class="language-javascript">// Event loop internals: microtask queue
+// fires before the next I/O tick
+Promise.resolve().then(() => console.log('microtask'));
+setImmediate(() => console.log('I/O callback'));
+
+// V8 optimization: hidden classes
+// Consistent object shape = JIT-compiled fast path
+// require() caching: modules loaded once,
+// subsequent require() returns cached exports
+const mod = require('./service'); // cached after first load
+
+// Node.js event loop phases: timers -> pending
+// callbacks -> idle -> poll -> check -> close
+// Knowing this = senior-level Node.js</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Internals at Same Depth</div>
+        <pre><code class="language-java">// Spring container creates CGLIB subclass
+// of your @Configuration class at startup.
+// Every @Bean method call is intercepted.
+// Repeated calls return the SAME instance.
+
+// @Transactional works via proxy:
+// Spring wraps your @Service in a proxy.
+// Call from outside -> goes through proxy
+// -> transaction started.
+// this.method() from inside -> bypasses proxy
+// -> no transaction. This IS the senior question.
+
+// Bean lifecycle = 8 phases.
+// BeanPostProcessor runs before AND after init.
+// Knowing this = senior-level Spring.</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>The Mental Shift:</strong> You already think at this depth for Node.js. The event loop, libuv, V8 hidden classes, require() module cache — these are the internals that separate senior Node.js engineers. Spring expects the same depth: proxy mechanism, container lifecycle, condition evaluation. Today you close that gap.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> BeanFactory vs ApplicationContext</h2>
+    <p class="section-intro">BeanFactory is the root interface for the Spring IoC container. ApplicationContext extends it with enterprise features. In practice you always use ApplicationContext, but knowing the distinction is a classic interview question.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring Container Hierarchy</div>
+      <div class="hierarchy">
+        <div class="hier-box base">BeanFactory<div class="hier-sub">Basic DI container &bull; Lazy bean loading &bull; getBean() only</div></div>
+        <div class="hier-connector"></div>
+        <div class="hier-box mid">ApplicationContext extends BeanFactory<div class="hier-sub">Adds: Events &bull; i18n &bull; AOP support &bull; Environment abstraction &bull; Resource loading</div></div>
+        <div class="hier-connector"></div>
+        <div class="hier-box top">Common Implementations<div class="hier-sub">Used directly in your code</div></div>
+        <div class="hier-impls">
+          <div class="hier-impl">AnnotationConfigApplicationContext</div>
+          <div class="hier-impl">ClassPathXmlApplicationContext</div>
+          <div class="hier-impl">SpringApplication (Boot)</div>
+        </div>
+      </div>
+    </div>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Feature</th><th>BeanFactory</th><th>ApplicationContext</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Bean instantiation</td><td>Lazy (on first getBean())</td><td>Eager at startup (singleton beans)</td></tr>
+        <tr><td>Event publishing</td><td>Not supported</td><td>ApplicationEventPublisher built-in</td></tr>
+        <tr><td>Internationalization (i18n)</td><td>Not supported</td><td>MessageSource integration</td></tr>
+        <tr><td>AOP support</td><td>Manual setup only</td><td>Auto-applied via BeanPostProcessors</td></tr>
+        <tr><td>Environment abstraction</td><td>Not supported</td><td>@Value, @PropertySource, profiles</td></tr>
+        <tr><td>Used in production</td><td>Rare (embedded scenarios)</td><td>Always — Spring Boot uses this</td></tr>
+      </tbody>
+    </table>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js Parallel — require() cache</div>
+        <pre><code class="language-javascript">// Node.js module system = basic singleton container
+// First require() executes the module
+// All subsequent require() return CACHED export
+// No lifecycle hooks, no events, no AOP
+
+const ServiceA = require('./serviceA');
+const ServiceB = require('./serviceB');
+// Both get same instance of any shared module
+// Manual dependency wiring</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring ApplicationContext</div>
+        <pre><code class="language-java">// Spring Boot auto-creates ApplicationContext
+// via SpringApplication.run()
+// Beans are singleton by default (like Node modules)
+// BUT: lifecycle hooks, AOP, events all built-in
+
+@SpringBootApplication
+public class App {
+  public static void main(String[] args) {
+    // Creates AnnotationConfigServletWebServerApplicationContext
+    ApplicationContext ctx =
+      SpringApplication.run(App.class, args);
+    // Container owns all beans, manages lifecycle
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Complete Spring Bean Lifecycle</h2>
+    <p class="section-intro">This is the single most common Spring internals interview question. Every senior Spring interview asks it. Learn these 8 phases in order — and know what code hooks into each phase.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring Bean Lifecycle — All 8 Phases</div>
+      <div class="lifecycle-steps">
+        <div class="lifecycle-step instantiate">1. Instantiation — constructor called</div>
+        <div class="lifecycle-connector"></div>
+        <div class="lifecycle-step inject">2. Property Injection — @Autowired fields set by container</div>
+        <div class="lifecycle-connector"></div>
+        <div class="lifecycle-step aware">3. Aware Interfaces — BeanNameAware, ApplicationContextAware callbacks</div>
+        <div class="lifecycle-connector"></div>
+        <div class="lifecycle-step bpp-before">4. BeanPostProcessor.postProcessBeforeInitialization()</div>
+        <div class="lifecycle-connector"></div>
+        <div class="lifecycle-step init">5. @PostConstruct / InitializingBean.afterPropertiesSet()</div>
+        <div class="lifecycle-connector"></div>
+        <div class="lifecycle-step bpp-after">6. BeanPostProcessor.postProcessAfterInitialization() — proxies created here</div>
+        <div class="lifecycle-connector"></div>
+        <div class="lifecycle-step ready">7. Bean is READY for use — lives in application context</div>
+        <div class="lifecycle-connector"></div>
+        <div class="lifecycle-step destroy">8. @PreDestroy / DisposableBean.destroy() — on container shutdown</div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Key Insight:</strong> AOP proxies (for @Transactional, @Cacheable, @Async) are created in Phase 6 — postProcessAfterInitialization(). The bean you get from the container is already a proxy wrapping your real class. This is why self-invocation bypasses @Transactional — inside the class you call the real object, not the proxy.
+    </div>
+
+    <h3>Lifecycle Hook Code Examples</h3>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @PostConstruct and @PreDestroy<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class CacheWarmupService {
+
+    @Autowired
+    private ProductRepository productRepository;
+
+    private List&lt;Product&gt; hotProducts;
+
+    // Phase 5: runs after all @Autowired fields are set
+    // Safe to use injected dependencies here
+    @PostConstruct
+    public void warmupCache() {
+        hotProducts = productRepository.findTop100ByOrderBySalesDesc();
+        System.out.println("Cache warmed with " + hotProducts.size() + " products");
+    }
+
+    // Phase 8: runs on application shutdown
+    // Release resources, flush buffers, close connections
+    @PreDestroy
+    public void cleanup() {
+        hotProducts.clear();
+        System.out.println("Cache cleared on shutdown");
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — InitializingBean and DisposableBean (interface approach)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class ConnectionManager implements InitializingBean, DisposableBean {
+
+    private Connection connection;
+
+    // Alternative to @PostConstruct — implement interface
+    @Override
+    public void afterPropertiesSet() throws Exception {
+        connection = openConnection();
+        System.out.println("Connection established");
+    }
+
+    // Alternative to @PreDestroy — implement interface
+    @Override
+    public void destroy() throws Exception {
+        if (connection != null) {
+            connection.close();
+            System.out.println("Connection closed");
+        }
+    }
+}
+
+// PREFER @PostConstruct/@PreDestroy over interfaces.
+// Interfaces couple your code to Spring API.
+// Annotations are cleaner and more explicit.</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Custom BeanPostProcessor (advanced — runs for ALL beans)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class AuditBeanPostProcessor implements BeanPostProcessor {
+
+    // Phase 4: called before @PostConstruct on every bean
+    @Override
+    public Object postProcessBeforeInitialization(Object bean, String beanName) {
+        System.out.println("Before init: " + beanName);
+        return bean; // must return the bean (or a replacement)
+    }
+
+    // Phase 6: called after @PostConstruct on every bean
+    // THIS is where Spring creates AOP proxies internally
+    @Override
+    public Object postProcessAfterInitialization(Object bean, String beanName) {
+        System.out.println("After init: " + beanName);
+        // You could wrap the bean in a proxy here — Spring does exactly this
+        // for @Transactional, @Cacheable, @Async
+        return bean;
+    }
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — No lifecycle hooks</div>
+        <pre><code class="language-javascript">// Node.js has no container lifecycle.
+// You wire it yourself:
+
+class CacheService {
+  constructor(db) {
+    this.db = db;
+    this.cache = null;
+  }
+
+  async initialize() {
+    // Manual init — you call this yourself
+    this.cache = await this.db.query(
+      'SELECT * FROM hot_products LIMIT 100'
+    );
+  }
+}
+
+// In your app startup:
+const svc = new CacheService(db);
+await svc.initialize(); // must remember to call it</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring — @PostConstruct automatic</div>
+        <pre><code class="language-java">@Service
+public class CacheService {
+
+    @Autowired
+    private ProductRepository db;
+
+    private List&lt;Product&gt; cache;
+
+    // Spring calls this automatically after
+    // all dependencies are injected.
+    // You never call it manually.
+    @PostConstruct
+    public void initialize() {
+        cache = db.findTop100();
+        // Ready to serve requests
+    }
+    // No manual wiring in main() needed
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Spring AOP &amp; Proxy Mechanism</h2>
+    <p class="section-intro">AOP (Aspect-Oriented Programming) solves cross-cutting concerns — logic that spans many classes: logging, security, transactions, caching. Instead of duplicating this code everywhere, you define it once as an Aspect and Spring weaves it in via proxies.</p>
+
+    <h3>What AOP Solves</h3>
+    <p>Without AOP: every service method starts with null-check, permission check, opens a transaction, logs the call, handles exceptions, closes the transaction. That's 20 lines of boilerplate for 2 lines of business logic. AOP extracts those 20 lines into one place.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">How AOP Proxy Works — Every External Call Goes Through the Proxy</div>
+      <div class="proxy-flow">
+        <div class="proxy-node caller">
+          Caller<br>
+          <div class="proxy-note">Controller / another bean</div>
+        </div>
+        <div class="proxy-arrow">&#8594;</div>
+        <div class="proxy-node proxy">
+          Spring Proxy<br>
+          <div class="proxy-note">Begin TX / check security<br>call real method<br>commit TX / log</div>
+        </div>
+        <div class="proxy-arrow">&#8594;</div>
+        <div class="proxy-node bean">
+          Real Bean<br>
+          <div class="proxy-note">Your actual @Service<br>business logic only</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>JDK Dynamic Proxy vs CGLIB Proxy</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Aspect</th><th>JDK Dynamic Proxy</th><th>CGLIB Proxy</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Requirement</td><td>Bean must implement an interface</td><td>Concrete class (no interface needed)</td></tr>
+        <tr><td>Mechanism</td><td>java.lang.reflect.Proxy — implements the same interface</td><td>Generates a subclass of your bean at runtime</td></tr>
+        <tr><td>Final class/method?</td><td>N/A — only interfaces</td><td>Cannot proxy final classes or final methods</td></tr>
+        <tr><td>Spring Boot default</td><td>Used when proxyTargetClass=false</td><td>Default since Spring Boot 2.x</td></tr>
+        <tr><td>When Spring uses it</td><td>Manual config: @EnableAspectJAutoProxy(proxyTargetClass=false)</td><td>Default for @Transactional, @Cacheable, @Async</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box warning">
+      <strong>Final Method Gotcha:</strong> CGLIB works by subclassing your bean class. If a method is <code>final</code>, the subclass cannot override it — so the proxy cannot intercept it. <code>@Transactional</code> on a <code>final</code> method is silently ignored. Kotlin's default is <code>final</code> — add the <code>spring.kotlin.experimental.coroutines</code> plugin or use <code>open</code> on transactional methods.
+    </div>
+
+    <h3>What All These Annotations Have in Common</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — All proxy-based annotations<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// ALL of these work via the proxy mechanism:
+
+@Transactional          // proxy opens/commits/rolls back transaction
+public void saveOrder() { ... }
+
+@Cacheable("products")  // proxy checks cache before calling method
+public List&lt;Product&gt; getProducts() { ... }
+
+@Async                  // proxy submits method to thread pool, returns immediately
+public void sendEmail() { ... }
+
+@PreAuthorize("hasRole('ADMIN')")  // proxy checks security before calling
+public void deleteUser(Long id) { ... }
+
+// If the call doesn't go through the proxy, NONE of these work.
+// This is the root cause of the self-invocation problem.</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> The Self-Invocation Problem</h2>
+    <p class="section-intro">The single most asked-about Spring gotcha in senior interviews. Understanding it deeply demonstrates you understand proxies, not just annotations.</p>
+
+    <div class="info-box danger">
+      <strong>The Problem:</strong> When a method inside a Spring bean calls another method in the same class using <code>this.method()</code>, it bypasses the Spring proxy entirely. Any annotations on the called method (@Transactional, @Cacheable, @Async) are completely ignored.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Self-Invocation Bug (Common Interview Code to Spot)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class OrderService {
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    // THIS IS THE PROBLEM:
+    // placeOrder() is called from outside — goes through proxy.
+    // But placeOrder() calls this.createOrder() directly.
+    // createOrder() is called on the REAL object, not the proxy.
+    // @Transactional on createOrder() is completely ignored.
+    // No transaction is started for createOrder().
+    public void placeOrder(OrderRequest req) {
+        validateOrder(req);
+        this.createOrder(req);  // @Transactional ignored! Direct call, no proxy.
+    }
+
+    @Transactional
+    public Order createOrder(OrderRequest req) {
+        // This runs WITHOUT a transaction because placeOrder
+        // called it directly on 'this', not through the proxy.
+        Order order = new Order(req);
+        orderRepository.save(order);
+        // If save() throws, NO rollback happens.
+        return order;
+    }
+}</code></pre>
+    </div>
+
+    <h3>Solution 1: Extract to a Separate Bean (Best Practice)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Solution: Separate beans, external call goes through proxy<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Extract createOrder to its own service
+@Service
+public class OrderCreationService {
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Transactional  // NOW this works — called from outside via proxy
+    public Order createOrder(OrderRequest req) {
+        Order order = new Order(req);
+        return orderRepository.save(order);
+    }
+}
+
+@Service
+public class OrderService {
+
+    @Autowired
+    private OrderCreationService orderCreationService;  // injected bean
+
+    public void placeOrder(OrderRequest req) {
+        validateOrder(req);
+        // Calls through the proxy — @Transactional on createOrder() works
+        orderCreationService.createOrder(req);
+    }
+}</code></pre>
+    </div>
+
+    <h3>Solution 2: @Transactional on the Outer Method</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Move @Transactional to the calling method<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class OrderService {
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    // Put @Transactional here instead — the outer method goes through the proxy
+    // The whole flow runs inside one transaction
+    @Transactional
+    public void placeOrder(OrderRequest req) {
+        validateOrder(req);
+        this.createOrder(req);  // self-call is fine — one transaction covers everything
+    }
+
+    // No @Transactional needed — it participates in the outer one
+    public Order createOrder(OrderRequest req) {
+        return orderRepository.save(new Order(req));
+    }
+}</code></pre>
+    </div>
+
+    <h3>Solution 3: Self-Inject via @Autowired (Works, but Smells)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Self-injection workaround (not recommended)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class OrderService {
+
+    // Inject yourself — Spring injects the PROXY, not 'this'
+    // Calls through self go through the proxy
+    @Autowired
+    @Lazy  // Required to break circular dependency on self
+    private OrderService self;
+
+    public void placeOrder(OrderRequest req) {
+        validateOrder(req);
+        self.createOrder(req);  // Goes through proxy — @Transactional works
+    }
+
+    @Transactional
+    public Order createOrder(OrderRequest req) {
+        return orderRepository.save(new Order(req));
+    }
+}
+// This works but is confusing. Prefer Solution 1 (extract to separate bean).</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — No equivalent problem</div>
+        <pre><code class="language-javascript">// Node.js middleware/decorators don't have
+// this proxy issue because they wrap at
+// the function level, not via subclassing.
+
+// Express middleware: wraps the entire handler
+// NestJS interceptors: applied at method level
+// but calls between methods in same class
+// don't need to go through interceptors.
+// NestJS @Transaction() via TypeORM:
+// similar problem can occur but less common
+// because you typically pass the EntityManager
+// explicitly rather than using decorators.</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring — Proxy is the wiring</div>
+        <pre><code class="language-java">// Rule of thumb:
+// If two methods BOTH need @Transactional
+// and one calls the other, they belong in
+// DIFFERENT service classes.
+
+// Good design actually prevents this:
+// Single Responsibility Principle.
+// OrderService.placeOrder() — orchestrates.
+// OrderCreationService.createOrder() — persists.
+// PaymentService.charge() — charges card.
+// Each in its own class = no self-call problem.</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Circular Dependencies</h2>
+    <p class="section-intro">A circular dependency occurs when Bean A depends on Bean B and Bean B depends on Bean A (directly or transitively). Spring must create both beans, but each needs the other to exist first.</p>
+
+    <h3>What Causes Them</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Circular dependency pattern<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+    @Autowired
+    private OrderService orderService;  // needs OrderService
+}
+
+@Service
+public class OrderService {
+    @Autowired
+    private UserService userService;    // needs UserService
+}
+// Spring Boot 2.6+: fails with BeanCurrentlyInCreationException
+// Earlier versions: tried to resolve via 3-phase creation (constructor -> setters -> init)
+// Still a design smell even when it "worked"</code></pre>
+    </div>
+
+    <h3>Why Circular Deps Are a Design Smell</h3>
+    <p>If A needs B and B needs A, they are too tightly coupled. Usually one of them is doing too much. The fix is almost always to extract a third class C that holds the shared responsibility that both A and B need.</p>
+
+    <h3>Solutions</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Solution</th><th>How</th><th>When to Use</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Refactor (best)</td><td>Extract shared logic into a third bean</td><td>Always — this is the correct fix</td></tr>
+        <tr><td>@Lazy</td><td>@Autowired @Lazy on one dependency — delays creation</td><td>Quick fix when refactor isn't immediately possible</td></tr>
+        <tr><td>Setter injection</td><td>Use setter instead of constructor — allows 3-phase wiring</td><td>Rarely — constructor injection is preferred</td></tr>
+        <tr><td>Event-driven</td><td>Replace direct call with ApplicationEvent</td><td>When the dependency is one-directional in nature</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Lazy workaround (not the ideal fix)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+    // @Lazy: Spring creates a proxy immediately, delays real bean creation
+    // until the first actual method call
+    @Autowired
+    @Lazy
+    private OrderService orderService;
+}
+
+// Better: extract shared logic into UserOrderQueryService
+// Both UserService and OrderService depend on it, not on each other
+@Service
+public class UserOrderQueryService {
+    @Autowired private UserRepository userRepo;
+    @Autowired private OrderRepository orderRepo;
+
+    public List&lt;Order&gt; getOrdersForUser(Long userId) { ... }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Spring Boot 2.6+ Default:</strong> Spring Boot 2.6 changed the default to <code>spring.main.allow-circular-references=false</code>. Circular deps now fail fast at startup with a clear error message listing the cycle. Set to <code>true</code> to revert, but this is a bandage — fix the design instead.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> @Configuration Full Mode vs Lite Mode</h2>
+    <p class="section-intro">This is a subtle but important distinction that trips up developers who use @Component with @Bean methods without realizing the difference in behavior.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header good">@Configuration — Full Mode (CGLIB proxied)</div>
+        <pre><code class="language-java">@Configuration  // Spring creates CGLIB subclass
+public class AppConfig {
+
+    @Bean
+    public DataSource dataSource() {
+        return new HikariDataSource(config);
+    }
+
+    @Bean
+    public UserRepository userRepository() {
+        // Calls dataSource() — but Spring intercepts this!
+        // Returns the SAME singleton DataSource bean.
+        // dataSource() method is NOT re-executed.
+        return new UserRepository(dataSource());
+    }
+
+    @Bean
+    public OrderRepository orderRepository() {
+        // Same — dataSource() intercepted, same bean returned.
+        return new OrderRepository(dataSource());
+    }
+}
+// Both repos share the SAME DataSource instance.
+// Singleton guarantee maintained.</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header bad">@Component — Lite Mode (no CGLIB)</div>
+        <pre><code class="language-java">@Component  // NOT CGLIB proxied — lite mode!
+public class AppConfig {
+
+    @Bean
+    public DataSource dataSource() {
+        return new HikariDataSource(config);
+    }
+
+    @Bean
+    public UserRepository userRepository() {
+        // Calls dataSource() — NO interception!
+        // Creates a NEW DataSource each time!
+        return new UserRepository(dataSource());
+    }
+
+    @Bean
+    public OrderRepository orderRepository() {
+        // Another NEW DataSource — DIFFERENT instance!
+        return new OrderRepository(dataSource());
+    }
+}
+// Two separate DataSource pools created!
+// Connection pool configured twice!
+// Bug: not what you intended.</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Rule:</strong> Always use <code>@Configuration</code> (not <code>@Component</code>) for classes that contain <code>@Bean</code> methods that call other <code>@Bean</code> methods. If your <code>@Bean</code> methods never call each other, lite mode is fine and slightly faster (no CGLIB overhead).
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Condition-Based Auto-Configuration</h2>
+    <p class="section-intro">Spring Boot's "magic" is not magic — it is a well-defined system of conditional bean registration. Understanding it lets you debug why a bean was or wasn't created, and how to override default configurations.</p>
+
+    <h3>How Auto-Configuration is Discovered</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Spring Boot reads this file from every jar on the classpath
+# Each line is a @AutoConfiguration class Spring will evaluate
+org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+# ... hundreds more
+
+# Spring evaluates ALL of them at startup.
+# Each one uses @Conditional annotations to decide whether to activate.
+# Only the matching ones create beans.</code></pre>
+    </div>
+
+    <h3>Common @Conditional Annotations</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — How DataSourceAutoConfiguration works (simplified)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@AutoConfiguration
+// Only activates if HikariDataSource class is on the classpath
+@ConditionalOnClass({ DataSource.class, EmbeddedDatabaseType.class })
+// Only activates if spring.datasource.url is configured
+@ConditionalOnProperty(prefix = "spring.datasource", name = "url")
+// Only activates if NO DataSource bean already exists
+// This is the extension point: define your own @Bean DataSource to override
+@ConditionalOnMissingBean(DataSource.class)
+public class DataSourceAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    public DataSource dataSource(DataSourceProperties properties) {
+        return properties.initializeDataSourceBuilder().build();
+    }
+}</code></pre>
+    </div>
+
+    <h3>Debugging Auto-Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Enable auto-configuration report<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Start your app with --debug flag
+java -jar myapp.jar --debug
+
+# Or in application.yml:
+# debug: true
+
+# Output shows CONDITIONS EVALUATION REPORT:
+# Positive matches (auto-configs that activated):
+#   DataSourceAutoConfiguration matched:
+#     - @ConditionalOnClass found HikariCP (OnClassCondition)
+#     - @ConditionalOnProperty spring.datasource.url set (OnPropertyCondition)
+#
+# Negative matches (auto-configs that did NOT activate):
+#   MongoAutoConfiguration:
+#     - @ConditionalOnClass did not find MongoDB driver (OnClassCondition)</code></pre>
+    </div>
+
+    <h3>Writing a Custom Auto-Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Custom auto-configuration for a shared library<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@AutoConfiguration
+@ConditionalOnClass(AuditService.class)
+@ConditionalOnProperty(prefix = "mycompany.audit", name = "enabled",
+    havingValue = "true", matchIfMissing = false)
+@EnableConfigurationProperties(AuditProperties.class)
+public class AuditAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean  // user can override by defining their own AuditService bean
+    public AuditService auditService(AuditProperties props) {
+        return new DefaultAuditService(props.getDestination());
+    }
+}
+
+// Register it:
+// src/main/resources/META-INF/spring/
+//   org.springframework.boot.autoconfigure.AutoConfiguration.imports
+// Add: com.mycompany.AuditAutoConfiguration</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — Manual conditional setup</div>
+        <pre><code class="language-javascript">// No auto-configuration equivalent in Node.js.
+// You manually check environment and wire:
+
+function createApp(config) {
+  if (config.database?.url) {
+    app.use(databaseMiddleware(config.database));
+  }
+  if (config.redis?.url) {
+    app.use(redisMiddleware(config.redis));
+  }
+  if (process.env.ENABLE_AUDIT === 'true') {
+    app.use(auditMiddleware());
+  }
+  return app;
+}
+// You write this glue code.
+// Spring Boot generates equivalent of
+// this glue code via auto-configuration.</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot — Auto-configured</div>
+        <pre><code class="language-java">// Spring Boot reads META-INF/.../imports
+// evaluates all @Conditional annotations
+// activates only what applies to your app.
+// You just add the dependency to pom.xml.
+
+// Add spring-boot-starter-data-redis:
+// -> RedisAutoConfiguration activates
+// -> Redis connection factory created
+// -> RedisTemplate bean available
+// -> @Cacheable with Redis "just works"
+
+// Override: define your own @Bean RedisTemplate
+// @ConditionalOnMissingBean sees yours first
+// Auto-configuration backs off automatically</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Application Events &amp; Listeners</h2>
+    <p class="section-intro">Spring's event system is a lightweight, in-process publish/subscribe mechanism. It decouples components without a message broker — perfect for domain events within a single service.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Publishing and Listening to Events<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// 1. Define the event (plain class)
+public class UserRegisteredEvent extends ApplicationEvent {
+    private final User user;
+
+    public UserRegisteredEvent(Object source, User user) {
+        super(source);
+        this.user = user;
+    }
+
+    public User getUser() { return user; }
+}
+
+// 2. Publish from a service
+@Service
+public class UserService {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
+
+    @Transactional
+    public User register(RegisterRequest req) {
+        User user = userRepository.save(new User(req));
+        // UserService doesn't know about WelcomeEmailService.
+        // Loose coupling via events.
+        eventPublisher.publishEvent(new UserRegisteredEvent(this, user));
+        return user;
+    }
+}
+
+// 3. Listen — synchronous (in same thread, same transaction)
+@Component
+public class WelcomeEmailListener {
+
+    @Autowired
+    private EmailService emailService;
+
+    // Synchronous: runs in the publisher's thread
+    // If UserService has @Transactional, this listener runs inside it
+    @EventListener
+    public void handleUserRegistered(UserRegisteredEvent event) {
+        emailService.sendWelcome(event.getUser().getEmail());
+    }
+
+    // Asynchronous: submitted to thread pool, publisher continues immediately
+    @Async
+    @EventListener
+    public void handleAsync(UserRegisteredEvent event) {
+        heavyReportGeneration(event.getUser());
+    }
+
+    // BEST PRACTICE: Only send email AFTER the transaction commits.
+    // Without this, email could be sent even if user save() rolled back.
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleAfterCommit(UserRegisteredEvent event) {
+        emailService.sendWelcome(event.getUser().getEmail());
+        // If no active transaction, this event is dropped by default.
+        // Add fallbackExecution = true to run even without a transaction.
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>@TransactionalEventListener is Critical:</strong> Without it, you send a welcome email even if the database transaction rolls back (user not actually saved). With AFTER_COMMIT, the email only fires when the transaction succeeds. This is the correct pattern for any side-effect triggered by a DB write.
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — EventEmitter</div>
+        <pre><code class="language-javascript">import { EventEmitter } from 'events';
+
+class UserService extends EventEmitter {
+  async register(req) {
+    const user = await db.users.create(req);
+    this.emit('user.registered', user);
+    return user;
+  }
+}
+
+// In app setup:
+userService.on('user.registered', async (user) => {
+  await emailService.sendWelcome(user.email);
+});
+// Problem: no transaction awareness.
+// Email sent even if DB rolled back.
+// No @TransactionalEventListener equivalent.</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring — Transaction-aware events</div>
+        <pre><code class="language-java">// @TransactionalEventListener: only fires
+// after transaction successfully commits.
+// AFTER_COMMIT, AFTER_ROLLBACK,
+// AFTER_COMPLETION, BEFORE_COMMIT phases.
+
+// Node.js equivalent would be:
+// await db.transaction(async (trx) => {
+//   await db.users.create(req, {transaction: trx});
+//   trx.afterCommit(() => emailService.send(user));
+// });
+// But Spring makes this a first-class feature
+// with just one annotation.</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> @Import, @ImportResource &amp; Component Scan</h2>
+    <p class="section-intro">Spring has multiple mechanisms for registering beans. Understanding each and their use cases prevents the common confusion of why a bean "isn't being picked up."</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Bean discovery mechanisms<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// 1. Component scan (default in Spring Boot)
+// Scans the package of @SpringBootApplication and all sub-packages
+// Finds @Component, @Service, @Repository, @Controller, @Configuration
+@SpringBootApplication  // includes @ComponentScan
+public class MyApp { ... }
+
+// 2. Narrow the scan if startup is slow
+@SpringBootApplication
+@ComponentScan(
+    basePackages = {"com.myapp.service", "com.myapp.repository"},
+    excludeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION,
+        classes = SlowInitBean.class)
+)
+public class MyApp { ... }
+
+// 3. @Import — explicitly import a configuration class
+// Use when a class is outside the scan path or in a different module
+@Configuration
+@Import({SecurityConfig.class, DataConfig.class, AuditAutoConfiguration.class})
+public class AppConfig { ... }
+
+// 4. @ImportResource — import XML-based bean definitions (legacy)
+@Configuration
+@ImportResource("classpath:legacy-beans.xml")
+public class LegacyConfig { ... }
+
+// 5. Conditional import
+@Configuration
+@Import(value = {ProdConfig.class})
+@Profile("prod")
+public class ProductionConfig { ... }</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Environment &amp; PropertySources</h2>
+    <p class="section-intro">Spring resolves property values from multiple sources in a defined priority order. When a property appears in multiple places, the highest-priority source wins.</p>
+
+    <h3>Property Resolution Priority (Highest to Lowest)</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Priority</th><th>Source</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1 (highest)</td><td>System environment variables</td><td>SPRING_DATASOURCE_URL=jdbc:postgresql://prod/db</td></tr>
+        <tr><td>2</td><td>Command-line arguments</td><td>--server.port=9090</td></tr>
+        <tr><td>3</td><td>application-{profile}.yml</td><td>application-prod.yml</td></tr>
+        <tr><td>4</td><td>application.yml / application.properties</td><td>Default config file</td></tr>
+        <tr><td>5 (lowest)</td><td>@PropertySource files</td><td>@PropertySource("classpath:custom.properties")</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Accessing properties in code<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Option 1: @Value (simple scalar values)
+@Service
+public class PaymentService {
+    @Value("${payment.api.key}")
+    private String apiKey;
+
+    @Value("${payment.timeout:30}")  // default value: 30
+    private int timeoutSeconds;
+}
+
+// Option 2: @ConfigurationProperties (preferred for groups of related properties)
+@ConfigurationProperties(prefix = "payment")
+@Component
+public class PaymentProperties {
+    private String apiKey;
+    private int timeout = 30;
+    private String baseUrl;
+    // getters + setters (or Lombok @Data)
+}
+
+// Option 3: Environment object (programmatic access)
+@Service
+public class DynamicService {
+    @Autowired
+    private Environment env;
+
+    public void doSomething() {
+        String profile = env.getActiveProfiles()[0];
+        String key = env.getProperty("some.dynamic.key");
+    }
+}
+
+// Node.js equivalent:
+// process.env.PAYMENT_API_KEY  (env var)
+// config.get('payment.apiKey') (node-config library)
+// dotenv.config() + process.env (dotenv)</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Spring vs Spring Boot Bootstrap Process</h2>
+    <p class="section-intro">What actually happens between <code>SpringApplication.run()</code> and your first HTTP request being handled? Knowing this helps you debug slow startups and understand where your beans fail to initialize.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — SpringApplication.run() phases<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Phase 1: Prepare environment
+// Reads application.yml, system env, command-line args
+// Creates Environment object with all PropertySources
+
+// Phase 2: Create ApplicationContext
+// Determines context type (servlet vs reactive)
+// AnnotationConfigServletWebServerApplicationContext for MVC
+
+// Phase 3: Load bean definitions
+// Scans @SpringBootApplication package
+// Evaluates all @AutoConfiguration candidates
+// Registers all @Bean definitions (not yet instantiated)
+
+// Phase 4: Refresh context (instantiate beans)
+// Creates singleton beans in dependency order
+// Runs BeanPostProcessors on each bean
+// Calls @PostConstruct methods
+
+// Phase 5: Start embedded server
+// Tomcat (or Jetty/Undertow) starts
+// Registers DispatcherServlet
+// Binds to port 8080
+
+// Phase 6: Run runners
+// ApplicationRunner and CommandLineRunner beans execute
+// Use for database seed data, cache warmup, health checks
+
+// Phase 7: Application ready
+// ApplicationReadyEvent published
+// HTTP traffic can now be handled
+
+@SpringBootApplication
+public class MyApp {
+    public static void main(String[] args) {
+        SpringApplication.run(MyApp.class, args);
+        // Above line runs all 7 phases.
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — ApplicationRunner vs CommandLineRunner<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// ApplicationRunner: receives ApplicationArguments (structured)
+@Component
+public class DataSeeder implements ApplicationRunner {
+    @Autowired
+    private UserRepository userRepository;
+
+    @Override
+    public void run(ApplicationArguments args) throws Exception {
+        if (userRepository.count() == 0) {
+            userRepository.save(new User("admin", "admin@company.com"));
+        }
+    }
+}
+
+// CommandLineRunner: receives raw String[] args (like main method)
+@Component
+public class SystemCheckRunner implements CommandLineRunner {
+    @Override
+    public void run(String... args) throws Exception {
+        System.out.println("System check: all dependencies healthy");
+    }
+}
+
+// Use @Order to control execution sequence when multiple runners exist
+@Component
+@Order(1)
+public class FirstRunner implements ApplicationRunner { ... }
+
+@Component
+@Order(2)
+public class SecondRunner implements ApplicationRunner { ... }</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 13 -->
+  <div class="section">
+    <h2><span class="num">13</span> Top 20 Spring Interview Questions</h2>
+    <p class="section-intro">Study reference — these are the most commonly asked Spring questions in senior interviews. Answers are provided as a quick-review guide.</p>
+
+    <div class="top20-list">
+      <div class="top20-item">
+        <div class="top20-num">1</div>
+        <div>
+          <div class="top20-q">What is IoC (Inversion of Control)?</div>
+          <div class="top20-a">The container controls object creation and dependency wiring, not your code. Instead of <code>new UserService(new UserRepository())</code>, you declare dependencies and Spring injects them. Reduces coupling, improves testability.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">2</div>
+        <div>
+          <div class="top20-q">Constructor injection vs field injection — which is preferred and why?</div>
+          <div class="top20-a">Constructor injection is preferred. Dependencies are explicit (visible in constructor), class is immutable after creation, works without Spring (unit testable), circular dependencies fail fast at compile-time. Field injection via @Autowired is convenient but hides dependencies and requires reflection.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">3</div>
+        <div>
+          <div class="top20-q">What are the Spring bean scopes?</div>
+          <div class="top20-a">Singleton (default — one per container), Prototype (new instance per injection), Request (one per HTTP request), Session (one per HTTP session), Application (one per ServletContext). Most production code uses Singleton.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">4</div>
+        <div>
+          <div class="top20-q">@Component vs @Bean — when to use each?</div>
+          <div class="top20-a">@Component on classes you own — Spring finds them via component scan. @Bean in @Configuration classes for beans you don't own (third-party classes like RestTemplate, ObjectMapper) or when bean creation requires conditional logic.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">5</div>
+        <div>
+          <div class="top20-q">Describe the complete Spring bean lifecycle.</div>
+          <div class="top20-a">8 phases: (1) Instantiation, (2) Property injection, (3) Aware interfaces, (4) BeanPostProcessor.before, (5) @PostConstruct/afterPropertiesSet, (6) BeanPostProcessor.after (proxies created here), (7) Bean ready, (8) @PreDestroy/destroy on shutdown.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">6</div>
+        <div>
+          <div class="top20-q">JDK Dynamic Proxy vs CGLIB Proxy — when does Spring use each?</div>
+          <div class="top20-a">JDK proxy: bean implements an interface, proxy implements the same interface. CGLIB: bean has no interface, proxy subclasses the bean. Spring Boot defaults to CGLIB. CGLIB cannot proxy final classes/methods.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">7</div>
+        <div>
+          <div class="top20-q">What is the self-invocation problem and how do you solve it?</div>
+          <div class="top20-a">When a method calls another method on <code>this</code> within the same class, it bypasses the Spring proxy. @Transactional/@Cacheable/@Async on the inner method are ignored. Solutions: extract to separate bean, move @Transactional to outer method, or self-inject with @Lazy.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">8</div>
+        <div>
+          <div class="top20-q">What causes circular dependencies and how do you fix them?</div>
+          <div class="top20-a">A needs B, B needs A. Fix: extract shared logic to a third bean C. Quick fix: @Lazy on one dependency. Spring Boot 2.6+ fails fast on circular deps by default.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">9</div>
+        <div>
+          <div class="top20-q">How does Spring Boot auto-configuration work?</div>
+          <div class="top20-a">Spring Boot reads META-INF/spring/...AutoConfiguration.imports from every jar. Each @AutoConfiguration class uses @ConditionalOn* annotations to decide whether to activate. @ConditionalOnMissingBean lets you override by defining your own bean.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">10</div>
+        <div>
+          <div class="top20-q">@SpringBootApplication = what 3 annotations?</div>
+          <div class="top20-a">@SpringBootConfiguration (meta-@Configuration), @EnableAutoConfiguration (triggers auto-config), @ComponentScan (scans the package). Understanding this lets you selectively disable parts — e.g., @SpringBootApplication(exclude = SecurityAutoConfiguration.class).</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">11</div>
+        <div>
+          <div class="top20-q">@Transactional propagation types — name the key ones.</div>
+          <div class="top20-a">REQUIRED (default — join or create), REQUIRES_NEW (always new, suspends outer), NESTED (savepoint within outer), SUPPORTS (join if exists, none if not), MANDATORY (must exist — throws if none), NEVER (must not exist — throws if one exists).</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">12</div>
+        <div>
+          <div class="top20-q">@Transactional isolation levels.</div>
+          <div class="top20-a">READ_UNCOMMITTED (dirty reads possible), READ_COMMITTED (default — prevents dirty reads), REPEATABLE_READ (prevents non-repeatable reads), SERIALIZABLE (prevents phantom reads, slowest). PostgreSQL default is READ_COMMITTED. Only escalate when you have a specific concurrency problem.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">13</div>
+        <div>
+          <div class="top20-q">N+1 problem — what is it and how do you solve it in Spring?</div>
+          <div class="top20-a">Fetching N entities then issuing N separate queries for each child association = N+1 queries total. Solutions: EAGER fetch (risky), JOIN FETCH in JPQL, @EntityGraph, batch fetching with @BatchSize, or projection DTOs with @Query.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">14</div>
+        <div>
+          <div class="top20-q">Filter chain in Spring Security — how does it work?</div>
+          <div class="top20-a">Spring Security installs a FilterChainProxy as a servlet filter. It delegates to a chain of SecurityFilterChain instances. Each chain matches a URL pattern. Filters in the chain: CorsFilter, CsrfFilter, UsernamePasswordAuthenticationFilter, JwtAuthFilter (custom), ExceptionTranslationFilter, AuthorizationFilter.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">15</div>
+        <div>
+          <div class="top20-q">JWT vs session — trade-offs.</div>
+          <div class="top20-a">JWT: stateless (no server storage), scales horizontally, can't revoke before expiry without a denylist. Session: stateful (server stores session), easy revocation, requires sticky sessions or Redis for multi-instance. JWTs preferred for microservices; sessions for traditional web apps with server-side rendering.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">16</div>
+        <div>
+          <div class="top20-q">@Async and thread pools — how to configure?</div>
+          <div class="top20-a">@EnableAsync on a @Configuration class enables @Async. Spring uses SimpleAsyncTaskExecutor by default (no pool — creates new threads). In production define a ThreadPoolTaskExecutor bean named "taskExecutor" with corePoolSize, maxPoolSize, queueCapacity, threadNamePrefix.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">17</div>
+        <div>
+          <div class="top20-q">WebFlux vs Spring MVC — when would you choose each?</div>
+          <div class="top20-a">Spring MVC: blocking I/O, thread-per-request, simple to reason about, vast ecosystem support. WebFlux: non-blocking I/O, event-loop model (like Node.js), scales with fewer threads for I/O-bound workloads, but harder to debug and requires fully reactive stack (R2DBC, WebClient).</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">18</div>
+        <div>
+          <div class="top20-q">Circuit breaker states in Resilience4j.</div>
+          <div class="top20-a">CLOSED (normal — requests flow through), OPEN (tripped — requests fail fast for wait duration), HALF_OPEN (testing — allows limited requests through, returns to CLOSED if success rate recovers or to OPEN if still failing). Prevents cascading failures.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">19</div>
+        <div>
+          <div class="top20-q">Testcontainers vs H2 for tests — when to prefer each?</div>
+          <div class="top20-a">H2: fast, in-memory, no Docker required, but different SQL dialect from PostgreSQL — tests may pass but production fails. Testcontainers: real PostgreSQL in Docker, slower startup, true parity with production. Use Testcontainers for integration tests, H2 only for pure unit tests or when you control all queries.</div>
+        </div>
+      </div>
+      <div class="top20-item">
+        <div class="top20-num">20</div>
+        <div>
+          <div class="top20-q">How to optimize Spring Boot startup performance.</div>
+          <div class="top20-a">Spring AOT (ahead-of-time) compilation for GraalVM native image. spring.main.lazy-initialization=true (delay bean creation until needed). Exclude unused auto-configurations. Use Spring Boot 3.x (faster startup than 2.x). Profile with spring.output.ansi.enabled=always and --spring.jmx.enabled=false. Virtual threads (Project Loom) in Spring Boot 3.2+ for I/O throughput.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Lifecycle Hooks (20 min)</div>
+        <div class="task-title">Add @PostConstruct and @PreDestroy to a service. Implement a custom BeanPostProcessor and observe it firing on every bean.</div>
+        <div class="task-desc">Create a CacheWarmupService with @PostConstruct that logs "Cache warming up". Create a LoggingBeanPostProcessor that implements BeanPostProcessor and logs the bean name in both before and after methods. Run the app and observe the startup sequence in the logs. Note that your BeanPostProcessor fires for every single bean including Spring's own infrastructure beans.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Trigger and Fix the Self-Invocation Problem (20 min)</div>
+        <div class="task-title">Write a service with the self-invocation bug, confirm @Transactional is bypassed, then fix it using the separate-bean pattern.</div>
+        <div class="task-desc">Create an OrderService where placeOrder() calls this.createOrder() (which has @Transactional). Add an intentional exception after the save inside createOrder(). Observe that the save is NOT rolled back (data remains in DB). Then extract createOrder() to a separate OrderCreationService, inject it into OrderService, and verify the rollback now works correctly.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Application Events with @TransactionalEventListener (20 min)</div>
+        <div class="task-title">Publish a UserRegisteredEvent in a @Transactional service method. Use @TransactionalEventListener(phase = AFTER_COMMIT) and verify it only fires on successful commit.</div>
+        <div class="task-desc">Implement UserRegisteredEvent, have UserService publish it inside a @Transactional register() method, and have a listener using @TransactionalEventListener(phase = AFTER_COMMIT) log a message. Test two scenarios: (1) normal registration — confirm listener fires after commit; (2) throw an exception to rollback the transaction — confirm listener does NOT fire. This demonstrates why @TransactionalEventListener is essential for side effects like sending emails.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW Q&A -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>Explain the complete Spring bean lifecycle from creation to destruction.</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The Spring bean lifecycle has 8 distinct phases:<br><br>
+          <strong>1. Instantiation:</strong> Spring calls the bean's constructor. If using constructor injection, dependencies are resolved and passed to the constructor at this point.<br><br>
+          <strong>2. Property Injection:</strong> Spring sets @Autowired fields, @Value fields, and any other property injection. By this point all declared dependencies are available.<br><br>
+          <strong>3. Aware Interfaces:</strong> Spring calls Aware interface callbacks — setBeanName() for BeanNameAware, setApplicationContext() for ApplicationContextAware. Use these to get the bean's registered name or reference to the container itself.<br><br>
+          <strong>4. BeanPostProcessor.postProcessBeforeInitialization():</strong> Called on every bean before initialization. Spring uses this internally for annotation processing.<br><br>
+          <strong>5. Initialization (@PostConstruct / afterPropertiesSet()):</strong> Your custom initialization code runs here. @PostConstruct is called, then InitializingBean.afterPropertiesSet() if implemented. By now all dependencies are injected and safe to use.<br><br>
+          <strong>6. BeanPostProcessor.postProcessAfterInitialization():</strong> This is where AOP proxies are created. AnnotationAwareAspectJAutoProxyCreator is a BeanPostProcessor that checks if the bean needs proxying (@Transactional, @Cacheable, @Async) and wraps it in a proxy. The proxy is what actually gets stored in the ApplicationContext.<br><br>
+          <strong>7. Bean Ready:</strong> The bean (or its proxy) is stored in the ApplicationContext singleton cache and available for injection.<br><br>
+          <strong>8. Destruction:</strong> On container shutdown, @PreDestroy methods are called, then DisposableBean.destroy() if implemented. Use for closing connections, flushing buffers, releasing resources.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between JDK dynamic proxy and CGLIB proxy? When does Spring use each?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Both are proxy mechanisms Spring uses to implement AOP (for @Transactional, @Cacheable, @Async, etc.).<br><br>
+          <strong>JDK Dynamic Proxy:</strong> Uses java.lang.reflect.Proxy to create a proxy that implements the same interfaces as your bean. The proxy intercepts method calls via an InvocationHandler. Requirement: the bean class must implement at least one interface. If you inject by interface type, Spring returns the proxy. If you inject by class type and the bean has no interface, Spring would fail.<br><br>
+          <strong>CGLIB Proxy:</strong> Generates a subclass of your bean class at runtime using bytecode generation (via the CGLIB library). The subclass overrides methods to add proxy logic. No interface needed. Limitation: cannot proxy final classes (can't subclass) or final methods (can't override). Kotlin's methods are final by default — you must add <code>open</code> or use the allopen plugin.<br><br>
+          <strong>When Spring uses each:</strong> Spring Boot 2.x+ defaults to CGLIB for all class-based proxies (proxyTargetClass=true by default). You can force JDK proxies with <code>@EnableTransactionManagement(proxyTargetClass=false)</code>, but this requires beans to implement interfaces. In practice, CGLIB is almost always what you get in a Spring Boot app.<br><br>
+          <strong>Interview answer summary:</strong> "JDK proxy requires an interface, creates a proxy implementing that interface. CGLIB works on any class, creates a subclass. Spring Boot defaults to CGLIB. Final classes and methods cannot be CGLIB-proxied, which is why Kotlin's final-by-default can break @Transactional."
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>Why does the self-invocation problem occur and what are the solutions?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Root cause:</strong> Spring implements @Transactional (and @Cacheable, @Async) via proxy objects. When you inject a @Service bean into a @Controller, what gets injected is the proxy, not the real bean. Calls from outside the class go through the proxy, which starts transactions, checks cache, etc. before delegating to the real method.<br><br>
+          When methodA() inside a class calls <code>this.methodB()</code>, <code>this</code> refers to the real object — not the proxy. The call bypasses the proxy entirely. Any annotations on methodB (@Transactional, @Cacheable) are completely ignored because those annotations are implemented in the proxy's interceptor, which was skipped.<br><br>
+          <strong>Solutions ranked by preference:</strong><br><br>
+          1. <strong>Extract to a separate bean (best):</strong> Move methodB to its own @Service class. Inject it into the original class. Calls now go through the proxy. This also usually reflects better design (Single Responsibility).<br><br>
+          2. <strong>Move @Transactional to the outer method:</strong> If the whole flow belongs in one transaction anyway, annotate methodA with @Transactional and remove it from methodB. methodB participates in methodA's transaction.<br><br>
+          3. <strong>Self-inject with @Lazy:</strong> Inject the bean into itself — Spring injects the proxy. Use @Lazy to avoid circular dependency on self-injection. Works but is confusing and a code smell.<br><br>
+          4. <strong>AopContext.currentProxy() (not recommended):</strong> Requires <code>exposeProxy=true</code> on the AOP configuration. Call <code>((MyService) AopContext.currentProxy()).methodB()</code>. Tightly couples your code to AOP implementation details.<br><br>
+          5. <strong>AspectJ compile-time/load-time weaving:</strong> Bypasses the proxy model entirely — aspects are woven directly into the bytecode. No self-invocation limitation, but much more complex setup.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @Configuration and @Component when declaring @Bean methods?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          This is a nuanced but important distinction called "full mode" vs "lite mode".<br><br>
+          <strong>@Configuration (full mode):</strong> Spring detects this annotation and creates a CGLIB proxy of the @Configuration class. When a @Bean method inside @Configuration calls another @Bean method (e.g., <code>userRepository(dataSource())</code>), the CGLIB proxy intercepts that call and returns the existing singleton bean from the container rather than re-executing the method. This maintains the singleton guarantee — the same DataSource instance is shared everywhere.<br><br>
+          <strong>@Component with @Bean methods (lite mode):</strong> No CGLIB proxy is created. When a @Bean method calls another @Bean method, it's a plain Java method call — the method executes again, creating a new instance. If <code>dataSource()</code> is called in three @Bean methods, three separate DataSource objects (with three separate connection pools) are created. This is almost certainly a bug.<br><br>
+          <strong>When is lite mode intentional?</strong> When your @Bean methods are independent and never call each other. In this case, @Component is slightly faster (no CGLIB overhead) and is fine. Many Spring Boot auto-configurations use this pattern for simple factory methods.<br><br>
+          <strong>Rule of thumb:</strong> If any @Bean method calls another @Bean method in the same class, use @Configuration. If all @Bean methods are standalone factory methods, either annotation is fine, but @Configuration communicates intent more clearly.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How does Spring Boot auto-configuration work under the hood?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Spring Boot auto-configuration is a systematic conditional bean registration mechanism, not magic. Here is the step-by-step process:<br><br>
+          <strong>1. Discovery:</strong> @EnableAutoConfiguration (part of @SpringBootApplication) triggers auto-configuration. Spring Boot reads <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code> from every jar on the classpath. This file lists fully qualified class names of @AutoConfiguration classes.<br><br>
+          <strong>2. Evaluation:</strong> Spring instantiates each @AutoConfiguration class and evaluates its @Conditional annotations: @ConditionalOnClass (is this class on the classpath?), @ConditionalOnMissingBean (does a bean of this type already exist?), @ConditionalOnProperty (is this property set to this value?), @ConditionalOnWebApplication (is this a web app?), etc.<br><br>
+          <strong>3. Registration:</strong> If all conditions pass, the @AutoConfiguration class's @Bean methods are registered. The beans are created during context refresh (Phase 4 of bootstrap).<br><br>
+          <strong>4. Override mechanism:</strong> @ConditionalOnMissingBean is the key to user overrides. If you define your own @Bean DataSource, the DataSourceAutoConfiguration's @ConditionalOnMissingBean sees your bean and backs off — its DataSource is not created. This is the "opinionated defaults with easy override" contract.<br><br>
+          <strong>5. Debugging:</strong> Run your app with <code>--debug</code> flag to get the CONDITIONS EVALUATION REPORT, which shows exactly which auto-configurations activated, which didn't, and why.<br><br>
+          <strong>In one sentence for an interview:</strong> Spring Boot reads a registry file from every jar, evaluates @Conditional annotations on each @AutoConfiguration class, and only registers beans for configurations whose conditions match — with @ConditionalOnMissingBean letting you override any default.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day27.html" class="bottom-btn">&#8592; Day 27</a>
+    <a href="day29.html" class="bottom-btn next">Day 29: System Design &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

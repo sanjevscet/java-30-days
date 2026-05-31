@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 21 — Testing in Spring Boot | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s, box-shadow 0.2s; }
+    .resource-link:hover { border-color: var(--green); box-shadow: 0 2px 8px rgba(109,179,63,0.15); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Testing Pyramid */
+    .pyramid { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .pyramid-layer { display: flex; flex-direction: column; align-items: center; }
+    .pyramid-block { text-align: center; border-radius: 6px; padding: 12px 8px; font-size: 0.78rem; font-weight: 700; color: #fff; }
+    .pyramid-block.e2e { background: var(--red); width: 140px; }
+    .pyramid-block.integration { background: var(--orange); width: 240px; }
+    .pyramid-block.unit { background: var(--green); width: 340px; }
+    .pyramid-connector { width: 0; height: 0; }
+    .pyramid-label { font-size: 0.7rem; color: var(--gray-500); margin-top: 4px; font-weight: 600; }
+
+    /* Phase complete badge */
+    .phase-complete { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 100%); border-radius: var(--radius); padding: 32px; margin-bottom: 24px; color: #fff; text-align: center; border: 2px solid var(--green); }
+    .phase-badge { display: inline-block; background: var(--green); color: #fff; font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 6px 16px; border-radius: 999px; margin-bottom: 16px; }
+    .phase-complete h2 { font-size: 1.8rem; font-weight: 800; color: #a8e063; margin-bottom: 8px; }
+    .phase-complete p { font-size: 0.9rem; opacity: 0.85; margin-bottom: 20px; }
+    .phase-topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 20px 0; text-align: left; }
+    .phase-topic { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; }
+    .phase-topic .day-label { font-size: 0.68rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+    .phase-topic .day-title { font-weight: 600; }
+    .phase-nav-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+    .phase-nav-btn { padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; transition: all 0.2s; }
+    .phase-nav-btn.outline { background: transparent; border: 2px solid rgba(255,255,255,0.4); color: #fff; }
+    .phase-nav-btn.outline:hover { border-color: #a8e063; color: #a8e063; }
+    .phase-nav-btn.filled { background: var(--green); border: 2px solid var(--green); color: #fff; }
+    .phase-nav-btn.filled:hover { background: var(--green-dark); border-color: var(--green-dark); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 21 of 30</span>
+  <div class="nav-right">
+    <a href="day20.html" class="nav-btn">&#8592; Day 20</a>
+    <a href="day22.html" class="nav-btn">Day 22 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 4: Advanced Spring Boot &bull; Day 21</div>
+  <h1>Testing in Spring Boot</h1>
+  <div class="hero-sub">Unit tests, slice tests, Testcontainers, and security testing — the complete testing toolkit</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">JUnit 5</span>
+    <span class="hero-tag">Mockito</span>
+    <span class="hero-tag">MockMvc</span>
+    <span class="hero-tag">Testcontainers</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand the testing pyramid and which layer to test how</li>
+      <li>Write pure unit tests with Mockito and JUnit 5</li>
+      <li>Test controllers in isolation with @WebMvcTest and MockMvc</li>
+      <li>Test repositories with @DataJpaTest and Testcontainers</li>
+      <li>Write full integration tests with @SpringBootTest</li>
+      <li>Test secured endpoints with @WithMockUser</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> The Testing Pyramid</h2>
+    <p class="section-intro">The testing pyramid is a strategy for distributing your tests across three levels. The key insight: tests at the bottom are cheap, fast, and numerous. Tests at the top are expensive, slow, and few. Invert this and your test suite will be painful to maintain.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">The Testing Pyramid — More is Better at the Bottom</div>
+      <div class="pyramid">
+        <div class="pyramid-layer">
+          <div class="pyramid-block e2e">E2E Tests</div>
+          <div class="pyramid-label">Few — slow, full browser/API, brittle</div>
+        </div>
+        <div style="height:8px;"></div>
+        <div class="pyramid-layer">
+          <div class="pyramid-block integration">Integration Tests</div>
+          <div class="pyramid-label">Some — real DB, real context, slower</div>
+        </div>
+        <div style="height:8px;"></div>
+        <div class="pyramid-layer">
+          <div class="pyramid-block unit">Unit Tests</div>
+          <div class="pyramid-label">Many — fast, isolated, no external dependencies</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:0.73rem;color:var(--gray-500);">
+        <span>Slower &amp; fewer</span>
+        <span>Faster &amp; more</span>
+      </div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js / Jest</div>
+        <pre><code class="language-javascript">// Unit — Jest mocks
+jest.mock('../repositories/userRepo');
+describe('UserService', () => {
+  it('should register user', async () => {
+    mockRepo.save.mockResolvedValue(savedUser);
+    const result = await userService.register(req);
+    expect(result.email).toBe('john@example.com');
+  });
+});
+
+// Integration — Supertest
+const app = require('../app');
+describe('POST /api/users', () => {
+  it('creates a user', async () => {
+    const res = await request(app)
+      .post('/api/users')
+      .send(userData);
+    expect(res.status).toBe(201);
+  });
+});</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot / JUnit 5</div>
+        <pre><code class="language-java">// Unit — Mockito
+@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+  @Mock UserRepository repo;
+  @InjectMocks UserService service;
+
+  @Test
+  void shouldRegisterUser() {
+    when(repo.save(any())).thenReturn(saved);
+    UserDTO result = service.register(req);
+    assertThat(result.email())
+      .isEqualTo("john@example.com");
+  }
+}
+
+// Integration — MockMvc
+@WebMvcTest(UserController.class)
+class UserControllerTest {
+  @Autowired MockMvc mockMvc;
+  @Test
+  void shouldCreateUser() throws Exception {
+    mockMvc.perform(post("/api/users")...)
+      .andExpect(status().isCreated());
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Rule of thumb:</strong> Write the maximum number of unit tests (milliseconds each), a moderate number of slice tests (@WebMvcTest, @DataJpaTest — seconds each), and a minimal set of @SpringBootTest integration tests (10–30 seconds each). If your test suite takes 10 minutes, most tests are probably at the wrong layer.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Testing Layers in Spring Boot</h2>
+    <p class="section-intro">Spring Boot provides slice annotations that load only the relevant part of the application context. This is the key to fast, focused tests — you do not need a full application startup just to test your controller logic.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Layer</th><th>What to Test</th><th>Annotation</th><th>Context Loaded</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Service</strong></td>
+          <td>Business logic, validation, edge cases</td>
+          <td><code>@ExtendWith(MockitoExtension.class)</code></td>
+          <td>No Spring context at all — pure Java</td>
+        </tr>
+        <tr>
+          <td><strong>Controller</strong></td>
+          <td>HTTP mappings, input validation, response codes</td>
+          <td><code>@WebMvcTest</code></td>
+          <td>Controller layer + filters + Jackson (no DB)</td>
+        </tr>
+        <tr>
+          <td><strong>Repository</strong></td>
+          <td>Custom queries, JPA mappings</td>
+          <td><code>@DataJpaTest</code></td>
+          <td>JPA layer + H2/Testcontainers (no web layer)</td>
+        </tr>
+        <tr>
+          <td><strong>Full app</strong></td>
+          <td>End-to-end flows, component wiring</td>
+          <td><code>@SpringBootTest</code></td>
+          <td>Complete application context</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> JUnit 5 Basics</h2>
+    <p class="section-intro">JUnit 5 (Jupiter) is the standard test framework for Spring Boot. If you know Jest, the concepts map directly — just with different annotation names.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Jest (Node.js)</div>
+        <pre><code class="language-javascript">describe('UserService', () => {
+  beforeAll(() => setupDb());
+  beforeEach(() => resetMocks());
+  afterEach(() => cleanup());
+  afterAll(() => teardownDb());
+
+  it('should do something', () => {
+    expect(result).toBe(expected);
+  });
+
+  describe('nested group', () => {
+    it('nested test', () => { ... });
+  });
+
+  test.each([
+    [1, 1, 2],
+    [2, 3, 5],
+  ])('adds %d + %d = %d',
+    (a, b, expected) => {
+      expect(add(a, b)).toBe(expected);
+    }
+  );
+});</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">JUnit 5</div>
+        <pre><code class="language-java">class UserServiceTest {
+  @BeforeAll
+  static void setupDb() { ... }
+
+  @BeforeEach
+  void resetMocks() { ... }
+
+  @AfterEach
+  void cleanup() { ... }
+
+  @AfterAll
+  static void teardownDb() { ... }
+
+  @Test
+  @DisplayName("should do something")
+  void shouldDoSomething() {
+    assertThat(result).isEqualTo(expected);
+  }
+
+  @Nested
+  class NestedGroup {
+    @Test void nestedTest() { ... }
+  }
+
+  @ParameterizedTest
+  @CsvSource({"1,1,2", "2,3,5"})
+  void adds(int a, int b, int expected) {
+    assertThat(add(a,b)).isEqualTo(expected);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Key difference from Jest:</strong> JUnit 5 test methods do not need to be public (package-private is fine). <code>@BeforeAll</code> and <code>@AfterAll</code> methods must be <code>static</code> unless you use <code>@TestInstance(Lifecycle.PER_CLASS)</code>. JUnit 5 uses AssertJ for fluent assertions (preferred) or its own <code>Assertions</code> class.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Unit Testing with Mockito</h2>
+    <p class="section-intro">Mockito is the standard mocking library for Java. Use it to test your service layer in complete isolation — no database, no Spring context, no external calls. These tests run in milliseconds.</p>
+
+    <h3>Core Mockito Concepts</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Full Mockito Unit Test Example<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@ExtendWith(MockitoExtension.class)  // No Spring context — pure Mockito
+class UserServiceTest {
+
+    @Mock
+    UserRepository userRepository;   // Creates a Mockito mock
+
+    @Mock
+    PasswordEncoder passwordEncoder;
+
+    @InjectMocks
+    UserService userService;          // Creates UserService with mocks injected
+
+    @Test
+    @DisplayName("should register user successfully")
+    void shouldRegisterUser() {
+        // GIVEN — set up mock behaviour
+        RegisterRequest request = new RegisterRequest("john@example.com", "password");
+        User savedUser = new User(1L, "john@example.com", "hashed");
+        when(passwordEncoder.encode("password")).thenReturn("hashed");
+        when(userRepository.save(any(User.class))).thenReturn(savedUser);
+        // Note: existsByEmail not stubbed, returns false by default (Mockito default for boolean)
+
+        // WHEN — execute the method under test
+        UserDTO result = userService.register(request);
+
+        // THEN — assert the result
+        assertThat(result.email()).isEqualTo("john@example.com");
+        assertThat(result.id()).isEqualTo(1L);
+
+        // VERIFY — confirm collaborators were called as expected
+        verify(userRepository).save(any(User.class));
+        verify(passwordEncoder).encode("password");
+        verify(userRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("should throw DuplicateEmailException when email already exists")
+    void shouldThrowWhenEmailExists() {
+        // GIVEN
+        RegisterRequest request = new RegisterRequest("existing@example.com", "password");
+        when(userRepository.existsByEmail("existing@example.com")).thenReturn(true);
+
+        // WHEN + THEN — expect the exception
+        assertThatThrownBy(() -> userService.register(request))
+            .isInstanceOf(DuplicateEmailException.class)
+            .hasMessageContaining("already exists");
+
+        // Verify save was NEVER called when email exists
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("should throw UserNotFoundException when user not found")
+    void shouldThrowWhenUserNotFound() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.findById(99L))
+            .isInstanceOf(UserNotFoundException.class);
+    }
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Jest Mocks (Node.js)</div>
+        <pre><code class="language-javascript">// jest.mock auto-mocks the module
+jest.mock('../repos/userRepo');
+jest.mock('bcrypt');
+
+describe('UserService.register', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('registers user successfully', async () => {
+    bcrypt.hash.mockResolvedValue('hashed');
+    userRepo.save.mockResolvedValue(savedUser);
+
+    const result = await service.register(req);
+
+    expect(result.email).toBe('john@example.com');
+    expect(userRepo.save).toHaveBeenCalledTimes(1);
+    expect(bcrypt.hash).toHaveBeenCalledWith(
+      'password', 10
+    );
+  });
+});</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Mockito (Spring Boot)</div>
+        <pre><code class="language-java">@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+  @Mock UserRepository userRepository;
+  @Mock PasswordEncoder passwordEncoder;
+  @InjectMocks UserService userService;
+
+  @Test
+  void registersUserSuccessfully() {
+    when(passwordEncoder.encode("password"))
+      .thenReturn("hashed");
+    when(userRepository.save(any()))
+      .thenReturn(savedUser);
+
+    UserDTO result = userService.register(req);
+
+    assertThat(result.email())
+      .isEqualTo("john@example.com");
+    verify(userRepository, times(1)).save(any());
+    verify(passwordEncoder).encode("password");
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Given / When / Then:</strong> Structure every test with these three blocks as comments. It forces you to think clearly about the setup, the action, and the expected outcome — and makes tests readable to anyone. This is identical to the Arrange / Act / Assert (AAA) pattern from the Jest/JavaScript world.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> @WebMvcTest — Controller Slice Tests</h2>
+    <p class="section-intro">@WebMvcTest loads only the web layer: your controllers, filters, Spring Security configuration, and Jackson object mapper. No database, no service implementations. Services are replaced with @MockBean instances.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @WebMvcTest Controller Test<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@WebMvcTest(UserController.class)   // Only loads UserController + web layer
+class UserControllerTest {
+
+    @Autowired
+    MockMvc mockMvc;                 // Spring-managed HTTP test client
+
+    @MockBean
+    UserService userService;         // Replaces real UserService with a Mockito mock
+
+    @Autowired
+    ObjectMapper objectMapper;       // For serializing request bodies to JSON
+
+    @Test
+    void shouldReturnUserById() throws Exception {
+        // GIVEN
+        UserDTO user = new UserDTO(1L, "john@example.com");
+        when(userService.findById(1L)).thenReturn(user);
+
+        // WHEN + THEN
+        mockMvc.perform(get("/api/users/1")
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(1))
+            .andExpect(jsonPath("$.email").value("john@example.com"));
+    }
+
+    @Test
+    void shouldReturn404WhenUserNotFound() throws Exception {
+        when(userService.findById(99L))
+            .thenThrow(new UserNotFoundException("Not found"));
+
+        mockMvc.perform(get("/api/users/99"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturn400OnInvalidInput() throws Exception {
+        // Empty email — fails @NotBlank validation on the request DTO
+        String invalidBody = """
+                { "email": "", "password": "short" }
+                """;
+
+        mockMvc.perform(post("/api/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(invalidBody))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors").isArray());
+    }
+
+    @Test
+    void shouldCreateUser() throws Exception {
+        CreateUserRequest request = new CreateUserRequest("john@example.com", "password123");
+        UserDTO created = new UserDTO(1L, "john@example.com");
+        when(userService.create(any(CreateUserRequest.class))).thenReturn(created);
+
+        mockMvc.perform(post("/api/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id").value(1))
+            .andExpect(header().string("Location", containsString("/api/users/1")));
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> This is identical to Supertest + Jest where you use <code>jest.mock('../services/userService')</code> and then make real HTTP requests against your Express app. MockMvc is Spring's equivalent of <code>supertest(app).get('/api/users/1')</code>.
+    </div>
+
+    <div class="info-box tip">
+      <strong>jsonPath expressions:</strong> <code>jsonPath("$.email")</code> reads the root <code>email</code> field. <code>jsonPath("$.items[0].name")</code> reads the first item's name in an array. <code>jsonPath("$.errors").isArray()</code> asserts the field is an array. This is equivalent to <code>expect(res.body.email).toBe(...)</code> in Jest.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> @DataJpaTest — Repository Slice Tests</h2>
+    <p class="section-intro">@DataJpaTest loads only the JPA layer — entities, repositories, and an in-memory H2 database. It does not load your controllers or services. Use it to test custom JPQL queries and repository method derivation.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @DataJpaTest Repository Test<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@DataJpaTest  // Loads JPA layer only. Uses in-memory H2 by default.
+class UserRepositoryTest {
+
+    @Autowired
+    UserRepository userRepository;
+
+    @Autowired
+    TestEntityManager entityManager;   // Thin wrapper around EntityManager for test setup
+
+    @Test
+    @DisplayName("should find user by email")
+    void shouldFindByEmail() {
+        // GIVEN — use TestEntityManager to set up test data directly (bypassing service layer)
+        User user = new User("john@example.com", "hashedpassword");
+        entityManager.persistAndFlush(user);  // persist + flush to DB, clear 1st-level cache
+
+        // WHEN
+        Optional&lt;User&gt; found = userRepository.findByEmail("john@example.com");
+
+        // THEN
+        assertThat(found).isPresent();
+        assertThat(found.get().getEmail()).isEqualTo("john@example.com");
+    }
+
+    @Test
+    @DisplayName("should return empty when email does not exist")
+    void shouldReturnEmptyForUnknownEmail() {
+        Optional&lt;User&gt; found = userRepository.findByEmail("nobody@example.com");
+        assertThat(found).isEmpty();
+    }
+
+    @Test
+    @DisplayName("should find all active users")
+    void shouldFindActiveUsers() {
+        // GIVEN
+        User active1 = new User("a@test.com", "hash", true);
+        User active2 = new User("b@test.com", "hash", true);
+        User inactive = new User("c@test.com", "hash", false);
+        entityManager.persist(active1);
+        entityManager.persist(active2);
+        entityManager.persist(inactive);
+        entityManager.flush();
+
+        // WHEN
+        List&lt;User&gt; activeUsers = userRepository.findByActiveTrue();
+
+        // THEN
+        assertThat(activeUsers).hasSize(2)
+            .extracting(User::getEmail)
+            .containsExactlyInAnyOrder("a@test.com", "b@test.com");
+    }
+
+    @Test
+    @DisplayName("should check email existence")
+    void shouldReturnTrueForExistingEmail() {
+        entityManager.persistAndFlush(new User("existing@test.com", "hash"));
+        assertThat(userRepository.existsByEmail("existing@test.com")).isTrue();
+        assertThat(userRepository.existsByEmail("missing@test.com")).isFalse();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>H2 Compatibility Gotcha:</strong> H2's SQL dialect is not 100% compatible with PostgreSQL. Complex queries using PostgreSQL-specific functions (e.g., <code>jsonb_agg</code>, <code>array_agg</code>, window functions) will fail in H2. This is why Testcontainers (next section) is strongly preferred for repository tests in production-grade projects.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Testcontainers — Real PostgreSQL in Tests</h2>
+    <p class="section-intro">Testcontainers starts a real Docker container running the exact same PostgreSQL version as your production environment. Your tests run against a real database with real SQL semantics — no H2 compatibility surprises.</p>
+
+    <h3>Maven Dependency</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Testcontainers Dependencies<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-testcontainers&lt;/artifactId&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.testcontainers&lt;/groupId&gt;
+    &lt;artifactId&gt;junit-jupiter&lt;/artifactId&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.testcontainers&lt;/groupId&gt;
+    &lt;artifactId&gt;postgresql&lt;/artifactId&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;
+&lt;!-- Spring Boot BOM manages the Testcontainers version --&gt;</code></pre>
+    </div>
+
+    <h3>@DataJpaTest with Testcontainers (Recommended)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @DataJpaTest + Testcontainers PostgreSQL<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@DataJpaTest
+// Disable H2 auto-configuration — use our Testcontainers PostgreSQL instead
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers
+class UserRepositoryIntegrationTest {
+
+    // Static = container shared across all test methods in the class (faster)
+    @Container
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;("postgres:16")
+        .withDatabaseName("testdb")
+        .withUsername("test")
+        .withPassword("test");
+
+    // Inject the container's dynamic JDBC URL, username, and password into Spring's datasource config
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+    }
+
+    @Autowired
+    UserRepository userRepository;
+
+    @Autowired
+    TestEntityManager entityManager;
+
+    @Test
+    void shouldPersistAndFindUser() {
+        // This test now runs against REAL PostgreSQL — same version as production
+        User user = new User("john@example.com", "hashedpassword");
+        entityManager.persistAndFlush(user);
+
+        Optional&lt;User&gt; found = userRepository.findByEmail("john@example.com");
+        assertThat(found).isPresent();
+    }
+
+    @Test
+    void shouldHandlePostgresSpecificQueries() {
+        // PostgreSQL-specific SQL that H2 would reject — now works fine
+        List&lt;User&gt; users = userRepository.findRecentUsersWithJsonDetails();
+        assertThat(users).isNotNull();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Parallel:</strong> Testcontainers exists for Node.js too — <code>testcontainers</code> npm package. The pattern is identical: start a PostgreSQL Docker container before tests, run your tests against it, and stop it after. It is also used in CI/CD pipelines where Docker is available (GitHub Actions, GitLab CI, etc.).
+    </div>
+
+    <div class="info-box tip">
+      <strong>Reuse containers for speed:</strong> Add <code>.withReuse(true)</code> to the container definition and create a <code>~/.testcontainers.properties</code> file with <code>testcontainers.reuse.enable=true</code>. Testcontainers will reuse the same Docker container across test runs, making repeated runs much faster during development.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> @SpringBootTest — Full Integration Tests</h2>
+    <p class="section-intro">@SpringBootTest loads the entire application context — all beans, all configurations. Use it sparingly for end-to-end flows that cross multiple layers. These are the most confident tests but also the slowest.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Full Integration Test with @SpringBootTest<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@SpringBootTest(
+    // Start a real HTTP server on a random port — no port conflicts
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
+)
+@Testcontainers
+class UserIntegrationTest {
+
+    @Container
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;("postgres:16")
+        .withDatabaseName("integrationtest")
+        .withUsername("test")
+        .withPassword("test");
+
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+    }
+
+    @Autowired
+    TestRestTemplate restTemplate;    // Makes real HTTP calls to the embedded server
+
+    @Autowired
+    UserRepository userRepository;
+
+    @BeforeEach
+    void cleanUp() {
+        userRepository.deleteAll();   // Ensure clean state before each test
+    }
+
+    @Test
+    void shouldRegisterAndLoginUser() {
+        // Step 1 — Register
+        RegisterRequest registerRequest = new RegisterRequest(
+            "john@example.com", "securePassword123"
+        );
+        ResponseEntity&lt;UserDTO&gt; registerResponse = restTemplate.postForEntity(
+            "/api/auth/register", registerRequest, UserDTO.class
+        );
+        assertThat(registerResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(registerResponse.getBody().email()).isEqualTo("john@example.com");
+
+        // Step 2 — Login with the registered credentials
+        LoginRequest loginRequest = new LoginRequest("john@example.com", "securePassword123");
+        ResponseEntity&lt;AuthResponse&gt; loginResponse = restTemplate.postForEntity(
+            "/api/auth/login", loginRequest, AuthResponse.class
+        );
+        assertThat(loginResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(loginResponse.getBody().token()).isNotBlank();
+
+        // Step 3 — Verify user was actually persisted in the database
+        assertThat(userRepository.existsByEmail("john@example.com")).isTrue();
+    }
+
+    @Test
+    void shouldReturn409OnDuplicateRegistration() {
+        RegisterRequest request = new RegisterRequest("dup@example.com", "password");
+        restTemplate.postForEntity("/api/auth/register", request, UserDTO.class);
+
+        // Second registration with same email — should conflict
+        ResponseEntity&lt;ErrorResponse&gt; response = restTemplate.postForEntity(
+            "/api/auth/register", request, ErrorResponse.class
+        );
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Use @SpringBootTest sparingly:</strong> Each @SpringBootTest class starts the full Spring application context, which can take 10–30 seconds. If you have 50 @SpringBootTest classes, your test suite could take 25 minutes. Prefer @WebMvcTest for controller tests and @DataJpaTest for repository tests. Use @SpringBootTest only for true end-to-end flows that require multiple layers working together.
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Testing Security — @WithMockUser</h2>
+    <p class="section-intro">Spring Security Test provides annotations that inject mock authentication into the security context, so you can test secured endpoints without building real JWT tokens or session cookies.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @WebMvcTest with Security Tests<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@WebMvcTest(UserController.class)
+@Import(SecurityConfig.class)   // Import your actual security configuration
+class SecuredControllerTest {
+
+    @Autowired MockMvc mockMvc;
+    @MockBean UserService userService;
+
+    // ---- Unauthenticated user ----
+    @Test
+    void unauthenticatedCannotAccessProtectedEndpoint() throws Exception {
+        mockMvc.perform(get("/api/users/1"))
+            .andExpect(status().isUnauthorized());   // 401
+    }
+
+    // ---- Authenticated user with ROLE_USER ----
+    @Test
+    @WithMockUser(username = "john@example.com", roles = "USER")
+    void authenticatedUserCanViewOwnProfile() throws Exception {
+        when(userService.findById(1L))
+            .thenReturn(new UserDTO(1L, "john@example.com"));
+
+        mockMvc.perform(get("/api/users/1"))
+            .andExpect(status().isOk());
+    }
+
+    // ---- Authenticated user WITHOUT admin role ----
+    @Test
+    @WithMockUser(roles = "USER")
+    void regularUserCannotDeleteOtherUsers() throws Exception {
+        mockMvc.perform(delete("/api/users/99"))
+            .andExpect(status().isForbidden());  // 403
+    }
+
+    // ---- Admin user ----
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminCanDeleteAnyUser() throws Exception {
+        mockMvc.perform(delete("/api/users/99"))
+            .andExpect(status().isNoContent());
+    }
+
+    // ---- @WithUserDetails — loads from UserDetailsService ----
+    @Test
+    @WithUserDetails("john@example.com")   // Calls your UserDetailsService.loadUserByUsername
+    void withUserDetailsLoadsRealUserDetails() throws Exception {
+        mockMvc.perform(get("/api/users/me"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("john@example.com"));
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>@WithMockUser vs @WithUserDetails:</strong> Use <code>@WithMockUser</code> when you just need a principal with specific roles and do not care about the UserDetails object itself. Use <code>@WithUserDetails("username")</code> when your security logic reads from the UserDetails object (e.g., a custom <code>UserPrincipal</code>) — it calls your actual <code>UserDetailsService.loadUserByUsername()</code>.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> AssertJ — Fluent Assertions</h2>
+    <p class="section-intro">AssertJ is the preferred assertion library in Spring Boot tests. Its fluent chain API is far more readable than JUnit's static <code>assertEquals()</code> calls, and error messages are dramatically more informative.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — AssertJ Assertion Patterns<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">import static org.assertj.core.api.Assertions.*;
+
+// ---- Basic assertions ----
+assertThat(result).isNotNull();
+assertThat(result).isEqualTo(expected);
+assertThat(result).isInstanceOf(UserDTO.class);
+
+// ---- String assertions ----
+assertThat(user.getEmail()).isEqualTo("john@example.com");
+assertThat(user.getName()).startsWith("John").endsWith("Doe");
+assertThat(errorMessage).contains("already exists").isNotBlank();
+
+// ---- Numeric assertions ----
+assertThat(count).isGreaterThan(0).isLessThanOrEqualTo(100);
+assertThat(price).isBetween(BigDecimal.ZERO, BigDecimal.TEN);
+
+// ---- Optional assertions ----
+assertThat(optional).isPresent();
+assertThat(optional).isPresent().contains(expectedValue);
+assertThat(optional).isEmpty();
+
+// ---- List / Collection assertions ----
+assertThat(list).hasSize(3);
+assertThat(list).isEmpty();
+assertThat(list).isNotEmpty();
+assertThat(list).containsExactly(item1, item2, item3);
+assertThat(list).containsExactlyInAnyOrder(item3, item1, item2);
+assertThat(list).doesNotContain(unwantedItem);
+
+// ---- Extracting fields from a list ----
+assertThat(users)
+    .extracting(User::getEmail)
+    .containsExactlyInAnyOrder("a@test.com", "b@test.com");
+
+// ---- Exception assertions ----
+assertThatThrownBy(() -> service.findById(99L))
+    .isInstanceOf(UserNotFoundException.class)
+    .hasMessage("User 99 not found")
+    .hasNoCause();
+
+// ---- Soft assertions — runs ALL assertions even if one fails ----
+SoftAssertions soft = new SoftAssertions();
+soft.assertThat(user.getId()).isNotNull();
+soft.assertThat(user.getEmail()).isEqualTo("john@example.com");
+soft.assertThat(user.isActive()).isTrue();
+soft.assertAll();  // Reports ALL failures at once</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">JUnit Assertions (avoid)</div>
+        <pre><code class="language-java">// Error: "expected: &lt;true&gt; but was: &lt;false&gt;"
+// (tells you nothing useful)
+assertEquals(true, user.isActive());
+assertNotNull(list);
+assertEquals(3, list.size());
+assertTrue(email.contains("@"));</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">AssertJ (prefer)</div>
+        <pre><code class="language-java">// Error: "Expecting user.isActive() to be true
+// but was false. User: User{id=1, email=...}"
+// (tells you exactly what went wrong)
+assertThat(user.isActive()).isTrue();
+assertThat(list).isNotNull().hasSize(3);
+assertThat(email).contains("@");</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Test Slices Quick Reference</h2>
+    <p class="section-intro">A quick summary of which annotation to reach for at each testing layer.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Annotation</th><th>Spring Context</th><th>Use For</th><th>Speed</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>@ExtendWith(MockitoExtension.class)</code></td>
+          <td>No Spring context</td>
+          <td>Pure unit tests for services, utilities</td>
+          <td>Fastest (~ms)</td>
+        </tr>
+        <tr>
+          <td><code>@WebMvcTest</code></td>
+          <td>Controller layer only</td>
+          <td>HTTP endpoints, validation, response codes</td>
+          <td>Fast (~1–3s)</td>
+        </tr>
+        <tr>
+          <td><code>@DataJpaTest</code></td>
+          <td>JPA layer only</td>
+          <td>Repository queries, entity mappings</td>
+          <td>Moderate (~3–10s)</td>
+        </tr>
+        <tr>
+          <td><code>@DataRedisTest</code></td>
+          <td>Redis layer only</td>
+          <td>Redis repositories and caching</td>
+          <td>Moderate</td>
+        </tr>
+        <tr>
+          <td><code>@DataMongoTest</code></td>
+          <td>MongoDB layer only</td>
+          <td>MongoDB repositories</td>
+          <td>Moderate</td>
+        </tr>
+        <tr>
+          <td><code>@SpringBootTest</code></td>
+          <td>Full application context</td>
+          <td>End-to-end integration tests</td>
+          <td>Slowest (~10–30s)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>@MockBean vs @Mock:</strong> Use <code>@Mock</code> (Mockito) in <code>@ExtendWith(MockitoExtension.class)</code> tests — no Spring needed. Use <code>@MockBean</code> in Spring slice tests (@WebMvcTest, @SpringBootTest) — it replaces the real Spring bean with a Mockito mock AND registers it in the application context.
+    </div>
+  </div>
+
+  <!-- SECTION 12 — PHASE COMPLETE -->
+  <div class="phase-complete">
+    <span class="phase-badge">Phase 4 Complete!</span>
+    <h2>Advanced Spring Boot Mastered</h2>
+    <p>You have completed all six days of Phase 4. You now understand the advanced capabilities that separate Spring Boot developers from production-ready engineers.</p>
+    <div class="phase-topics">
+      <div class="phase-topic">
+        <div class="day-label">Day 16</div>
+        <div class="day-title">Spring Security Fundamentals</div>
+      </div>
+      <div class="phase-topic">
+        <div class="day-label">Day 17</div>
+        <div class="day-title">JWT Authentication &amp; Authorization</div>
+      </div>
+      <div class="phase-topic">
+        <div class="day-label">Day 18</div>
+        <div class="day-title">Caching with Redis</div>
+      </div>
+      <div class="phase-topic">
+        <div class="day-label">Day 19</div>
+        <div class="day-title">Async Processing &amp; Events</div>
+      </div>
+      <div class="phase-topic">
+        <div class="day-label">Day 20</div>
+        <div class="day-title">HTTP Clients &amp; Resilience4j</div>
+      </div>
+      <div class="phase-topic">
+        <div class="day-label">Day 21</div>
+        <div class="day-title">Testing — Unit, Slice, Integration</div>
+      </div>
+    </div>
+    <p style="margin-top:8px;">Up next: <strong>Phase 5</strong> — Production Readiness: Actuator, metrics, Docker, Kubernetes, and performance tuning.</p>
+    <div class="phase-nav-btns">
+      <a href="spring-boot-30day-plan.html" class="phase-nav-btn outline">Back to Full Plan</a>
+      <a href="day22.html" class="phase-nav-btn filled">Start Phase 5: Day 22</a>
+    </div>
+  </div>
+
+  <!-- SECTION 13 -->
+  <div class="section">
+    <h2><span class="num">13</span> Common Mistakes</h2>
+
+    <div class="info-box danger">
+      <strong>Using @SpringBootTest for everything.</strong> This is the most common testing mistake. @SpringBootTest boots the full Spring context, which takes 10–30 seconds per test class. A test suite with 50 @SpringBootTest classes could take 25+ minutes. Use @WebMvcTest for controllers, @DataJpaTest for repositories, and @ExtendWith(MockitoExtension.class) for services. Reserve @SpringBootTest for end-to-end integration tests only.
+    </div>
+
+    <div class="info-box danger">
+      <strong>Not resetting @MockBean state between tests.</strong> @MockBean mocks persist across tests in the same test class. If a previous test calls <code>when(service.findById(1L)).thenReturn(user)</code>, that stubbing can bleed into the next test. Add <code>@BeforeEach void setUp() { Mockito.reset(userService); }</code> or use <code>@MockitoSettings(strictness = Strictness.STRICT_STUBS)</code> to detect unnecessary stubbings.
+    </div>
+
+    <div class="info-box danger">
+      <strong>Using H2 when you have PostgreSQL-specific queries.</strong> H2's compatibility mode handles basic SQL but fails on PostgreSQL-specific features: array types, JSONB, full-text search operators, generated columns, and many window functions. If any of your repositories use native queries or PostgreSQL-specific JPQL hints, H2 will give false test results. Use Testcontainers with a real PostgreSQL image instead.
+    </div>
+
+    <div class="info-box danger">
+      <strong>Not testing unhappy paths.</strong> Most developers test the happy path (user registers successfully) but skip the failure cases (duplicate email, invalid input, not found, forbidden). The bugs that reach production are almost always in the error paths. For every service method, write tests for: invalid input, missing data, authorization failures, and concurrent modification.
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Mockito Unit Tests for UserService (20 min)</div>
+        <div class="task-title">Write complete unit tests for a UserService using @ExtendWith(MockitoExtension.class).</div>
+        <div class="task-desc">Write tests for at least four scenarios: successful registration, duplicate email exception, successful login, and user not found. Use <code>@Mock</code> for UserRepository and PasswordEncoder, <code>@InjectMocks</code> for UserService. Structure each test with Given/When/Then comments. Use AssertJ assertions throughout. Verify that <code>userRepository.save()</code> is called exactly once on success and never on failure.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — @WebMvcTest with MockMvc (20 min)</div>
+        <div class="task-title">Test your UserController with @WebMvcTest, covering happy path and validation failure scenarios.</div>
+        <div class="task-desc">Write a @WebMvcTest class for UserController. Mock the UserService with @MockBean. Test: GET /api/users/{id} returns 200 with correct JSON; GET /api/users/{id} returns 404 when user not found; POST /api/users returns 400 when email is blank; POST /api/users returns 201 with Location header on success. Use <code>jsonPath()</code> assertions for response body validation. Add one security test: unauthenticated GET returns 401 with @WithMockUser not set.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Testcontainers Repository Integration Test (20 min)</div>
+        <div class="task-title">Replace H2 in a @DataJpaTest with a real PostgreSQL container using Testcontainers.</div>
+        <div class="task-desc">Convert an existing @DataJpaTest to use Testcontainers by adding <code>@AutoConfigureTestDatabase(replace = Replace.NONE)</code>, <code>@Testcontainers</code>, and a static <code>@Container PostgreSQLContainer&lt;?&gt;</code> field. Wire the container URL into Spring via <code>@DynamicPropertySource</code>. Run the same tests and confirm they pass against real PostgreSQL. Add at least one test that uses a PostgreSQL-specific feature (e.g., <code>ILIKE</code> case-insensitive search) to prove H2 would have failed.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://docs.spring.io/spring-boot/reference/testing/index.html" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Spring Boot Official Docs — Testing</div>
+          <div class="resource-desc">The authoritative reference for all testing annotations, slice test configuration, and TestPropertySource usage.</div>
+        </div>
+      </a>
+      <a href="https://testcontainers.com/guides/testing-spring-boot-rest-api-using-testcontainers/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128279;</span>
+        <div>
+          <div class="resource-name">Testcontainers — Spring Boot Guide</div>
+          <div class="resource-desc">Official Testcontainers guide for Spring Boot covering PostgreSQL, Redis, and Kafka containers with practical examples.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-boot-testing" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Testing in Spring Boot</div>
+          <div class="resource-desc">Comprehensive tutorial covering @WebMvcTest, @DataJpaTest, @SpringBootTest, MockMvc, and @MockBean with complete code examples.</div>
+        </div>
+      </a>
+      <a href="https://assertj.github.io/doc/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128279;</span>
+        <div>
+          <div class="resource-name">AssertJ Official Docs — Assertion Guide</div>
+          <div class="resource-desc">Full reference for all AssertJ assertions for objects, strings, numbers, collections, optionals, exceptions, and dates.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @SpringBootTest, @WebMvcTest, and @DataJpaTest?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>@SpringBootTest</strong> loads the complete application context — all beans, all configurations, all layers. It can start an embedded web server (RANDOM_PORT mode) and is used for end-to-end integration tests. It is the slowest option (10–30 seconds per class).<br><br>
+          <strong>@WebMvcTest</strong> loads only the web layer: controllers, filters, Spring Security, Jackson. It does not load service beans, repositories, or the database. Services must be provided as @MockBean instances. It is fast (1–3 seconds) and ideal for testing HTTP endpoints, validation, and response codes in isolation.<br><br>
+          <strong>@DataJpaTest</strong> loads only the JPA layer: entities, repositories, and a database (H2 by default, or Testcontainers with @AutoConfigureTestDatabase(replace = NONE)). No web layer, no services. It is moderate speed (3–10 seconds) and ideal for testing custom queries, entity mappings, and repository methods.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you mock dependencies in Spring Boot tests?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          There are two mechanisms depending on whether Spring is involved:<br><br>
+          <strong>@Mock (Mockito)</strong> — Use with <code>@ExtendWith(MockitoExtension.class)</code>. Creates a Mockito mock outside of Spring. Inject it manually with <code>@InjectMocks</code>. No Spring context is loaded — tests are extremely fast. This is the right choice for service layer unit tests.<br><br>
+          <strong>@MockBean (Spring Test)</strong> — Use inside <code>@WebMvcTest</code>, <code>@DataJpaTest</code>, or <code>@SpringBootTest</code>. Creates a Mockito mock AND registers it as a Spring bean, replacing the real implementation in the application context. Use this when your test needs Spring to wire the mock into a controller or another bean.<br><br>
+          Both use the same Mockito <code>when(...).thenReturn(...)</code> and <code>verify(...)</code> API for setting up stubs and assertions.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is Testcontainers and why is it better than H2 for testing?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Testcontainers is a Java library that programmatically manages Docker containers from within your tests. You declare a container (e.g., <code>new PostgreSQLContainer("postgres:16")</code>), and JUnit starts it before the test class runs and stops it afterwards.<br><br>
+          <strong>Why it is better than H2:</strong><br>
+          1. <strong>Real SQL dialect:</strong> H2 has its own SQL dialect and does not support many PostgreSQL features: JSONB, array types, full-text search, <code>ILIKE</code>, window functions, generated columns, advisory locks. Your tests pass in H2 but break in production. Testcontainers runs the exact same PostgreSQL version as production, so no surprises.<br>
+          2. <strong>Accurate migration testing:</strong> Flyway/Liquibase migrations run on the real PostgreSQL engine, catching type incompatibilities and constraint issues that H2 would silently accept.<br>
+          3. <strong>Confidence:</strong> Tests that pass against real PostgreSQL give far greater confidence than tests against a compatibility-mode in-memory database.<br><br>
+          The trade-off is startup time (~3–5 seconds for the first container) and requiring Docker to be running. Spring Boot 3.1+ has built-in Testcontainers support via <code>@ServiceConnection</code> to further simplify configuration.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you test a secured endpoint with Spring Security?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Spring Security Test provides annotations that set up authentication in the security context without needing real credentials:<br><br>
+          <strong>@WithMockUser:</strong> The simplest option. Creates a mock <code>Authentication</code> object with the given username, password, and roles. Use it for the vast majority of controller security tests. Example: <code>@WithMockUser(roles = "ADMIN")</code>.<br><br>
+          <strong>@WithUserDetails("username"):</strong> Calls your actual <code>UserDetailsService.loadUserByUsername(username)</code> to load a real user from the database (or a mock). Use this when your security logic depends on fields in your custom <code>UserDetails</code> implementation (e.g., custom permissions, tenant IDs).<br><br>
+          <strong>Pattern:</strong> In a @WebMvcTest class, write three types of security tests for every protected endpoint: one without any authentication (expect 401), one with insufficient roles (expect 403), and one with the correct role (expect 2xx). Import your actual SecurityConfig class with <code>@Import(SecurityConfig.class)</code> to ensure the real security rules are tested.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the testing pyramid and how does it apply to Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The testing pyramid is a strategy for balancing test coverage across three levels, where the base (many, fast) supports the top (few, slow):<br><br>
+          <strong>Unit tests (base — most):</strong> Test a single class in isolation with all dependencies mocked. In Spring Boot: <code>@ExtendWith(MockitoExtension.class)</code> tests for service layer. Run in milliseconds. You should have hundreds of these.<br><br>
+          <strong>Integration / slice tests (middle — some):</strong> Test one layer with real framework components but mocked adjacent layers. In Spring Boot: <code>@WebMvcTest</code> (controller + web layer), <code>@DataJpaTest</code> (JPA + database). Run in seconds. You should have tens of these.<br><br>
+          <strong>End-to-end tests (top — few):</strong> Test the full stack from HTTP request to database and back. In Spring Boot: <code>@SpringBootTest</code> with Testcontainers. Run in tens of seconds. You should have a handful of critical-path tests.<br><br>
+          <strong>The antipattern (ice cream cone):</strong> Many E2E tests, few unit tests. This makes the test suite slow, brittle, and expensive to maintain. Inverting the pyramid means most bugs are caught in slow tests rather than fast ones. The goal is catching as many bugs as possible at the cheapest (fastest) test level.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day20.html" class="bottom-btn">&#8592; Day 20</a>
+    <a href="day22.html" class="bottom-btn next">Day 22: Production Readiness &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

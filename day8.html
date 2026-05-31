@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 8 — PostgreSQL, Connection Pooling &amp; Transactions | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s, box-shadow 0.2s; }
+    .resource-link:hover { border-color: var(--green); box-shadow: 0 2px 8px rgba(109,179,63,0.15); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Pool diagram */
+    .pool-diagram { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+    .pool-box { border-radius: 10px; padding: 14px 18px; text-align: center; font-size: 0.82rem; font-weight: 600; }
+    .pool-box.threads { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); min-width: 120px; }
+    .pool-box.pg { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); min-width: 120px; }
+    .pool-center { background: #1a3a1a; border-radius: 12px; padding: 18px 24px; text-align: center; color: #fff; min-width: 200px; }
+    .pool-center .pool-title { color: #a8e063; font-weight: 800; font-size: 0.9rem; margin-bottom: 8px; }
+    .pool-connections { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+    .conn-dot { width: 28px; height: 28px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 800; color: #fff; }
+    .flow-arrow { font-size: 1.4rem; color: var(--gray-500); }
+    /* TX diagram */
+    .tx-flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .tx-step { background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 8px 20px; font-size: 0.82rem; font-weight: 600; color: var(--blue); text-align: center; min-width: 180px; }
+    .tx-step.start { background: #1a3a1a; border-color: var(--green); color: #a8e063; }
+    .tx-step.commit { background: var(--green-light); border-color: var(--green); color: var(--green-dark); }
+    .tx-step.rollback { background: var(--red-light); border-color: var(--red); color: var(--red); }
+    .tx-connector { width: 2px; height: 18px; background: var(--gray-200); }
+    .tx-branch { display: flex; gap: 20px; align-items: flex-start; }
+    .tx-branch-line { display: flex; flex-direction: column; align-items: center; }
+    /* Optimistic locking diagram */
+    .opt-lock-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0; align-items: start; }
+    .opt-user { display: flex; flex-direction: column; gap: 6px; }
+    .opt-step { border-radius: 7px; padding: 7px 12px; font-size: 0.78rem; font-weight: 600; }
+    .opt-step.read { background: var(--blue-light); border: 1px solid var(--blue); color: var(--blue); }
+    .opt-step.save-ok { background: var(--green-light); border: 1px solid var(--green); color: var(--green-dark); }
+    .opt-step.save-fail { background: var(--red-light); border: 1px solid var(--red); color: var(--red); }
+    .opt-timeline { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0 12px; }
+    .opt-tick { height: 28px; width: 2px; background: var(--gray-200); }
+    .opt-marker { font-size: 0.7rem; color: var(--gray-500); white-space: nowrap; }
+    /* Propagation diagram */
+    .prop-diagram { display: flex; flex-direction: column; gap: 8px; }
+    .prop-outer { background: var(--blue-light); border: 2px solid var(--blue); border-radius: 10px; padding: 14px 18px; }
+    .prop-outer-label { font-size: 0.75rem; font-weight: 800; color: var(--blue); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 8px; }
+    .prop-inner { background: var(--green-light); border: 2px solid var(--green); border-radius: 8px; padding: 10px 14px; margin-top: 8px; }
+    .prop-inner-label { font-size: 0.73rem; font-weight: 800; color: var(--green-dark); text-transform: uppercase; letter-spacing: 0.3px; }
+    .prop-inner-note { font-size: 0.75rem; color: var(--green-dark); margin-top: 2px; }
+    .prop-new { background: #fef0e4; border: 2px solid var(--orange); border-radius: 8px; padding: 10px 14px; margin-top: 8px; }
+    .prop-new-label { font-size: 0.73rem; font-weight: 800; color: var(--orange); text-transform: uppercase; letter-spacing: 0.3px; }
+    .prop-new-note { font-size: 0.75rem; color: var(--orange); margin-top: 2px; }
+    /* Isolation table highlight */
+    .iso-yes { color: var(--red); font-weight: 700; }
+    .iso-no { color: var(--green-dark); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 8 of 30</span>
+  <div class="nav-right">
+    <a href="day7.html" class="nav-btn">&#8592; Day 7</a>
+    <a href="day9.html" class="nav-btn">Day 9 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 2 &bull; Day 8</div>
+  <h1>PostgreSQL, Connection Pooling &amp; Transactions</h1>
+  <div class="hero-sub">Connect to a real database and master transaction management</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">PostgreSQL</span>
+    <span class="hero-tag">HikariCP</span>
+    <span class="hero-tag">@Transactional</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Configure Spring Boot to connect to PostgreSQL with HikariCP</li>
+      <li>Understand and tune HikariCP connection pooling</li>
+      <li>Use @Transactional with correct propagation and isolation levels</li>
+      <li>Understand what goes wrong without transactions</li>
+      <li>Implement optimistic locking with @Version</li>
+      <li>Understand pessimistic locking and when to use it</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> PostgreSQL Setup with Docker</h2>
+    <p class="section-intro">Docker is the fastest way to run PostgreSQL locally without installing it. One command gives you a fresh database that mirrors production, and you can reset it instantly.</p>
+
+    <h3>Why Docker for Local Dev?</h3>
+    <p>No system-level installation, no version conflicts, easy to reset to a clean state, and the image version can exactly match production. When a teammate clones your project, they run the same command and have an identical database.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Start PostgreSQL via Docker<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash">docker run --name postgres-dev \
+  -e POSTGRES_PASSWORD=secret \
+  -e POSTGRES_DB=myapp \
+  -p 5432:5432 \
+  -d postgres:16
+
+# Verify it's running
+docker ps
+
+# Connect with psql to inspect
+docker exec -it postgres-dev psql -U postgres -d myapp</code></pre>
+    </div>
+
+    <h3>Maven Dependency</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — PostgreSQL Driver<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.postgresql&lt;/groupId&gt;
+    &lt;artifactId&gt;postgresql&lt;/artifactId&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+    &lt;!-- Spring Boot manages the version --&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <h3>Application Configuration (Dev Profile)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/application-dev.yml<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/myapp
+    username: postgres
+    password: secret
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    hibernate:
+      ddl-auto: update   # Dev only — creates/alters tables automatically</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Production Warning:</strong> Never use <code>ddl-auto: create</code> or <code>ddl-auto: update</code> in production. <code>create</code> drops all tables on startup. <code>update</code> is unpredictable on complex schema changes. Use Flyway or Liquibase for production migrations — Day 9 covers Flyway in detail.
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — pg library</div>
+        <pre><code class="language-javascript">const { Pool } = require('pg');
+const pool = new Pool({
+  connectionString:
+    'postgresql://postgres:secret@localhost:5432/myapp'
+});
+
+async function getUser(id) {
+  const res = await pool.query(
+    'SELECT * FROM users WHERE id = $1',
+    [id]
+  );
+  return res.rows[0];
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot — JPA/Hibernate</div>
+        <pre><code class="language-java">// Connection details in application.yml
+// Spring Boot auto-configures the pool
+
+@Repository
+public interface UserRepository
+    extends JpaRepository&lt;User, Long&gt; {
+  // No SQL needed for basic CRUD
+  // Spring Data generates it for you
+}
+
+@Service
+public class UserService {
+  public User getUser(Long id) {
+    return userRepository.findById(id)
+      .orElseThrow();
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> HikariCP Connection Pooling</h2>
+    <p class="section-intro">Every database query needs a connection. Opening a TCP connection to PostgreSQL takes 20–100ms. For a high-traffic API, doing this on every request is catastrophic. A connection pool solves this by keeping connections open and reusing them.</p>
+
+    <h3>Without a Pool vs. With a Pool</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">Without Pool (Slow)</div>
+        <pre><code class="language-bash"># Every request:
+1. Open TCP connection to PostgreSQL  (~50ms)
+2. Authenticate                       (~10ms)
+3. Execute query                      (~5ms)
+4. Close connection                   (~5ms)
+
+# Total: ~70ms just for connection overhead
+# 1000 concurrent users = 1000 connections
+# PostgreSQL default max = 100 connections
+# Result: connection refused errors</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">With HikariCP Pool (Fast)</div>
+        <pre><code class="language-bash"># App startup:
+- Open 10 connections, keep them open
+
+# Every request:
+1. Borrow connection from pool    (~0.1ms)
+2. Execute query                  (~5ms)
+3. Return connection to pool      (~0.1ms)
+
+# Total: ~5ms — 14x faster
+# 1000 concurrent users share 10 connections
+# Requests queue briefly if pool exhausted</code></pre>
+      </div>
+    </div>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">HikariCP Connection Pool Architecture</div>
+      <div class="pool-diagram">
+        <div class="pool-box threads">
+          <div style="font-size:0.7rem;font-weight:800;margin-bottom:6px;">APP THREADS</div>
+          <div style="font-size:0.78rem;">Request 1</div>
+          <div style="font-size:0.78rem;">Request 2</div>
+          <div style="font-size:0.78rem;">Request 3</div>
+          <div style="font-size:0.78rem;opacity:0.6;">...</div>
+        </div>
+        <div class="flow-arrow">&#8594;</div>
+        <div class="pool-center">
+          <div class="pool-title">HikariCP Pool</div>
+          <div style="font-size:0.75rem;opacity:0.8;margin-bottom:8px;">Manages open connections</div>
+          <div class="pool-connections">
+            <div class="conn-dot">1</div>
+            <div class="conn-dot">2</div>
+            <div class="conn-dot">3</div>
+            <div class="conn-dot">4</div>
+            <div class="conn-dot">5</div>
+            <div class="conn-dot" style="background:#555;">6</div>
+            <div class="conn-dot" style="background:#555;">7</div>
+            <div class="conn-dot" style="background:#555;">8</div>
+            <div class="conn-dot" style="background:#555;">9</div>
+            <div class="conn-dot" style="background:#555;">10</div>
+          </div>
+          <div style="font-size:0.68rem;margin-top:6px;opacity:0.7;">Green = in use &nbsp;|&nbsp; Gray = idle</div>
+        </div>
+        <div class="flow-arrow">&#8594;</div>
+        <div class="pool-box pg">
+          <div style="font-size:0.7rem;font-weight:800;margin-bottom:6px;">POSTGRESQL</div>
+          <div style="font-size:0.78rem;">Port 5432</div>
+          <div style="font-size:0.78rem;">10 open</div>
+          <div style="font-size:0.78rem;">connections</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>HikariCP Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — HikariCP Tuning<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  datasource:
+    hikari:
+      pool-name: MyHikariPool
+
+      # Max number of connections in the pool (total DB connections)
+      maximum-pool-size: 10
+
+      # Keep at least this many connections open even when idle
+      minimum-idle: 5
+
+      # How long to wait for a connection before throwing an exception (ms)
+      connection-timeout: 30000   # 30 seconds
+
+      # Close idle connections after this time (ms)
+      idle-timeout: 600000        # 10 minutes
+
+      # Maximum lifetime of any connection in the pool (ms)
+      # Avoids stale connections. Should be less than DB's wait_timeout.
+      max-lifetime: 1800000       # 30 minutes</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Pool Sizing Formula:</strong> Hikari's own guidance: <code>pool size = (CPU cores * 2) + effective_spindle_count</code>. For a quad-core machine hitting an SSD, that is roughly <strong>9</strong>. For most Spring Boot apps, <strong>10–20 connections is sufficient</strong>. More connections does not mean more throughput — PostgreSQL has overhead per connection and context-switching costs become dominant beyond a certain point.
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> The <code>pg</code> library's <code>Pool</code> class does the same thing. HikariCP is Spring Boot's default pool, chosen because benchmarks consistently show it outperforming c3p0, DBCP2, and Tomcat pool by a significant margin.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> @Transactional — The Most Important Annotation</h2>
+    <p class="section-intro">Imagine a bank transfer: debit $100 from Account A, then credit $100 to Account B. If the server crashes between those two operations, Account A has lost $100 with Account B receiving nothing. Money is gone. A transaction prevents this.</p>
+
+    <h3>ACID Guarantees</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">What @Transactional Guarantees</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+        <div style="background:var(--blue-light);border:2px solid var(--blue);border-radius:10px;padding:14px;">
+          <div style="font-size:1.3rem;font-weight:800;color:var(--blue);margin-bottom:4px;">A</div>
+          <div style="font-weight:800;font-size:0.88rem;color:var(--blue);margin-bottom:4px;">Atomicity</div>
+          <div style="font-size:0.78rem;">All operations succeed, or none of them do. No partial writes.</div>
+        </div>
+        <div style="background:var(--green-light);border:2px solid var(--green);border-radius:10px;padding:14px;">
+          <div style="font-size:1.3rem;font-weight:800;color:var(--green-dark);margin-bottom:4px;">C</div>
+          <div style="font-weight:800;font-size:0.88rem;color:var(--green-dark);margin-bottom:4px;">Consistency</div>
+          <div style="font-size:0.78rem;">The database moves from one valid state to another. Constraints are never violated.</div>
+        </div>
+        <div style="background:var(--orange-light);border:2px solid var(--orange);border-radius:10px;padding:14px;">
+          <div style="font-size:1.3rem;font-weight:800;color:var(--orange);margin-bottom:4px;">I</div>
+          <div style="font-weight:800;font-size:0.88rem;color:var(--orange);margin-bottom:4px;">Isolation</div>
+          <div style="font-size:0.78rem;">Concurrent transactions don't see each other's partial changes.</div>
+        </div>
+        <div style="background:var(--red-light);border:2px solid var(--red);border-radius:10px;padding:14px;">
+          <div style="font-size:1.3rem;font-weight:800;color:var(--red);margin-bottom:4px;">D</div>
+          <div style="font-weight:800;font-size:0.88rem;color:var(--red);margin-bottom:4px;">Durability</div>
+          <div style="font-size:0.78rem;">Once committed, data survives crashes, power loss, or restarts.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">@Transactional Method Lifecycle</div>
+      <div class="tx-flow">
+        <div class="tx-step start">@Transactional method called</div>
+        <div class="tx-connector"></div>
+        <div class="tx-step start">BEGIN TRANSACTION</div>
+        <div class="tx-connector"></div>
+        <div class="tx-step">Operation 1 — debit Account A</div>
+        <div class="tx-connector"></div>
+        <div class="tx-step">Operation 2 — credit Account B</div>
+        <div class="tx-connector"></div>
+        <div class="tx-step">Operation 3 — save audit log</div>
+        <div class="tx-connector"></div>
+        <div style="display:flex;gap:24px;align-items:flex-start;">
+          <div class="tx-branch-line">
+            <div class="tx-step commit" style="font-size:0.78rem;">Method returns normally<br>&#8595; COMMIT</div>
+          </div>
+          <div style="font-size:1.2rem;color:var(--gray-500);padding-top:10px;">/</div>
+          <div class="tx-branch-line">
+            <div class="tx-step rollback" style="font-size:0.78rem;">RuntimeException thrown<br>&#8595; ROLLBACK</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Basic Usage</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Transactional Patterns<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Option A: Class-level — applies to ALL public methods
+@Service
+@Transactional
+public class BankService {
+
+    // Inherits @Transactional from class
+    public void transferFunds(Long fromId, Long toId, BigDecimal amount) {
+        Account from = accountRepo.findById(fromId).orElseThrow();
+        Account to   = accountRepo.findById(toId).orElseThrow();
+
+        from.debit(amount);   // operation 1
+        to.credit(amount);    // operation 2 — if this throws, op 1 also rolls back
+
+        accountRepo.save(from);
+        accountRepo.save(to);
+    }
+
+    // Override class-level for reads — performance optimisation
+    @Transactional(readOnly = true)
+    public Account getAccount(Long id) {
+        return accountRepo.findById(id).orElseThrow();
+    }
+}
+
+// Option B: Method-level only — more explicit
+@Service
+public class OrderService {
+
+    @Transactional
+    public Order placeOrder(OrderRequest req) { ... }
+
+    // Not transactional
+    public List&lt;Order&gt; listOrders() { ... }
+}</code></pre>
+    </div>
+
+    <h3>Rollback Rules</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Controlling Rollback Behaviour<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Default: rolls back on RuntimeException and Error only
+// Does NOT roll back on checked exceptions (IOException, etc.)
+@Transactional
+public void doWork() throws IOException {
+    repo.save(entity);
+    throw new IOException("Checked exception — NO ROLLBACK by default!");
+}
+
+// Rollback on ALL exceptions (checked + unchecked)
+@Transactional(rollbackFor = Exception.class)
+public void doWorkSafely() throws IOException {
+    repo.save(entity);
+    throw new IOException("This WILL roll back now");
+}
+
+// Don't rollback for a specific exception
+@Transactional(noRollbackFor = OptimisticLockingFailureException.class)
+public void doWorkWithRetry() {
+    // Handle OptimisticLockingFailureException yourself, don't rollback
+}
+
+// readOnly = true: Hibernate skips dirty-checking, DB can optimise reads
+@Transactional(readOnly = true)
+public List&lt;Product&gt; findAll() {
+    return productRepo.findAll();
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Transaction Propagation Types</h2>
+    <p class="section-intro">Propagation controls what Spring does when a @Transactional method is called from within an already-active transaction. Understanding this is critical when you have service methods calling other service methods.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Propagation — How Nested Service Calls Interact</div>
+      <div class="prop-diagram">
+        <div class="prop-outer">
+          <div class="prop-outer-label">Outer Transaction (OrderService.placeOrder)</div>
+          <div style="font-size:0.8rem;color:var(--blue);">BEGIN TRANSACTION</div>
+          <div class="prop-inner">
+            <div class="prop-inner-label">REQUIRED (default) — InventoryService.reserve</div>
+            <div class="prop-inner-note">Joins the outer transaction. If it fails, entire outer TX rolls back.</div>
+          </div>
+          <div class="prop-new">
+            <div class="prop-new-label">REQUIRES_NEW — AuditService.log</div>
+            <div class="prop-new-note">Creates its own independent TX. Commits even if outer TX rolls back. Outer TX is suspended while this runs.</div>
+          </div>
+          <div style="font-size:0.8rem;color:var(--blue);margin-top:8px;">COMMIT / ROLLBACK</div>
+        </div>
+      </div>
+    </div>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Propagation</th>
+          <th>Existing TX?</th>
+          <th>No TX?</th>
+          <th>When to Use</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>REQUIRED</code> (default)</td>
+          <td>Join it</td>
+          <td>Create new</td>
+          <td>99% of cases. Standard business methods.</td>
+        </tr>
+        <tr>
+          <td><code>REQUIRES_NEW</code></td>
+          <td>Suspend outer, create new</td>
+          <td>Create new</td>
+          <td>Audit logs, outbox events — must commit independently.</td>
+        </tr>
+        <tr>
+          <td><code>NESTED</code></td>
+          <td>Create savepoint within it</td>
+          <td>Create new</td>
+          <td>Partial rollback: inner fails, outer continues. JDBC driver dependent.</td>
+        </tr>
+        <tr>
+          <td><code>SUPPORTS</code></td>
+          <td>Join it</td>
+          <td>Run without TX</td>
+          <td>Read operations that work with or without a TX.</td>
+        </tr>
+        <tr>
+          <td><code>NOT_SUPPORTED</code></td>
+          <td>Suspend outer, run without TX</td>
+          <td>Run without TX</td>
+          <td>Operations that must not run in a TX (e.g., slow queries).</td>
+        </tr>
+        <tr>
+          <td><code>NEVER</code></td>
+          <td>Throw exception</td>
+          <td>Run without TX</td>
+          <td>Enforce that no TX exists — rarely needed.</td>
+        </tr>
+        <tr>
+          <td><code>MANDATORY</code></td>
+          <td>Join it</td>
+          <td>Throw exception</td>
+          <td>Enforce that a TX must already exist — internal helpers.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — REQUIRES_NEW for Audit Logging<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class OrderService {
+
+    private final AuditService auditService;
+    private final OrderRepository orderRepo;
+
+    @Transactional
+    public void placeOrder(OrderRequest req) {
+        Order order = new Order(req);
+        orderRepo.save(order);
+
+        // Even if the outer TX rolls back (e.g., inventory check fails),
+        // the audit log entry is still committed to the DB
+        auditService.log("ORDER_PLACED", order.getId());
+
+        inventoryService.reserve(req);  // might throw, rolling back orderRepo.save
+        // But auditService.log already committed independently!
+    }
+}
+
+@Service
+public class AuditService {
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void log(String action, Long entityId) {
+        auditRepo.save(new AuditLog(action, entityId, LocalDateTime.now()));
+        // Commits in its own independent transaction
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>The Self-Invocation Problem:</strong> @Transactional only works when the method is called through Spring's proxy — i.e., from OUTSIDE the class. If <code>methodA()</code> calls <code>this.methodB()</code> within the same class, <code>methodB</code>'s @Transactional annotation is completely ignored. This is one of the most common Spring bugs. The fix: move the inner method to a separate @Service bean.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> Isolation Levels</h2>
+    <p class="section-intro">Isolation controls what data a transaction can see from other concurrent transactions. Higher isolation prevents more problems but reduces concurrency (more locking). Understanding the trade-offs is a senior-level topic.</p>
+
+    <h3>Concurrency Problems Without Isolation</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Three Concurrency Anomalies</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="background:var(--red-light);border-left:4px solid var(--red);border-radius:6px;padding:12px 16px;">
+          <div style="font-weight:800;font-size:0.85rem;color:var(--red);margin-bottom:4px;">Dirty Read</div>
+          <div style="font-size:0.82rem;">TX-A reads data written by TX-B that has NOT yet committed. TX-B then rolls back — TX-A read data that never existed.</div>
+        </div>
+        <div style="background:var(--yellow-light);border-left:4px solid var(--yellow);border-radius:6px;padding:12px 16px;">
+          <div style="font-weight:800;font-size:0.85rem;color:#92400e;margin-bottom:4px;">Non-Repeatable Read</div>
+          <div style="font-size:0.82rem;">TX-A reads a row. TX-B updates and commits that row. TX-A reads the same row again — gets different data within the same transaction.</div>
+        </div>
+        <div style="background:var(--blue-light);border-left:4px solid var(--blue);border-radius:6px;padding:12px 16px;">
+          <div style="font-weight:800;font-size:0.85rem;color:var(--blue);margin-bottom:4px;">Phantom Read</div>
+          <div style="font-size:0.82rem;">TX-A queries for rows matching a condition. TX-B inserts a new matching row and commits. TX-A re-runs the query — sees new "phantom" rows that weren't there before.</div>
+        </div>
+      </div>
+    </div>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Isolation Level</th>
+          <th>Dirty Read</th>
+          <th>Non-Repeatable Read</th>
+          <th>Phantom Read</th>
+          <th>Performance</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>READ_UNCOMMITTED</code></td>
+          <td class="iso-yes">Possible</td>
+          <td class="iso-yes">Possible</td>
+          <td class="iso-yes">Possible</td>
+          <td>Fastest (avoid)</td>
+        </tr>
+        <tr>
+          <td><code>READ_COMMITTED</code> (PG default)</td>
+          <td class="iso-no">Prevented</td>
+          <td class="iso-yes">Possible</td>
+          <td class="iso-yes">Possible</td>
+          <td>Good</td>
+        </tr>
+        <tr>
+          <td><code>REPEATABLE_READ</code></td>
+          <td class="iso-no">Prevented</td>
+          <td class="iso-no">Prevented</td>
+          <td class="iso-yes">Possible</td>
+          <td>Moderate</td>
+        </tr>
+        <tr>
+          <td><code>SERIALIZABLE</code></td>
+          <td class="iso-no">Prevented</td>
+          <td class="iso-no">Prevented</td>
+          <td class="iso-no">Prevented</td>
+          <td>Slowest</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Setting Isolation Level<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Most cases: leave at default (matches PostgreSQL's READ_COMMITTED)
+@Transactional
+public void normalOperation() { ... }
+
+// Financial report — need stable view of data for the whole read
+@Transactional(isolation = Isolation.REPEATABLE_READ)
+public FinancialReport generateReport() {
+    BigDecimal totalRevenue = orderRepo.sumRevenue();
+    BigDecimal totalCosts   = costRepo.sumCosts();
+    // Both queries see the same snapshot — no phantom rows between them
+    return new FinancialReport(totalRevenue, totalCosts);
+}
+
+// Audit trail — need absolute consistency
+@Transactional(isolation = Isolation.SERIALIZABLE)
+public void criticalAudit() { ... }</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>PostgreSQL Default:</strong> PostgreSQL's default isolation is READ_COMMITTED. Spring's default matches the database's default. Only change the isolation level when you have a specific concurrency problem to solve — changing it unnecessarily hurts performance and throughput.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Optimistic Locking with @Version</h2>
+    <p class="section-intro">Two users open the same product record in a browser form simultaneously. User A changes the price and saves. User B changes the description and saves. Without locking, User A's price change is silently overwritten — the "last write wins" and data is lost.</p>
+
+    <h3>How Optimistic Locking Works</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Optimistic Locking — Conflict Detection</div>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start;font-size:0.8rem;">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="font-weight:800;text-align:center;color:var(--blue);padding:6px;background:var(--blue-light);border-radius:6px;">User A</div>
+          <div class="opt-step read">Reads product (version = 1)</div>
+          <div style="height:20px;"></div>
+          <div class="opt-step save-ok">Saves changes<br>version 1 -&gt; 2</div>
+          <div style="font-size:0.73rem;color:var(--green-dark);font-style:italic;">UPDATE WHERE version=1 &rarr; 1 row updated. Success!</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;padding-top:36px;gap:0;">
+          <div style="height:20px;width:2px;background:var(--gray-200);"></div>
+          <div style="font-size:0.68rem;color:var(--gray-500);writing-mode:vertical-rl;padding:8px 0;">timeline</div>
+          <div style="height:20px;width:2px;background:var(--gray-200);"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="font-weight:800;text-align:center;color:var(--orange);padding:6px;background:var(--orange-light);border-radius:6px;">User B</div>
+          <div class="opt-step read" style="border-color:var(--orange);color:var(--orange);background:var(--orange-light);">Reads product (version = 1)</div>
+          <div class="opt-step save-ok" style="visibility:hidden;">placeholder</div>
+          <div class="opt-step save-fail">Tries to save<br>version still = 1 in memory</div>
+          <div style="font-size:0.73rem;color:var(--red);font-style:italic;">UPDATE WHERE version=1 &rarr; 0 rows updated.<br>DB already has version=2.<br>OptimisticLockingFailureException!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Version on Entity<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Entity
+public class Product {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
+    private BigDecimal price;
+
+    // Hibernate manages this field automatically
+    // Incremented on every UPDATE
+    // Included in WHERE clause: UPDATE products SET ... WHERE id=? AND version=?
+    @Version
+    private Long version;
+
+    // getters and setters...
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Handling OptimisticLockingFailureException<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class ProductService {
+
+    @Transactional
+    public Product updatePrice(Long id, BigDecimal newPrice) {
+        Product product = productRepo.findById(id).orElseThrow();
+        product.setPrice(newPrice);
+        return productRepo.save(product);
+        // Hibernate generates: UPDATE products SET price=?, version=2 WHERE id=? AND version=1
+        // If version doesn't match: 0 rows updated -> OptimisticLockingFailureException
+    }
+
+    // Caller can handle and retry
+    public Product updatePriceWithRetry(Long id, BigDecimal newPrice) {
+        int maxRetries = 3;
+        for (int attempt = 0; attempt &lt; maxRetries; attempt++) {
+            try {
+                return updatePrice(id, newPrice);
+            } catch (OptimisticLockingFailureException e) {
+                if (attempt == maxRetries - 1) throw e;
+                // Brief pause before retry
+                try { Thread.sleep(100); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+            }
+        }
+        throw new IllegalStateException("Should not reach here");
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Ideal Use Case:</strong> @Version is perfect for web forms where users view a record, make changes, and submit. The form should include the current version as a hidden field. When the user submits, if someone else has already saved changes, the version mismatch is caught immediately, and you can tell the user to review the latest data and try again.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Pessimistic Locking</h2>
+    <p class="section-intro">Pessimistic locking takes the opposite approach: instead of detecting conflicts after they happen, it prevents them by acquiring a real database lock upfront. No other transaction can read or write the locked row until you release it.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header good">Optimistic Locking — Use 90% of the time</div>
+        <pre><code class="language-java">// No DB lock held
+// Check version at commit time
+// Low overhead, high concurrency
+// If conflict: throw and retry (or inform user)
+@Version
+private Long version;</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header bad">Pessimistic Locking — Use sparingly</div>
+        <pre><code class="language-java">// SELECT ... FOR UPDATE in SQL
+// Row locked immediately on read
+// Other transactions block on this row
+// High overhead, lower concurrency
+// Deadlock risk if multiple rows locked</code></pre>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Lock for Pessimistic Locking<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Repository
+public interface ProductRepository extends JpaRepository&lt;Product, Long&gt; {
+
+    // SELECT * FROM products WHERE id=? FOR UPDATE
+    // Row is locked until your transaction commits or rolls back
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional&lt;Product&gt; findById(Long id);
+
+    // READ lock — allows others to read but not write
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    Optional&lt;Product&gt; findWithReadLockById(Long id);
+}
+
+@Service
+public class InventoryService {
+
+    @Transactional
+    public void sellLastItem(Long productId) {
+        // Lock the row immediately — no other transaction can touch it
+        Product product = productRepo.findById(productId)
+            .orElseThrow(() -> new NotFoundException("Product not found"));
+
+        if (product.getStock() &lt;= 0) {
+            throw new OutOfStockException("No stock available");
+        }
+
+        product.setStock(product.getStock() - 1);
+        productRepo.save(product);
+        // Lock released on commit
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>When to Choose Pessimistic Locking:</strong> Use it when conflicts are very frequent (high write contention on the same rows), or when the cost of a conflict is very high — for example, selling the last item in inventory where you absolutely cannot allow two users to purchase the same item. Be aware of deadlock risk: if two transactions each lock different rows and then try to lock each other's row, they will deadlock. Always acquire locks in a consistent order.
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — PostgreSQL &amp; HikariCP Setup (20 min)</div>
+        <div class="task-title">Connect to PostgreSQL via Docker. Configure HikariCP with appropriate pool size.</div>
+        <div class="task-desc">Start PostgreSQL using the Docker command from Section 1. Add the PostgreSQL dependency, configure application-dev.yml, and set HikariCP's maximum-pool-size to 10 and minimum-idle to 5. Enable SQL logging and observe the connection pool startup messages in the console. Look for "HikariPool-1 - Start completed" in logs.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — @Transactional Money Transfer (20 min)</div>
+        <div class="task-title">Implement a transferFunds service method with @Transactional. Verify rollback on failure.</div>
+        <div class="task-desc">Create an Account entity and AccountService with a transferFunds(fromId, toId, amount) method annotated @Transactional. Deliberately throw a RuntimeException after debiting the first account but before crediting the second. Verify that after the exception, the first account's balance is still unchanged — the transaction rolled back. Then remove the exception and confirm the transfer completes correctly.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Optimistic Locking Simulation (20 min)</div>
+        <div class="task-title">Add @Version to a Product entity and simulate a concurrent update conflict.</div>
+        <div class="task-desc">Add a @Version Long version field to your Product entity. In a test or runner, load the same product twice into two separate local variables (simulating two users). Update each copy independently and try to save both. The second save should throw OptimisticLockingFailureException. Catch it and print a meaningful message. This proves the version check is working.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://github.com/brettwooldridge/HikariCP" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128279;</span>
+        <div>
+          <div class="resource-name">HikariCP GitHub — Pool Sizing</div>
+          <div class="resource-desc">The official HikariCP repo. Read the "About Pool Sizing" wiki page — it explains why fewer connections often outperforms more.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/transaction-configuration-with-jpa-and-spring" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Transactions with JPA and Spring</div>
+          <div class="resource-desc">Comprehensive guide covering @Transactional configuration, propagation types, and isolation levels with examples.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/jpa-optimistic-locking" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — JPA Optimistic Locking</div>
+          <div class="resource-desc">Detailed walkthrough of @Version, how the version check SQL is generated, and handling OptimisticLockingFailureException.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/jpa-pessimistic-locking" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — JPA Pessimistic Locking</div>
+          <div class="resource-desc">Covers PESSIMISTIC_READ, PESSIMISTIC_WRITE, lock timeouts, and deadlock avoidance strategies.</div>
+        </div>
+      </a>
+      <a href="https://docs.spring.io/spring-framework/docs/current/reference/html/data-access.html#transaction" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Spring Official Docs — Transaction Management</div>
+          <div class="resource-desc">The authoritative reference for all @Transactional configuration options, propagation behavior, and programmatic transaction management.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What does @Transactional do and what are its default rollback rules?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          @Transactional wraps the method in a database transaction. Spring creates a proxy around your class, and before calling your method it begins a transaction. After your method returns successfully it commits. If an exception propagates out it rolls back.<br><br>
+          <strong>Default rollback rules:</strong> Spring rolls back ONLY on unchecked exceptions (RuntimeException and its subclasses) and Errors. It does NOT roll back on checked exceptions (Exception subclasses that must be declared in the method signature). This catches many developers off guard when they throw an IOException and expect a rollback.<br><br>
+          Override with <code>rollbackFor = Exception.class</code> to rollback on all exceptions, or <code>noRollbackFor = SpecificException.class</code> to exclude a particular one.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the self-invocation problem with @Transactional?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Spring implements @Transactional using proxies. When you call a bean's method from outside, you call through the proxy which handles the transaction. But when a method inside the class calls another method in the same class (<code>this.methodB()</code>), it calls the real object directly, bypassing the proxy entirely. So @Transactional on methodB is completely ignored — no new transaction is started, no rollback happens.<br><br>
+          <strong>Solutions:</strong><br>
+          1. Move methodB to a separate @Service bean — the preferred approach.<br>
+          2. Inject the bean into itself using @Autowired with @Lazy — works but feels wrong and can cause issues.<br>
+          3. Use AspectJ compile-time or load-time weaving instead of proxy-based AOP — powerful but significantly more complex to configure.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What are the transaction propagation types you use most often?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>REQUIRED (default):</strong> Use for almost all business methods. Joins an existing transaction if present; creates a new one if not. This means all operations within a business flow share one transaction and roll back together on failure.<br><br>
+          <strong>REQUIRES_NEW:</strong> Use for audit logging, outbox events, or any operation that must commit even if the outer transaction rolls back. Creates a new independent transaction, suspending the outer one. When the inner method completes, the outer transaction resumes.<br><br>
+          <strong>NESTED:</strong> Use when you want a savepoint — the inner transaction can roll back independently without rolling back the outer one. Only supported by certain JDBC drivers. Less commonly used but powerful for fine-grained rollback control.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between optimistic and pessimistic locking?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Optimistic locking</strong> assumes conflicts are rare. No actual database locks are held during reading or processing. A @Version field is added to the entity. On UPDATE, Hibernate includes <code>WHERE version = ?</code> in the SQL. If the version has changed (someone else updated the record between your read and your write), the UPDATE affects 0 rows, and Spring throws OptimisticLockingFailureException. You handle the conflict by retrying or informing the user. Best for read-heavy scenarios with infrequent conflicts.<br><br>
+          <strong>Pessimistic locking</strong> acquires an actual database lock immediately on read (<code>SELECT ... FOR UPDATE</code>). Other transactions that try to lock the same row are blocked — they wait until your transaction commits or rolls back. Use for write-heavy, high-conflict scenarios (stock reservation, financial debits) where you must guarantee no concurrent modification can occur. Risk: deadlocks when multiple transactions lock rows in different orders.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is HikariCP and why is it Spring Boot's default connection pool?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          HikariCP is a high-performance JDBC connection pool library. It maintains a pool of open database connections that can be reused across requests, avoiding the overhead (50–100ms) of opening and closing a TCP connection to PostgreSQL on every query.<br><br>
+          It is Spring Boot's default because benchmarks consistently show it outperforming every other Java connection pool (c3p0, DBCP2, Tomcat pool) by a meaningful margin. It is also lightweight, actively maintained, and has sensible defaults.<br><br>
+          <strong>Key configuration:</strong> <code>maximum-pool-size</code> (total connections, default 10), <code>connectionTimeout</code> (how long to wait for a connection before throwing, default 30s), <code>max-lifetime</code> (recycle connections before DB closes them). The critical insight: more connections does not mean more throughput. Size the pool to match your CPU cores and DB server capacity, not your concurrency.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day7.html" class="bottom-btn">&#8592; Day 7</a>
+    <a href="day9.html" class="bottom-btn next">Day 9: Flyway Migrations &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

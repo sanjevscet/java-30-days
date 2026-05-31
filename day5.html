@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 5 — Validation & Exception Handling | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '✓'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: var(--green-dark); color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; display: flex; justify-content: space-between; align-items: center; }
+    .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s; }
+    .resource-link:hover { border-color: var(--green); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Validation annotations grid */
+    .val-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 16px 0; }
+    .val-card { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 12px; }
+    .val-ann { font-family: monospace; font-size: 0.82rem; font-weight: 700; color: var(--green-dark); background: var(--green-light); padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 6px; }
+    .val-desc { font-size: 0.78rem; color: var(--gray-700); }
+    .val-example { font-size: 0.72rem; color: var(--gray-500); margin-top: 3px; font-family: monospace; background: var(--gray-100); padding: 2px 6px; border-radius: 3px; }
+
+    /* Exception hierarchy */
+    .exception-tree { font-family: monospace; font-size: 0.85rem; background: #1a3a1a; color: #a8e063; border-radius: 10px; padding: 20px; }
+    .ex-level-0 { color: #fff; }
+    .ex-level-1 { color: #a8e063; padding-left: 20px; }
+    .ex-level-2 { color: #6ee7b7; padding-left: 40px; }
+    .ex-level-3 { color: #93c5fd; padding-left: 60px; }
+    .ex-comment { color: #64748b; font-style: italic; }
+
+    /* Flow steps for validation -->*/
+    .val-flow { display: flex; flex-direction: column; gap: 0; }
+    .vflow-step { display: flex; gap: 12px; }
+    .vflow-num { background: var(--green); color: #fff; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .vflow-content { flex: 1; padding-bottom: 14px; }
+    .vflow-title { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .vflow-detail { font-size: 0.8rem; color: var(--gray-500); margin-top: 2px; }
+    .vflow-connector { width: 26px; height: 10px; display: flex; justify-content: center; flex-shrink: 0; }
+    .vflow-connector::before { content: ''; width: 2px; background: var(--gray-300); display: block; }
+
+    /* JSON response box */
+    .json-preview { background: #1e293b; border-radius: 10px; padding: 16px; font-family: monospace; font-size: 0.82rem; color: #e2e8f0; margin: 12px 0; }
+    .json-key { color: #93c5fd; }
+    .json-str { color: #a8e063; }
+    .json-num { color: #fbbf24; }
+    .json-bool { color: #f87171; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 5 of 30</span>
+  <div style="display:flex;gap:12px;">
+    <a href="day4.html" class="nav-btn">&#8592; Day 4</a>
+    <a href="spring-boot-30day-plan.html" class="nav-btn">Plan &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 1 &bull; Day 5</div>
+  <h1>Validation &amp; Global Exception Handling</h1>
+  <div class="hero-sub">Never let bad data in — and always return meaningful error responses</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Production Essential</span>
+    <span class="hero-tag">API Quality</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Use Bean Validation to validate incoming request data</li>
+      <li>Know all the common validation annotations and when to use them</li>
+      <li>Create custom validation annotations</li>
+      <li>Handle exceptions globally with @ControllerAdvice</li>
+      <li>Create custom exception classes (ResourceNotFoundException etc.)</li>
+      <li>Return consistent, meaningful error responses in JSON</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1: Why Validation -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Validation Matters</h2>
+    <p class="section-intro">Without validation, your API accepts garbage data and either crashes with ugly stack traces or saves corrupted data to the database. Validation is the first line of defense — and it should give clients a clear message about what went wrong.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">❌ Without Validation</div>
+        <pre><code class="language-java">// POST /api/users with body: { "name": "", "email": "not-an-email" }
+@PostMapping
+public User create(@RequestBody CreateUserRequest req) {
+    // 'name' is empty string — saved to DB as ""
+    // 'email' is invalid — saved to DB as "not-an-email"
+    // DB constraint might throw ugly SQL error
+    // Or worse — silently saves bad data
+    return userService.create(req);
+}
+
+// Client gets either:
+// 500 Internal Server Error with stack trace
+// OR bad data is silently accepted</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">✅ With Validation</div>
+        <pre><code class="language-java">// @Valid triggers Bean Validation on the request body
+@PostMapping
+public ResponseEntity&lt;UserResponse&gt; create(
+    @RequestBody @Valid CreateUserRequest req) {
+    // If any constraint fails, Spring throws
+    // MethodArgumentNotValidException automatically
+    // Your code NEVER runs with invalid data
+    return ResponseEntity.ok(userService.create(req));
+}
+
+// Client gets:
+// 400 Bad Request with clear error messages:
+// { "name": "must not be blank", "email": "must be a valid email" }</code></pre>
+      </div>
+    </div>
+
+    <h3>Validation Flow in Spring Boot</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">How @Valid Works</div>
+      <div class="val-flow">
+        <div class="vflow-step">
+          <div class="vflow-num">1</div>
+          <div class="vflow-content">
+            <div class="vflow-title">Client sends POST request with JSON body</div>
+            <div class="vflow-detail">Body: { "name": "", "email": "not-valid" }</div>
+          </div>
+        </div>
+        <div class="vflow-connector"><div></div></div>
+        <div class="vflow-step">
+          <div class="vflow-num">2</div>
+          <div class="vflow-content">
+            <div class="vflow-title">Spring MVC reads @Valid on the @RequestBody parameter</div>
+            <div class="vflow-detail">Triggers the Bean Validation engine (Hibernate Validator implementation)</div>
+          </div>
+        </div>
+        <div class="vflow-connector"><div></div></div>
+        <div class="vflow-step">
+          <div class="vflow-num">3</div>
+          <div class="vflow-content">
+            <div class="vflow-title">Hibernate Validator checks all @NotBlank, @Email, etc. constraints</div>
+            <div class="vflow-detail">Collects ALL constraint violations (not just the first one)</div>
+          </div>
+        </div>
+        <div class="vflow-connector"><div></div></div>
+        <div class="vflow-step">
+          <div class="vflow-num">4</div>
+          <div class="vflow-content">
+            <div class="vflow-title">Violations exist → throws MethodArgumentNotValidException</div>
+            <div class="vflow-detail">Your controller method is NEVER invoked. Spring intercepts first.</div>
+          </div>
+        </div>
+        <div class="vflow-connector"><div></div></div>
+        <div class="vflow-step">
+          <div class="vflow-num">5</div>
+          <div class="vflow-content">
+            <div class="vflow-title">@ControllerAdvice catches the exception</div>
+            <div class="vflow-detail">Your global handler formats it into a nice JSON error response</div>
+          </div>
+        </div>
+        <div class="vflow-connector"><div></div></div>
+        <div class="vflow-step">
+          <div class="vflow-num">6</div>
+          <div class="vflow-content">
+            <div class="vflow-title">400 Bad Request returned to client with field-level errors</div>
+            <div class="vflow-detail">{ "status": 400, "errors": { "name": "must not be blank", "email": "must be a valid email address" } }</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: Bean Validation Annotations -->
+  <div class="section">
+    <h2><span class="num">2</span> Bean Validation Annotations</h2>
+    <p class="section-intro">These are part of the Jakarta Bean Validation specification. Spring Boot includes Hibernate Validator which implements this spec. These annotations go on your DTO fields.</p>
+
+    <div class="val-grid">
+      <div class="val-card">
+        <div class="val-ann">@NotNull</div>
+        <div class="val-desc">Value must not be null. Allows empty strings.</div>
+        <div class="val-example">@NotNull Long id</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@NotBlank</div>
+        <div class="val-desc">String must not be null, empty, or whitespace only. Use for String fields.</div>
+        <div class="val-example">@NotBlank String name</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@NotEmpty</div>
+        <div class="val-desc">Collection or String must not be null or empty. Allows whitespace.</div>
+        <div class="val-example">@NotEmpty List&lt;?&gt; items</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@Email</div>
+        <div class="val-desc">String must be a valid email address format.</div>
+        <div class="val-example">@Email String email</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@Size</div>
+        <div class="val-desc">String/Collection size must be between min and max.</div>
+        <div class="val-example">@Size(min=2, max=50)</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@Min / @Max</div>
+        <div class="val-desc">Numeric value must be >= min or <= max.</div>
+        <div class="val-example">@Min(0) @Max(150) int age</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@Positive</div>
+        <div class="val-desc">Numeric value must be strictly positive (&gt; 0).</div>
+        <div class="val-example">@Positive BigDecimal price</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@PositiveOrZero</div>
+        <div class="val-desc">Numeric value must be >= 0.</div>
+        <div class="val-example">@PositiveOrZero int stock</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@Pattern</div>
+        <div class="val-desc">String must match a regular expression.</div>
+        <div class="val-example">@Pattern(regexp="^[A-Z]{2}$")</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@Past / @Future</div>
+        <div class="val-desc">Date must be in the past or future.</div>
+        <div class="val-example">@Past LocalDate birthDate</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@Valid</div>
+        <div class="val-desc">Cascade validation to nested objects.</div>
+        <div class="val-example">@Valid Address address</div>
+      </div>
+      <div class="val-card">
+        <div class="val-ann">@Digits</div>
+        <div class="val-desc">Number has at most N integer and M fraction digits.</div>
+        <div class="val-example">@Digits(integer=10, fraction=2)</div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Fully validated request DTOs<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// CreateUserRequest with full validation
+public record CreateUserRequest(
+
+    @NotBlank(message = "Name is required")
+    @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
+    String name,
+
+    @NotBlank(message = "Email is required")
+    @Email(message = "Please provide a valid email address")
+    String email,
+
+    @NotBlank(message = "Password is required")
+    @Size(min = 8, message = "Password must be at least 8 characters")
+    @Pattern(regexp = ".*[A-Z].*", message = "Password must contain at least one uppercase letter")
+    String password,
+
+    @Min(value = 18, message = "Must be at least 18 years old")
+    @Max(value = 120, message = "Age is not realistic")
+    int age,
+
+    @Valid  // Cascade validation into nested object
+    @NotNull(message = "Address is required")
+    AddressRequest address
+
+) {}
+
+// Nested object — also validated when @Valid is on the parent field
+public record AddressRequest(
+    @NotBlank String street,
+    @NotBlank String city,
+    @NotBlank @Size(min=2, max=2) String countryCode
+) {}
+
+// In controller — just add @Valid before @RequestBody
+@PostMapping
+public ResponseEntity&lt;UserResponse&gt; create(@RequestBody @Valid CreateUserRequest req) {
+    // Spring validates BEFORE calling this method
+    return ResponseEntity.ok(userService.create(req));
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 3: Custom Validation -->
+  <div class="section">
+    <h2><span class="num">3</span> Custom Validation Annotation</h2>
+    <p class="section-intro">When built-in annotations aren't enough (e.g., validate a phone number format, check if username is allowed), you can create your own validation annotation in 3 steps.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Custom @ValidPhone annotation<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// STEP 1: Define the annotation
+@Documented
+@Constraint(validatedBy = PhoneValidator.class)  // Links to the validator
+@Target({ElementType.FIELD, ElementType.PARAMETER})
+@Retention(RetentionPolicy.RUNTIME)
+public @interface ValidPhone {
+    String message() default "Invalid phone number format";
+    Class&lt;?&gt;[] groups() default {};
+    Class&lt;? extends Payload&gt;[] payload() default {};
+}
+
+// STEP 2: Write the validation logic
+public class PhoneValidator implements ConstraintValidator&lt;ValidPhone, String&gt; {
+
+    private static final String PHONE_REGEX = "^\\+?[0-9]{10,15}$";
+    private static final Pattern PATTERN = Pattern.compile(PHONE_REGEX);
+
+    @Override
+    public boolean isValid(String value, ConstraintValidatorContext context) {
+        if (value == null || value.isBlank()) {
+            return true;  // Let @NotBlank handle null/blank check
+        }
+        return PATTERN.matcher(value).matches();
+    }
+}
+
+// STEP 3: Use it like any built-in annotation
+public record CreateUserRequest(
+    @NotBlank String name,
+
+    @ValidPhone  // Your custom annotation!
+    String phoneNumber
+) {}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4: Custom Exceptions -->
+  <div class="section">
+    <h2><span class="num">4</span> Custom Exception Classes</h2>
+    <p class="section-intro">Instead of throwing generic <code>RuntimeException</code>, create specific exception classes for each error case. This makes your code more readable and lets you handle each exception differently in the global handler.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Exception Hierarchy for a Spring Boot App</div>
+      <div class="exception-tree">
+        <div class="ex-level-0">RuntimeException (built-in Java)</div>
+        <div class="ex-level-1">├── AppException (your base exception)</div>
+        <div class="ex-level-2">│   ├── ResourceNotFoundException <span class="ex-comment">→ 404 Not Found</span></div>
+        <div class="ex-level-2">│   ├── DuplicateResourceException <span class="ex-comment">→ 409 Conflict</span></div>
+        <div class="ex-level-2">│   ├── BusinessException <span class="ex-comment">→ 422 Unprocessable</span></div>
+        <div class="ex-level-2">│   └── ForbiddenException <span class="ex-comment">→ 403 Forbidden</span></div>
+        <div class="ex-level-1">├── MethodArgumentNotValidException <span class="ex-comment">→ 400 (from @Valid)</span></div>
+        <div class="ex-level-1">└── AccessDeniedException <span class="ex-comment">→ 403 (from Spring Security)</span></div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Custom exception classes<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// Base exception — all your custom exceptions extend this
+public class AppException extends RuntimeException {
+    private final HttpStatus status;
+
+    public AppException(String message, HttpStatus status) {
+        super(message);
+        this.status = status;
+    }
+
+    public HttpStatus getStatus() { return status; }
+}
+
+// 404 Not Found
+public class ResourceNotFoundException extends AppException {
+    public ResourceNotFoundException(String resource, Long id) {
+        super(resource + " not found with id: " + id, HttpStatus.NOT_FOUND);
+    }
+}
+
+// 409 Conflict — resource already exists
+public class DuplicateResourceException extends AppException {
+    public DuplicateResourceException(String message) {
+        super(message, HttpStatus.CONFLICT);
+    }
+}
+
+// 422 Unprocessable — valid data but violates business rules
+public class BusinessException extends AppException {
+    public BusinessException(String message) {
+        super(message, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+}
+
+// Usage in service:
+public User findById(Long id) {
+    return userRepository.findById(id)
+        .orElseThrow(() -> new ResourceNotFoundException("User", id));
+}
+
+public User create(CreateUserRequest req) {
+    if (userRepository.existsByEmail(req.email())) {
+        throw new DuplicateResourceException("Email already registered: " + req.email());
+    }
+    // ...
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 5: @ControllerAdvice -->
+  <div class="section">
+    <h2><span class="num">5</span> @ControllerAdvice — Global Exception Handler</h2>
+    <p class="section-intro"><code>@ControllerAdvice</code> is a class that intercepts exceptions thrown anywhere in your application and handles them in one centralized place. Without this, you'd need try-catch blocks in every controller method. Think of it as Express's error-handling middleware (<code>app.use((err, req, res, next) => {})</code>).</p>
+
+    <div class="info-box note">
+      <strong>Standard Error Response Format:</strong> Always return errors in a consistent JSON format. Your frontend team will thank you.
+    </div>
+
+    <div class="json-preview">
+<span class="json-key">{</span><br>
+&nbsp;&nbsp;<span class="json-key">"timestamp"</span>: <span class="json-str">"2025-06-01T10:30:00"</span>,<br>
+&nbsp;&nbsp;<span class="json-key">"status"</span>: <span class="json-num">404</span>,<br>
+&nbsp;&nbsp;<span class="json-key">"error"</span>: <span class="json-str">"Not Found"</span>,<br>
+&nbsp;&nbsp;<span class="json-key">"message"</span>: <span class="json-str">"User not found with id: 42"</span>,<br>
+&nbsp;&nbsp;<span class="json-key">"path"</span>: <span class="json-str">"/api/v1/users/42"</span><br>
+<span class="json-key">}</span><br><br>
+<span style="color:#64748b;">// For validation errors (400):</span><br>
+<span class="json-key">{</span><br>
+&nbsp;&nbsp;<span class="json-key">"status"</span>: <span class="json-num">400</span>,<br>
+&nbsp;&nbsp;<span class="json-key">"message"</span>: <span class="json-str">"Validation failed"</span>,<br>
+&nbsp;&nbsp;<span class="json-key">"errors"</span>: {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="json-key">"name"</span>: <span class="json-str">"must not be blank"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="json-key">"email"</span>: <span class="json-str">"must be a valid email address"</span><br>
+&nbsp;&nbsp;}<br>
+<span class="json-key">}</span>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — ErrorResponse DTO<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// Standard error response shape
+public record ErrorResponse(
+    LocalDateTime timestamp,
+    int status,
+    String error,
+    String message,
+    String path,
+    Map&lt;String, String&gt; validationErrors  // null for non-validation errors
+) {
+    // Factory method for simple errors
+    public static ErrorResponse of(HttpStatus status, String message, String path) {
+        return new ErrorResponse(
+            LocalDateTime.now(),
+            status.value(),
+            status.getReasonPhrase(),
+            message,
+            path,
+            null
+        );
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — GlobalExceptionHandler.java (Complete)<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@ControllerAdvice  // Handles exceptions from ALL controllers
+@Slf4j  // Lombok: provides 'log' field
+public class GlobalExceptionHandler {
+
+    // ── Handle validation errors (@Valid) ──
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleValidationErrors(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
+
+        // Extract all field-level error messages
+        Map&lt;String, String&gt; errors = new LinkedHashMap&lt;&gt;();
+        ex.getBindingResult().getFieldErrors().forEach(error -&gt;
+            errors.put(error.getField(), error.getDefaultMessage())
+        );
+
+        ErrorResponse response = new ErrorResponse(
+            LocalDateTime.now(), 400, "Bad Request",
+            "Validation failed", request.getRequestURI(), errors
+        );
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    // ── Handle your custom AppException subclasses ──
+    @ExceptionHandler(AppException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleAppException(
+            AppException ex,
+            HttpServletRequest request) {
+
+        log.warn("Application exception: {} - {}", ex.getStatus(), ex.getMessage());
+
+        ErrorResponse response = ErrorResponse.of(
+            ex.getStatus(), ex.getMessage(), request.getRequestURI()
+        );
+        return ResponseEntity.status(ex.getStatus()).body(response);
+    }
+
+    // ── Handle JSON parse errors (malformed request body) ──
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleMalformedJson(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
+
+        ErrorResponse response = ErrorResponse.of(
+            HttpStatus.BAD_REQUEST,
+            "Malformed JSON request body",
+            request.getRequestURI()
+        );
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    // ── Handle wrong HTTP method (POST when GET expected) ──
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleMethodNotAllowed(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request) {
+
+        ErrorResponse response = ErrorResponse.of(
+            HttpStatus.METHOD_NOT_ALLOWED,
+            "Method " + ex.getMethod() + " not allowed for this endpoint",
+            request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(response);
+    }
+
+    // ── Catch-all for any unhandled exception ──
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleAllOtherExceptions(
+            Exception ex,
+            HttpServletRequest request) {
+
+        // Log the full stack trace for unexpected errors
+        log.error("Unhandled exception at {}: ", request.getRequestURI(), ex);
+
+        ErrorResponse response = ErrorResponse.of(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            "An unexpected error occurred. Please try again later.",
+            request.getRequestURI()
+        );
+        return ResponseEntity.internalServerError().body(response);
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Order matters:</strong> Spring picks the most specific exception handler. <code>ResourceNotFoundException</code> is handled by <code>@ExceptionHandler(AppException.class)</code> (because it extends AppException). The <code>Exception.class</code> catch-all runs last. Never expose stack traces or internal error messages to the client in production.
+    </div>
+  </div>
+
+  <!-- SECTION 6: @Valid on Path Variables -->
+  <div class="section">
+    <h2><span class="num">6</span> Validating Path Variables &amp; @RequestParam</h2>
+    <p class="section-intro">@Valid only works on @RequestBody by default. To validate @PathVariable and @RequestParam, add <code>@Validated</code> (not @Valid) at the class level.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — @Validated on controller for path/param validation<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/v1/users")
+@Validated  // ← Enable validation on @PathVariable and @RequestParam
+public class UserController {
+
+    // Validates that 'id' is a positive number
+    @GetMapping("/{id}")
+    public UserResponse getById(@PathVariable @Positive Long id) {
+        return userService.findById(id);
+    }
+
+    // Validates query params
+    @GetMapping
+    public Page&lt;UserResponse&gt; getAll(
+        @RequestParam @Min(0) int page,
+        @RequestParam @Min(1) @Max(100) int size) {
+        return userService.findAll(page, size);
+    }
+}
+
+// When validation fails here, it throws ConstraintViolationException
+// Add this handler to GlobalExceptionHandler:
+@ExceptionHandler(ConstraintViolationException.class)
+public ResponseEntity&lt;ErrorResponse&gt; handleConstraintViolation(
+        ConstraintViolationException ex,
+        HttpServletRequest request) {
+
+    Map&lt;String, String&gt; errors = new LinkedHashMap&lt;&gt;();
+    ex.getConstraintViolations().forEach(v -&gt;
+        errors.put(
+            v.getPropertyPath().toString(),
+            v.getMessage()
+        )
+    );
+
+    ErrorResponse response = new ErrorResponse(
+        LocalDateTime.now(), 400, "Bad Request",
+        "Constraint violation", request.getRequestURI(), errors
+    );
+    return ResponseEntity.badRequest().body(response);
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 7: ProblemDetail (Spring 6+) -->
+  <div class="section">
+    <h2><span class="num">7</span> ProblemDetail — RFC 7807 Standard (Spring 6+)</h2>
+    <p class="section-intro">Spring 6 (used in Spring Boot 3+) introduced built-in support for <a href="https://datatracker.ietf.org/doc/html/rfc7807" target="_blank" rel="noopener" style="color:var(--green-dark);font-weight:600;">RFC 7807 Problem Details</a> — an industry standard for API error responses. Worth knowing for interviews.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Using ProblemDetail (Spring Boot 3+)<span class="copy-btn" onclick="copyCode(this)">Copy</span></div>
+      <pre><code class="language-java">// application.yml — enable RFC 7807
+spring:
+  mvc:
+    problemdetails:
+      enabled: true  # Spring auto-handles common exceptions
+
+// Or manually return ProblemDetail
+@ExceptionHandler(ResourceNotFoundException.class)
+public ProblemDetail handleNotFound(ResourceNotFoundException ex, HttpServletRequest req) {
+    ProblemDetail problem = ProblemDetail
+        .forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    problem.setTitle("Resource Not Found");
+    problem.setType(URI.create("/errors/not-found"));
+    problem.setInstance(URI.create(req.getRequestURI()));
+    // Add custom properties
+    problem.setProperty("timestamp", LocalDateTime.now());
+    return problem;
+}
+
+// Response body automatically follows RFC 7807:
+// {
+//   "type": "/errors/not-found",
+//   "title": "Resource Not Found",
+//   "status": 404,
+//   "detail": "User not found with id: 42",
+//   "instance": "/api/v1/users/42",
+//   "timestamp": "2025-06-01T10:30:00"
+// }</code></pre>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (45 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Add Validation to Day 4's API (15 min)</div>
+        <div class="task-title">Add @Valid and constraints to the User and Product DTOs</div>
+        <div class="task-desc">Add: @NotBlank on name, @Email on email, @Positive on price, @Min(0) on stock. Test with Postman by sending invalid data and verify you get 400 Bad Request with field-level messages.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Global Exception Handler (20 min)</div>
+        <div class="task-title">Create GlobalExceptionHandler with all handlers shown above</div>
+        <div class="task-desc">Create the full GlobalExceptionHandler.java. Create ResourceNotFoundException and DuplicateEmailException. Wire them into UserService (throw when user not found or email duplicated). Test all error scenarios with Postman.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Custom Validator (10 min)</div>
+        <div class="task-title">Create a @ValidPassword custom annotation</div>
+        <div class="task-desc">Create a @ValidPassword annotation that checks: min 8 chars, at least one uppercase letter, at least one digit. Use it on the password field in CreateUserRequest. Test it validates correctly.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://www.baeldung.com/spring-boot-bean-validation" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Bean Validation in Spring Boot</div>
+          <div class="resource-desc">Complete guide to @Valid, all validation annotations, groups, and cascaded validation. The best reference.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/exception-handling-for-rest-with-spring" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Exception Handling for REST with Spring</div>
+          <div class="resource-desc">Covers @ControllerAdvice, @ExceptionHandler, ResponseEntityExceptionHandler. Must-read article.</div>
+        </div>
+      </a>
+      <a href="https://jakarta.ee/specifications/bean-validation/3.0/" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128203;</span>
+        <div>
+          <div class="resource-name">Jakarta Bean Validation 3.0 Spec</div>
+          <div class="resource-desc">Official specification for all validation annotations. Reference for every constraint you can use.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-mvc-custom-validator" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#9881;</span>
+        <div>
+          <div class="resource-name">Baeldung — Custom Validator in Spring MVC</div>
+          <div class="resource-desc">Step-by-step guide to creating custom validation annotations with ConstraintValidator.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you handle exceptions globally in Spring Boot?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">Use <code>@ControllerAdvice</code> — a class annotated with this is applied to ALL controllers globally. Inside it, methods annotated with <code>@ExceptionHandler(SomeException.class)</code> are invoked when that exception is thrown anywhere in the app.<br><br>Benefits: No try-catch in controllers, one place to manage all error responses, consistent error format, easy to add new exception types. Spring picks the most specific exception handler — if ResourceNotFoundException extends AppException, and you have handlers for both, Spring calls the ResourceNotFoundException handler.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @Valid and @Validated?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a"><code>@Valid</code> is from the Jakarta Bean Validation spec. It triggers validation on the annotated parameter (typically @RequestBody). It supports cascading validation with nested @Valid annotations.<br><br><code>@Validated</code> is Spring's own annotation. It: (1) adds support for validation groups (validate different constraints in different scenarios), (2) must be placed at the CLASS level to enable @PathVariable and @RequestParam validation (since @Valid doesn't work on them by default).<br><br>In practice: use @Valid on @RequestBody, use @Validated on the controller class when you need to validate path variables or query params.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between @NotNull, @NotEmpty, and @NotBlank?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <code>@NotNull</code>: Value must not be null. An empty string "" passes this check. Works on any type (String, Integer, List, etc.).<br><br>
+          <code>@NotEmpty</code>: Value must not be null AND must not be empty. For Strings: "" fails. For Collections: empty list fails. But a String of only spaces " " passes.<br><br>
+          <code>@NotBlank</code>: Only for Strings. Must not be null, not empty, and not whitespace-only. " " (spaces) fails this check. This is the most strict and what you typically want for name, email, username fields.
+        </div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What exception is thrown when @Valid validation fails?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">When <code>@Valid</code> fails on a <code>@RequestBody</code> parameter, Spring throws <code>MethodArgumentNotValidException</code>. This exception contains a <code>BindingResult</code> with all field errors.<br><br>When <code>@Validated</code> constraint fails on <code>@PathVariable</code> or <code>@RequestParam</code>, Spring throws <code>ConstraintViolationException</code>.<br><br>In your @ControllerAdvice, handle both: one handler for MethodArgumentNotValidException (validation on request body) and one for ConstraintViolationException (validation on path/query params). Both should return 400 Bad Request with field-specific error messages.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you create a custom validation annotation?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">Three steps:<br><br>
+        1. <strong>Create the annotation</strong> — define @interface with @Constraint(validatedBy=MyValidator.class), plus required message(), groups(), payload() attributes.<br><br>
+        2. <strong>Write the validator</strong> — implement ConstraintValidator&lt;YourAnnotation, YourTargetType&gt;. Override isValid() with your validation logic. Return true if valid, false if not.<br><br>
+        3. <strong>Use it</strong> — add your annotation to any field in a DTO just like built-in annotations: @ValidPhone String phone. Spring picks up the validator automatically.<br><br>
+        Can also be applied at class-level for cross-field validation (e.g., validate that password and confirmPassword match).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 1 COMPLETE -->
+  <div style="background: linear-gradient(135deg, #1a3a1a, #2d6a2d); border-radius: var(--radius); padding: 32px; text-align: center; margin-bottom: 24px; color: #fff;">
+    <div style="font-size: 2rem; margin-bottom: 8px;">&#127881;</div>
+    <h2 style="font-size: 1.3rem; font-weight: 800; color: #a8e063; margin-bottom: 8px;">Phase 1 Complete!</h2>
+    <p style="opacity: 0.85; font-size: 0.92rem; max-width: 500px; margin: 0 auto 16px;">You've completed the Foundation phase. You can now build a complete, validated REST API with proper error handling. This is what most junior Spring Boot developers know.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <span style="background:rgba(255,255,255,0.15);padding:5px 14px;border-radius:999px;font-size:0.78rem;font-weight:600;">Java ✓</span>
+      <span style="background:rgba(255,255,255,0.15);padding:5px 14px;border-radius:999px;font-size:0.78rem;font-weight:600;">IoC &amp; DI ✓</span>
+      <span style="background:rgba(255,255,255,0.15);padding:5px 14px;border-radius:999px;font-size:0.78rem;font-weight:600;">Spring Boot ✓</span>
+      <span style="background:rgba(255,255,255,0.15);padding:5px 14px;border-radius:999px;font-size:0.78rem;font-weight:600;">REST API ✓</span>
+      <span style="background:rgba(255,255,255,0.15);padding:5px 14px;border-radius:999px;font-size:0.78rem;font-weight:600;">Validation ✓</span>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day4.html" class="bottom-btn">&#8592; Day 4: REST API</a>
+    <a href="spring-boot-30day-plan.html" class="bottom-btn next">Back to Full Plan &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

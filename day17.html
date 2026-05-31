@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 17 — Actuator &amp; Observability | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Observability stack diagram */
+    .obs-pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media(max-width: 600px) { .obs-pillars { grid-template-columns: 1fr; } }
+    .obs-pillar { border-radius: 10px; overflow: hidden; text-align: center; }
+    .obs-pillar-header { padding: 12px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.3px; }
+    .obs-pillar-body { padding: 14px 12px; font-size: 0.78rem; }
+    .obs-pillar-body .tool { background: rgba(0,0,0,0.08); border-radius: 6px; padding: 4px 8px; margin: 4px 0; font-weight: 600; }
+    .obs-pillar.logs .obs-pillar-header { background: var(--blue); color: #fff; }
+    .obs-pillar.logs .obs-pillar-body { background: var(--blue-light); }
+    .obs-pillar.metrics .obs-pillar-header { background: var(--orange); color: #fff; }
+    .obs-pillar.metrics .obs-pillar-body { background: var(--orange-light); }
+    .obs-pillar.traces .obs-pillar-header { background: #8b5cf6; color: #fff; }
+    .obs-pillar.traces .obs-pillar-body { background: #f3e8ff; }
+
+    /* Actuator endpoint table */
+    .endpoint-tag { font-family: monospace; font-size: 0.8rem; font-weight: 700; color: var(--green-dark); background: var(--green-light); padding: 2px 8px; border-radius: 4px; }
+
+    /* Micrometer metric types */
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+    .metric-card { border-radius: 10px; padding: 14px; }
+    .metric-card.counter { background: var(--blue-light); border: 2px solid var(--blue); }
+    .metric-card.gauge { background: var(--green-light); border: 2px solid var(--green); }
+    .metric-card.timer { background: var(--orange-light); border: 2px solid var(--orange); }
+    .metric-card.dist { background: #f3e8ff; border: 2px solid #8b5cf6; }
+    .metric-card-title { font-weight: 800; font-size: 0.88rem; margin-bottom: 4px; }
+    .metric-card.counter .metric-card-title { color: var(--blue); }
+    .metric-card.gauge .metric-card-title { color: var(--green-dark); }
+    .metric-card.timer .metric-card-title { color: var(--orange); }
+    .metric-card.dist .metric-card-title { color: #6d28d9; }
+    .metric-card-desc { font-size: 0.75rem; line-height: 1.5; }
+    .metric-card-ex { font-family: monospace; font-size: 0.72rem; margin-top: 6px; opacity: 0.8; }
+
+    /* Stack diagram */
+    .stack-diagram { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+    .stack-layer { border-radius: 8px; padding: 10px 20px; width: 100%; max-width: 420px; text-align: center; font-size: 0.82rem; font-weight: 700; }
+
+    /* Checklist */
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+    .checklist li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.88rem; }
+    .checklist li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; background: var(--green-light); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 17 of 30</span>
+  <div class="nav-right">
+    <a href="day16.html" class="nav-btn">&#8592; Day 16</a>
+    <a href="spring-boot-30day-plan.html" class="nav-btn">Plan &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 4 &bull; Day 17</div>
+  <h1>Actuator &amp; Observability</h1>
+  <div class="hero-sub">Monitor, measure, and trace your Spring Boot app in production with Actuator, Micrometer, and OpenTelemetry</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Actuator</span>
+    <span class="hero-tag">Micrometer</span>
+    <span class="hero-tag">Prometheus</span>
+    <span class="hero-tag">Tracing</span>
+    <span class="hero-tag">MDC</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Understand the 3 pillars of observability: Logs, Metrics, Traces</li>
+      <li>Expose and secure Spring Boot Actuator endpoints</li>
+      <li>Create custom health indicators and info endpoints</li>
+      <li>Instrument business metrics with Micrometer Counter, Gauge, and Timer</li>
+      <li>Scrape metrics with Prometheus and visualize in Grafana</li>
+      <li>Add distributed tracing with Micrometer Tracing + OpenTelemetry</li>
+      <li>Use MDC for correlation IDs across log lines in a single request</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Observability Matters</h2>
+    <p class="section-intro">Shipping code is only half the job. Knowing that your code is working correctly in production — and diagnosing it quickly when it isn't — requires observability. Without it, you are flying blind: users report bugs before you know about them, and debugging means SSH-ing into boxes and reading raw logs.</p>
+
+    <h3>The Three Pillars</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Observability Stack — 3 Pillars</div>
+      <div class="obs-pillars">
+        <div class="obs-pillar logs">
+          <div class="obs-pillar-header">Logs — What Happened</div>
+          <div class="obs-pillar-body">
+            Timestamped text records of events. Structured JSON logs are searchable.<br>
+            <div class="tool">Spring: SLF4J + Logback</div>
+            <div class="tool">Node.js: Winston / Pino</div>
+            <div class="tool">Platform: ELK / Loki</div>
+          </div>
+        </div>
+        <div class="obs-pillar metrics">
+          <div class="obs-pillar-header">Metrics — How Much / How Fast</div>
+          <div class="obs-pillar-body">
+            Numeric time-series data. Counters, gauges, histograms. Supports dashboards and alerting.<br>
+            <div class="tool">Spring: Micrometer</div>
+            <div class="tool">Node.js: prom-client</div>
+            <div class="tool">Platform: Prometheus + Grafana</div>
+          </div>
+        </div>
+        <div class="obs-pillar traces">
+          <div class="obs-pillar-header">Traces — Why It Was Slow</div>
+          <div class="obs-pillar-body">
+            End-to-end request flow across services. Shows exactly where latency comes from.<br>
+            <div class="tool">Spring: Micrometer Tracing</div>
+            <div class="tool">Node.js: OpenTelemetry</div>
+            <div class="tool">Platform: Zipkin / Jaeger / Tempo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> In Node.js you assemble observability manually: <code>winston</code> or <code>pino</code> for logs, <code>prom-client</code> for Prometheus metrics, and <code>@opentelemetry/sdk-node</code> for tracing. Spring Boot provides all three through a unified stack: Logback (built-in), Micrometer (built-in metrics facade), and Micrometer Tracing (built-in trace facade) — with zero config needed for the basics.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Spring Boot Actuator Setup</h2>
+    <p class="section-intro">Spring Boot Actuator adds production-ready endpoints to your application with a single dependency. No custom code needed — it automatically exposes health checks, metrics, environment info, and more. Think of it as a built-in operations dashboard accessible over HTTP.</p>
+
+    <h3>Maven Dependency</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Actuator + Prometheus Metrics<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;!-- Actuator: health, info, metrics, env, beans, etc. --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- Prometheus metrics format (for scraping) --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.micrometer&lt;/groupId&gt;
+    &lt;artifactId&gt;micrometer-registry-prometheus&lt;/artifactId&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <h3>Configuration — Expose and Secure Endpoints</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Actuator Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">management:
+  endpoints:
+    web:
+      exposure:
+        # Expose only these endpoints — never use '*' in production
+        include: health,info,metrics,prometheus,loggers,env,beans
+      base-path: /actuator   # default path prefix
+  endpoint:
+    health:
+      show-details: when-authorized  # 'always' in dev, 'when-authorized' in prod
+    loggers:
+      enabled: true
+    env:
+      show-values: when-authorized   # Hides values from unauthenticated callers
+
+  # Serve actuator on a separate port so it can be blocked from public internet
+  server:
+    port: 8081
+
+  # Add common tags to all metrics (useful in Grafana)
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active:default}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Security Warning:</strong> Never expose all Actuator endpoints (<code>include: '*'</code>) to the internet. The <code>/env</code> endpoint shows all environment variables including secrets. The <code>/heapdump</code> endpoint lets anyone download your JVM heap, which contains passwords and tokens in memory. Use a separate management port (8081) blocked by firewall or Kubernetes NetworkPolicy, accessible only from monitoring infrastructure.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Key Actuator Endpoints</h2>
+    <p class="section-intro">By default, only <code>/health</code> and <code>/info</code> are exposed. After enabling the others in your yml, here is what each endpoint provides and when to use it.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Endpoint</th><th>What It Returns</th><th>Use Case</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="endpoint-tag">/health</span></td>
+          <td>Application status + all registered health indicators (DB, Redis, disk, custom)</td>
+          <td>Kubernetes liveness/readiness probes, load balancer health checks</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/info</span></td>
+          <td>Build info, Git commit SHA, custom app metadata</td>
+          <td>Verify which version is deployed without SSH</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/metrics</span></td>
+          <td>List of all available metric names</td>
+          <td>Discover what metrics your app exposes</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/metrics/{name}</span></td>
+          <td>Detailed value for one metric (e.g. <code>/metrics/jvm.memory.used</code>)</td>
+          <td>Quick ad-hoc check of a specific metric value</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/prometheus</span></td>
+          <td>All metrics in Prometheus text exposition format</td>
+          <td>Scraped by Prometheus server on a schedule</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/loggers</span></td>
+          <td>Current log level for every logger; supports POST to change level at runtime</td>
+          <td>Enable DEBUG logging on a running prod instance without restart</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/env</span></td>
+          <td>All environment properties and their sources (yml, OS env, system props)</td>
+          <td>Debug config issues — see what value a property actually resolved to</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/beans</span></td>
+          <td>All Spring beans in the application context with their type and dependencies</td>
+          <td>Debug bean wiring, verify auto-configuration worked correctly</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/threaddump</span></td>
+          <td>JVM thread dump — all threads, their states, and stack traces</td>
+          <td>Diagnose deadlocks, thread starvation, or hung requests</td>
+        </tr>
+        <tr>
+          <td><span class="endpoint-tag">/heapdump</span></td>
+          <td>JVM heap dump as a binary file (HPROF format)</td>
+          <td>Analyze memory leaks with tools like Eclipse MAT or VisualVM</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Quick Actuator Checks<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Check health (returns UP or DOWN + component details)
+curl http://localhost:8081/actuator/health | jq
+
+# Change log level at runtime — no restart needed
+curl -X POST http://localhost:8081/actuator/loggers/com.example.service \
+  -H "Content-Type: application/json" \
+  -d '{"configuredLevel": "DEBUG"}'
+
+# Revert to INFO
+curl -X POST http://localhost:8081/actuator/loggers/com.example.service \
+  -H "Content-Type: application/json" \
+  -d '{"configuredLevel": "INFO"}'
+
+# Get a specific metric value
+curl http://localhost:8081/actuator/metrics/http.server.requests | jq</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Custom Health Indicator</h2>
+    <p class="section-intro">The built-in health indicators cover DataSource, Redis, Kafka, and disk space. For custom dependencies — third-party APIs, message queues, file systems — implement HealthIndicator to fold them into the /health endpoint. Kubernetes liveness probes call /health; if it returns DOWN, the pod is restarted.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Custom HealthIndicator Implementation<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class DatabaseHealthIndicator implements HealthIndicator {
+
+    @Autowired
+    private DataSource dataSource;
+
+    @Override
+    public Health health() {
+        try (Connection conn = dataSource.getConnection()) {
+            // A lightweight query that proves the DB is responsive
+            conn.prepareStatement("SELECT 1").execute();
+            return Health.up()
+                .withDetail("database", "PostgreSQL")
+                .withDetail("status", "responsive")
+                .withDetail("pool", "HikariCP")
+                .build();
+        } catch (Exception e) {
+            return Health.down()
+                .withDetail("database", "PostgreSQL")
+                .withDetail("error", e.getMessage())
+                .build();
+        }
+    }
+}
+
+// AbstractHealthIndicator is a convenience base class
+// that wraps the try/catch boilerplate for you
+@Component
+public class ExternalApiHealthIndicator extends AbstractHealthIndicator {
+
+    @Autowired
+    private RestTemplate restTemplate;
+
+    @Override
+    protected void doHealthCheck(Health.Builder builder) {
+        try {
+            ResponseEntity&lt;String&gt; resp = restTemplate.getForEntity(
+                "https://api.payments.com/health", String.class);
+            if (resp.getStatusCode().is2xxSuccessful()) {
+                builder.up()
+                    .withDetail("api", "payments-service")
+                    .withDetail("status", resp.getStatusCode().value());
+            } else {
+                builder.down().withDetail("status", resp.getStatusCode().value());
+            }
+        } catch (Exception e) {
+            builder.down().withException(e);
+        }
+    }
+}
+
+// CompositeHealthContributor groups multiple indicators under one name
+@Component("externalServices")
+public class ExternalServicesHealthContributor implements CompositeHealthContributor {
+
+    private final Map&lt;String, HealthContributor&gt; contributors = new LinkedHashMap&lt;&gt;();
+
+    public ExternalServicesHealthContributor(
+            DatabaseHealthIndicator db,
+            ExternalApiHealthIndicator api) {
+        contributors.put("database", db);
+        contributors.put("payments-api", api);
+    }
+
+    @Override
+    public HealthContributor getContributor(String name) {
+        return contributors.get(name);
+    }
+
+    @Override
+    public Iterator&lt;NamedContributor&lt;HealthContributor&gt;&gt; iterator() {
+        return contributors.entrySet().stream()
+            .map(entry -> NamedContributor.of(entry.getKey(), entry.getValue()))
+            .iterator();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Kubernetes Probes:</strong> Use separate endpoints for liveness and readiness. Configure in application.yml:<br>
+      <code>management.endpoint.health.group.liveness.include: livenessState</code><br>
+      <code>management.endpoint.health.group.readiness.include: readinessState,db,redis</code><br>
+      Then point your Kubernetes probe to <code>/actuator/health/liveness</code> and <code>/actuator/health/readiness</code>.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> Micrometer Metrics</h2>
+    <p class="section-intro">Micrometer is Spring Boot's metrics facade — the same idea as SLF4J for logging. Your code calls the Micrometer API once; the actual backend (Prometheus, Datadog, CloudWatch, InfluxDB) is plugged in via a registry dependency. Switch from Prometheus to Datadog by swapping one Maven dependency, no code changes.</p>
+
+    <h3>The Four Core Metric Types</h3>
+    <div class="metric-grid">
+      <div class="metric-card counter">
+        <div class="metric-card-title">Counter</div>
+        <div class="metric-card-desc">Monotonically increasing count. Only goes up. Reset on restart.</div>
+        <div class="metric-card-ex">orders.placed = 1,247<br>errors.validation = 38</div>
+      </div>
+      <div class="metric-card gauge">
+        <div class="metric-card-title">Gauge</div>
+        <div class="metric-card-desc">Current value. Can go up or down. Sampled at scrape time.</div>
+        <div class="metric-card-ex">active.users = 142<br>queue.depth = 23<br>jvm.memory.used = 512MB</div>
+      </div>
+      <div class="metric-card timer">
+        <div class="metric-card-title">Timer</div>
+        <div class="metric-card-desc">Records duration + count. Auto-computes p50, p95, p99 percentiles.</div>
+        <div class="metric-card-ex">http.request.duration<br>db.query.time<br>cache.get.latency</div>
+      </div>
+      <div class="metric-card dist">
+        <div class="metric-card-title">DistributionSummary</div>
+        <div class="metric-card-desc">Like Timer but for non-time values. Records count, sum, and percentiles.</div>
+        <div class="metric-card-ex">order.amount.dollars<br>response.size.bytes<br>batch.size.items</div>
+      </div>
+    </div>
+
+    <h3>Instrumenting Business Metrics</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Custom Business Metrics with MeterRegistry<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class OrderService {
+
+    private final OrderRepository orderRepository;
+    private final Counter ordersPlacedCounter;
+    private final Counter orderFailureCounter;
+    private final Timer orderProcessingTimer;
+    private final AtomicInteger activeOrdersGauge;
+
+    // MeterRegistry is auto-injected by Spring Boot
+    public OrderService(OrderRepository orderRepository, MeterRegistry meterRegistry) {
+        this.orderRepository = orderRepository;
+
+        // Counter — monotonically increasing event count
+        this.ordersPlacedCounter = Counter.builder("orders.placed")
+            .description("Total number of orders placed successfully")
+            .tag("region", "us-east-1")    // Tags allow filtering in Grafana
+            .register(meterRegistry);
+
+        this.orderFailureCounter = Counter.builder("orders.failed")
+            .description("Total number of failed order placements")
+            .register(meterRegistry);
+
+        // Timer — measures duration and records count
+        this.orderProcessingTimer = Timer.builder("orders.processing.time")
+            .description("Time taken to process an order end-to-end")
+            .publishPercentiles(0.5, 0.95, 0.99)   // p50, p95, p99
+            .register(meterRegistry);
+
+        // Gauge — tracks a live value (active in-flight orders)
+        this.activeOrdersGauge = new AtomicInteger(0);
+        Gauge.builder("orders.active", activeOrdersGauge, AtomicInteger::get)
+            .description("Number of orders currently being processed")
+            .register(meterRegistry);
+    }
+
+    public Order placeOrder(OrderRequest request) {
+        activeOrdersGauge.incrementAndGet();
+        try {
+            // Timer.record() wraps the operation and measures duration
+            return orderProcessingTimer.record(() -> {
+                validateOrder(request);
+                Order order = buildOrder(request);
+                Order saved = orderRepository.save(order);
+                ordersPlacedCounter.increment();
+                return saved;
+            });
+        } catch (Exception e) {
+            orderFailureCounter.increment();
+            throw e;
+        } finally {
+            activeOrdersGauge.decrementAndGet();
+        }
+    }
+}
+
+// Simpler approach: @Timed annotation (requires TimedAspect bean)
+@Configuration
+public class MetricsConfig {
+    @Bean
+    public TimedAspect timedAspect(MeterRegistry registry) {
+        return new TimedAspect(registry);
+    }
+}
+
+@Service
+public class UserService {
+    @Timed(value = "users.findById", description = "Time to fetch user by ID",
+           percentiles = {0.5, 0.95, 0.99})
+    public User findById(Long id) {
+        return userRepository.findById(id).orElseThrow();
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> <code>prom-client</code> in Node.js works identically: <code>const counter = new Counter({ name: 'orders_placed', help: '...' }); counter.inc();</code>. Micrometer's tag system maps to prom-client's labels. The key difference: Micrometer abstracts the backend so you can switch from Prometheus to Datadog/CloudWatch without touching your instrumentation code.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Prometheus + Grafana Setup</h2>
+    <p class="section-intro">Prometheus scrapes your /actuator/prometheus endpoint on a schedule and stores time-series data. Grafana queries Prometheus and renders dashboards. Both run in Docker for local development.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">docker-compose.yml — Prometheus + Grafana<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">version: '3.8'
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=15d'
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:
+  grafana_data:</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">prometheus.yml — Scrape Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">global:
+  scrape_interval: 15s       # How often to scrape targets
+  evaluation_interval: 15s   # How often to evaluate alert rules
+
+scrape_configs:
+  - job_name: 'spring-boot-app'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['host.docker.internal:8081']
+        labels:
+          application: 'my-spring-app'
+          environment: 'local'
+
+  # Scrape Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Grafana Setup:</strong> After starting Docker Compose, open http://localhost:3000 (admin/admin). Add a Prometheus data source pointing to http://prometheus:9090. Import dashboard ID <strong>6756</strong> (JVM Micrometer) from grafana.com for instant JVM dashboards covering memory, GC, threads, and HTTP request latency — no configuration needed.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Distributed Tracing with Micrometer Tracing</h2>
+    <p class="section-intro">Distributed tracing follows a single request across multiple services and shows exactly where time is spent. In Spring Boot 3, Spring Cloud Sleuth was replaced by Micrometer Tracing, which integrates with OpenTelemetry (OTel) — the industry standard.</p>
+
+    <h3>Maven Dependencies — Spring Boot 3</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Micrometer Tracing with OpenTelemetry<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;!-- Micrometer Tracing bridge for OpenTelemetry --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.micrometer&lt;/groupId&gt;
+    &lt;artifactId&gt;micrometer-tracing-bridge-otel&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- Export traces to Zipkin --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.opentelemetry&lt;/groupId&gt;
+    &lt;artifactId&gt;opentelemetry-exporter-zipkin&lt;/artifactId&gt;
+&lt;/dependency&gt;
+
+&lt;!-- Actuator already included — it enables the /actuator/traces endpoint --&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Tracing Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">management:
+  tracing:
+    sampling:
+      probability: 1.0   # 1.0 = 100% (dev only), 0.1 = 10% (prod typical)
+
+spring:
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
+
+logging:
+  pattern:
+    # Include traceId and spanId in every log line automatically
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Custom Spans and Manual Tracing<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class OrderService {
+
+    @Autowired
+    private Tracer tracer;   // io.micrometer.tracing.Tracer
+
+    public Order placeOrder(OrderRequest request) {
+        // Automatic: HTTP requests already get a span injected by Spring
+        // Manual: create a child span for a specific operation
+        Span validationSpan = tracer.nextSpan().name("validate-order").start();
+        try (Tracer.SpanInScope ws = tracer.withSpan(validationSpan)) {
+            validationSpan.tag("order.type", request.getType());
+            validateOrder(request);
+        } catch (Exception e) {
+            validationSpan.error(e);
+            throw e;
+        } finally {
+            validationSpan.end();
+        }
+
+        return orderRepository.save(buildOrder(request));
+    }
+}
+
+// Trace/Span IDs are automatically injected into MDC,
+// so every log line inside a request includes them:
+// 2024-01-15 10:30:01 INFO [myapp,3d5e7a9b1c2f4e6d,7a9b1c2f] OrderService - Processing order</code></pre>
+    </div>
+
+    <h3>Trace Propagation Across Services</h3>
+    <p>When Service A calls Service B via RestTemplate or WebClient, Micrometer Tracing automatically injects the W3C TraceContext headers (<code>traceparent</code>, <code>tracestate</code>) into the outgoing HTTP request. Service B automatically extracts these headers and continues the same trace — no manual code needed. All spans from both services appear under the same trace ID in Zipkin or Jaeger.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> <code>@opentelemetry/sdk-node</code> works the same way but requires explicit initialization in <code>tracing.ts</code> before any other import. Spring Boot's auto-configuration handles the entire OTel SDK setup, instrumentation of HTTP clients (RestTemplate, WebClient, Feign), and log MDC injection automatically.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Structured Logging with SLF4J + Logback</h2>
+    <p class="section-intro">Spring Boot uses SLF4J as the logging facade and Logback as the default implementation. For production, configure JSON structured logging so log aggregators (ELK, Loki, Splunk) can parse and index every field.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Logger Injection Best Practices<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Option A: Lombok @Slf4j (preferred — no boilerplate)
+@Slf4j
+@Service
+public class UserService {
+    public User findById(Long id) {
+        log.debug("Looking up user id={}", id);
+        User user = userRepository.findById(id).orElseThrow();
+        log.info("Found user id={} email={}", id, user.getEmail());
+        return user;
+    }
+}
+
+// Option B: Manual LoggerFactory (no Lombok dependency)
+@Service
+public class UserService {
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
+
+    public void doWork() {
+        log.warn("Something unusual happened but app continues");
+        log.error("Something failed", exception);   // Always pass exception object
+    }
+}
+
+// Log levels (from least to most severe):
+// TRACE - method entry/exit, loop iterations (very noisy)
+// DEBUG - useful dev info, query params, intermediate values
+// INFO  - business events, startup, config loaded (default in prod)
+// WARN  - recoverable issues, deprecated usage, slow queries
+// ERROR - failures, exceptions that need attention</code></pre>
+    </div>
+
+    <h3>JSON Structured Logging for Production</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Logstash Logback Encoder<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;net.logstash.logback&lt;/groupId&gt;
+    &lt;artifactId&gt;logstash-logback-encoder&lt;/artifactId&gt;
+    &lt;version&gt;7.4&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">src/main/resources/logback-spring.xml — Dev + Prod Profiles<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;configuration&gt;
+
+  &lt;!-- Development: human-readable colored output --&gt;
+  &lt;springProfile name="!prod"&gt;
+    &lt;appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender"&gt;
+      &lt;encoder&gt;
+        &lt;pattern&gt;%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr([%X{traceId:-},%X{spanId:-}]){blue} %clr(%-40.40logger{39}){cyan} : %m%n%xwEx&lt;/pattern&gt;
+      &lt;/encoder&gt;
+    &lt;/appender&gt;
+    &lt;root level="INFO"&gt;
+      &lt;appender-ref ref="CONSOLE" /&gt;
+    &lt;/root&gt;
+  &lt;/springProfile&gt;
+
+  &lt;!-- Production: JSON structured output for log aggregators --&gt;
+  &lt;springProfile name="prod"&gt;
+    &lt;appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender"&gt;
+      &lt;encoder class="net.logstash.logback.encoder.LogstashEncoder"&gt;
+        &lt;!-- Include MDC fields (correlationId, userId, traceId) as top-level JSON fields --&gt;
+        &lt;includeMdcKeyName&gt;correlationId&lt;/includeMdcKeyName&gt;
+        &lt;includeMdcKeyName&gt;userId&lt;/includeMdcKeyName&gt;
+        &lt;includeMdcKeyName&gt;traceId&lt;/includeMdcKeyName&gt;
+      &lt;/encoder&gt;
+    &lt;/appender&gt;
+    &lt;root level="INFO"&gt;
+      &lt;appender-ref ref="JSON_CONSOLE" /&gt;
+    &lt;/root&gt;
+  &lt;/springProfile&gt;
+
+&lt;/configuration&gt;</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> MDC — Mapped Diagnostic Context</h2>
+    <p class="section-intro">A correlation ID ties all log lines from a single request together. Without it, debugging a problem in a busy log stream means grepping through thousands of interleaved lines from different requests. MDC is a per-thread map that Logback reads when formatting each log line.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Correlation ID Filter with MDC<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+@Order(1)   // Run early in the filter chain
+public class CorrelationIdFilter extends OncePerRequestFilter {
+
+    private static final String CORRELATION_ID_HEADER = "X-Correlation-ID";
+    private static final String CORRELATION_ID_MDC_KEY = "correlationId";
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain filterChain)
+            throws ServletException, IOException {
+        try {
+            // Propagate incoming correlation ID, or generate a new one
+            String correlationId = Optional
+                .ofNullable(request.getHeader(CORRELATION_ID_HEADER))
+                .filter(h -> !h.isBlank())
+                .orElse(UUID.randomUUID().toString());
+
+            MDC.put(CORRELATION_ID_MDC_KEY, correlationId);
+            MDC.put("requestUri", request.getRequestURI());
+            MDC.put("method", request.getMethod());
+
+            // Echo the correlation ID back in the response
+            response.setHeader(CORRELATION_ID_HEADER, correlationId);
+
+            filterChain.doFilter(request, response);
+        } finally {
+            // ALWAYS clear MDC — threads are reused from a pool
+            // Failure to clear leaks data from one request into the next
+            MDC.clear();
+        }
+    }
+}
+
+// In logback-spring.xml pattern, include the MDC value:
+// %X{correlationId} inserts the correlationId into every log line
+
+// Result in logs:
+// 10:30:01 INFO  [f7a3b92c-1d4e-4f6a-9b2c] UserService : Fetching user 42
+// 10:30:01 INFO  [f7a3b92c-1d4e-4f6a-9b2c] OrderService : Creating order for user 42
+// 10:30:02 INFO  [f7a3b92c-1d4e-4f6a-9b2c] PaymentService : Charging card for order
+// All three lines share the same correlationId — trivially grep-able</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — AsyncLocalStorage</div>
+        <pre><code class="language-javascript">import { AsyncLocalStorage } from 'async_hooks';
+
+// Request context storage (replaces cls-hooked)
+const requestContext = new AsyncLocalStorage();
+
+// In middleware:
+app.use((req, res, next) => {
+  const correlationId =
+    req.headers['x-correlation-id']
+    || crypto.randomUUID();
+
+  requestContext.run(
+    { correlationId },
+    next
+  );
+});
+
+// In any async code:
+const ctx = requestContext.getStore();
+logger.info({ correlationId: ctx.correlationId },
+  'Processing order');</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Boot — MDC + Filter</div>
+        <pre><code class="language-java">// In your Filter (as shown above):
+MDC.put("correlationId", correlationId);
+
+// MDC is automatically thread-local
+// In any service method on the same request thread:
+log.info("Processing order");
+// Logback automatically reads MDC and appends:
+// [correlationId=f7a3b92c] Processing order
+
+// MDC does NOT propagate to new threads automatically
+// For @Async methods, use ThreadPoolTaskExecutor
+// with a TaskDecorator that copies MDC:
+executor.setTaskDecorator(runnable -> {
+    Map&lt;String, String&gt; mdcCopy = MDC.getCopyOfContextMap();
+    return () -> {
+        MDC.setContextMap(mdcCopy);
+        try { runnable.run(); }
+        finally { MDC.clear(); }
+    };
+});</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box warning">
+      <strong>MDC + Virtual Threads (Java 21):</strong> If using Spring Boot 3.2+ with virtual threads (<code>spring.threads.virtual.enabled: true</code>), MDC works correctly because virtual threads also use ThreadLocal. However, if you spawn new virtual threads inside a request, you still need to manually copy the MDC context into the new thread scope.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Custom Info Endpoint — Build and Git Info</h2>
+    <p class="section-intro">The /actuator/info endpoint is often empty out of the box. Configure it to expose the deployed version, Git commit SHA, and build timestamp — so you can confirm exactly what version is running in production without SSH access.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Enable Build Info Generation<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;build&gt;
+  &lt;plugins&gt;
+    &lt;plugin&gt;
+      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+      &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+      &lt;executions&gt;
+        &lt;execution&gt;
+          &lt;goals&gt;
+            &lt;!-- Generates META-INF/build-info.properties --&gt;
+            &lt;goal&gt;build-info&lt;/goal&gt;
+          &lt;/goals&gt;
+        &lt;/execution&gt;
+      &lt;/executions&gt;
+      &lt;configuration&gt;
+        &lt;additionalProperties&gt;
+          &lt;encoding.source&gt;UTF-8&lt;/encoding.source&gt;
+          &lt;java.version&gt;${java.version}&lt;/java.version&gt;
+        &lt;/additionalProperties&gt;
+      &lt;/configuration&gt;
+    &lt;/plugin&gt;
+  &lt;/plugins&gt;
+&lt;/build&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Info Endpoint Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">management:
+  info:
+    build:
+      enabled: true    # Reads META-INF/build-info.properties
+    git:
+      enabled: true    # Reads META-INF/git.properties (needs git-commit-id plugin)
+      mode: full       # 'simple' = just commit id, 'full' = branch + time + message
+    env:
+      enabled: true    # Exposes info.* properties from application.yml
+    java:
+      enabled: true    # JVM version, vendor
+
+# Custom info values (exposed at /actuator/info)
+info:
+  app:
+    name: My Spring App
+    version: "@project.version@"   # Maven property placeholder
+    description: "Production-ready Spring Boot API"
+  team:
+    contact: "platform-team@company.com"</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Example /actuator/info Response<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash">curl http://localhost:8081/actuator/info | jq
+# {
+#   "build": {
+#     "version": "1.4.2",
+#     "artifact": "my-spring-app",
+#     "name": "my-spring-app",
+#     "time": "2024-01-15T10:30:00.000Z",
+#     "group": "com.example"
+#   },
+#   "git": {
+#     "branch": "main",
+#     "commit": {
+#       "id": "a1b2c3d",
+#       "time": "2024-01-15T09:15:00Z",
+#       "message": { "short": "Add payment service integration" }
+#     }
+#   },
+#   "app": {
+#     "name": "My Spring App",
+#     "version": "1.4.2"
+#   }
+# }</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Alerting and Monitoring Strategy</h2>
+    <p class="section-intro">Dashboards are for humans; alerts are for when humans are asleep. Define alert rules in Prometheus or Grafana based on thresholds that matter to your users, not just your infrastructure.</p>
+
+    <h3>Production Monitoring Checklist</h3>
+    <ul class="checklist">
+      <li><strong>Health endpoint on Kubernetes probes</strong> — /actuator/health/liveness and /actuator/health/readiness. Pod restarts automatically if liveness fails. Traffic is removed if readiness fails.</li>
+      <li><strong>Error rate alert</strong> — Alert when HTTP 5xx responses exceed 1% of total requests over a 5-minute window. Use metric: <code>rate(http_server_requests_seconds_count{status=~"5.."}[5m])</code>.</li>
+      <li><strong>p99 latency alert</strong> — Alert when 99th percentile response time exceeds your SLA threshold (e.g. 2 seconds). <code>histogram_quantile(0.99, rate(http_server_requests_seconds_bucket[5m]))</code>.</li>
+      <li><strong>JVM heap utilization</strong> — Alert when JVM heap usage exceeds 85% for more than 5 minutes. Precedes OutOfMemoryError. Metric: <code>jvm_memory_used_bytes / jvm_memory_max_bytes</code>.</li>
+      <li><strong>DB connection pool saturation</strong> — Alert when HikariCP pending threads (waiting for a connection) exceed 0 for more than 30 seconds. Metric: <code>hikaricp_connections_pending</code>.</li>
+      <li><strong>Cache hit rate</strong> — Monitor cache effectiveness. A sudden drop in hit rate means cache is being invalidated too aggressively or TTL is too short. Metric: <code>cache_gets_total{result="hit"} / cache_gets_total</code>.</li>
+      <li><strong>Garbage collection pause time</strong> — Alert on GC pause times exceeding 200ms. Long GC pauses cause request timeouts. Metric: <code>jvm_gc_pause_seconds_max</code>.</li>
+    </ul>
+
+    <div class="code-block-wrap">
+      <div class="code-label">prometheus-rules.yml — Example Alert Rules<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">groups:
+  - name: spring-boot-alerts
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          rate(http_server_requests_seconds_count{status=~"5.."}[5m])
+          / rate(http_server_requests_seconds_count[5m]) > 0.01
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP error rate on {{ $labels.application }}"
+          description: "Error rate is {{ $value | humanizePercentage }}"
+
+      - alert: SlowP99Latency
+        expr: |
+          histogram_quantile(0.99,
+            rate(http_server_requests_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p99 latency exceeds 2s on {{ $labels.application }}"
+
+      - alert: HighJvmHeapUsage
+        expr: |
+          jvm_memory_used_bytes{area="heap"}
+          / jvm_memory_max_bytes{area="heap"} > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM heap > 85% on {{ $labels.application }}"</code></pre>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Actuator + Custom Health Indicator (20 min)</div>
+        <div class="task-title">Add Actuator to your project and create a custom DatabaseHealthIndicator. Verify via /actuator/health.</div>
+        <div class="task-desc">Add <code>spring-boot-starter-actuator</code> and <code>micrometer-registry-prometheus</code> to pom.xml. Configure application.yml to expose health, info, metrics, and prometheus on port 8081. Create a <code>DatabaseHealthIndicator</code> that runs <code>SELECT 1</code> against your datasource and returns Health.up() or Health.down(). Curl <code>http://localhost:8081/actuator/health</code> and verify you see your custom indicator in the response. Then stop your database and observe the health status flip to DOWN.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Business Metrics with Micrometer (25 min)</div>
+        <div class="task-title">Add a Counter and Timer to your OrderService. View the metrics in Prometheus format.</div>
+        <div class="task-desc">Inject <code>MeterRegistry</code> into your OrderService constructor. Create an <code>orders.placed</code> Counter and an <code>orders.processing.time</code> Timer with p95 and p99 percentiles. Wrap the order creation logic in <code>timer.record()</code>. Place a few test orders, then curl <code>http://localhost:8081/actuator/prometheus</code> and grep for <code>orders_</code>. Verify you see your custom counter and timer histogram buckets. Start Prometheus + Grafana via Docker Compose and visualize the metrics.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Correlation ID Filter with MDC (15 min)</div>
+        <div class="task-title">Implement CorrelationIdFilter and verify all log lines for a request share the same ID.</div>
+        <div class="task-desc">Create a <code>CorrelationIdFilter extends OncePerRequestFilter</code> that reads <code>X-Correlation-ID</code> from the request header (or generates a UUID if absent), sets it in MDC, and clears MDC in a finally block. Update your logback-spring.xml pattern to include <code>%X{correlationId}</code>. Make a request with <code>curl -H "X-Correlation-ID: my-test-id-123" http://localhost:8080/api/users/1</code>. Verify every log line from that request contains <code>my-test-id-123</code>, and subsequent requests get different IDs.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is Spring Boot Actuator and what endpoints does it expose?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Spring Boot Actuator is a set of production-ready features that automatically expose operational endpoints for your application. Adding the <code>spring-boot-starter-actuator</code> dependency gives you HTTP endpoints without writing any code.<br><br>
+          By default, only <code>/actuator/health</code> and <code>/actuator/info</code> are exposed over HTTP. You must explicitly enable others in <code>application.yml</code> via <code>management.endpoints.web.exposure.include</code>.<br><br>
+          Key endpoints: <strong>/health</strong> (app + dependency health for Kubernetes probes), <strong>/metrics</strong> (list of available metrics), <strong>/prometheus</strong> (Prometheus format for scraping), <strong>/loggers</strong> (change log levels at runtime without restart), <strong>/env</strong> (resolved property values), <strong>/beans</strong> (all Spring beans), <strong>/threaddump</strong> (diagnose deadlocks), <strong>/heapdump</strong> (memory leak analysis).<br><br>
+          Security consideration: serve Actuator on a separate port (8081) blocked from the public internet by a firewall or Kubernetes NetworkPolicy. Never expose the <code>/env</code> or <code>/heapdump</code> endpoints publicly as they can expose secrets.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you create a custom health indicator?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Implement the <code>HealthIndicator</code> interface and annotate the class with <code>@Component</code>. Spring auto-discovers it and includes it in the <code>/actuator/health</code> response.<br><br>
+          <code>HealthIndicator</code> has one method: <code>Health health()</code>. Return <code>Health.up().withDetail("key", "value").build()</code> on success, or <code>Health.down().withDetail("error", ex.getMessage()).build()</code> on failure.<br><br>
+          For a convenience base class that handles the try/catch boilerplate, extend <code>AbstractHealthIndicator</code> and implement <code>doHealthCheck(Health.Builder builder)</code> instead.<br><br>
+          For grouping multiple related health checks, implement <code>CompositeHealthContributor</code> — this lets you have a single named group (e.g. "externalServices") that contains sub-indicators for individual dependencies.<br><br>
+          Practical use: verify database connectivity with <code>SELECT 1</code>, check third-party API availability with an HTTP ping, verify disk space for file upload services, or confirm message queue connectivity.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is Micrometer and how does it relate to Prometheus?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Micrometer is a metrics facade — the same concept as SLF4J for logging. Your application code records metrics using the Micrometer API (Counter, Gauge, Timer, DistributionSummary), and the actual storage backend is configured separately via a registry dependency.<br><br>
+          To export to Prometheus, add <code>micrometer-registry-prometheus</code>. This exposes a <code>/actuator/prometheus</code> endpoint that returns all metrics in Prometheus text exposition format. Prometheus scrapes this endpoint on a schedule (e.g. every 15 seconds) and stores the time-series data. Grafana then queries Prometheus to render dashboards.<br><br>
+          The key benefit: switching from Prometheus to Datadog, CloudWatch, or InfluxDB requires only swapping the registry dependency and updating configuration — the instrumentation code in your services does not change at all.<br><br>
+          Spring Boot auto-instruments many things by default: HTTP request latency and status codes, JVM memory, garbage collection pause times, thread counts, HikariCP connection pool metrics, and cache statistics — all visible in <code>/actuator/prometheus</code> without writing any code.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is distributed tracing and how does Micrometer Tracing work in Spring Boot 3?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Distributed tracing follows a single user request as it flows through multiple microservices. Each request gets a unique <strong>trace ID</strong> at the entry point. Each hop (service call, DB query, cache lookup) creates a <strong>span</strong> with its own span ID that records start time, end time, and tags. The trace is the collection of all spans for one request.<br><br>
+          In Spring Boot 3, Spring Cloud Sleuth was deprecated and replaced by <strong>Micrometer Tracing</strong>. Adding <code>micrometer-tracing-bridge-otel</code> wires Micrometer's trace facade to the OpenTelemetry SDK. Spans are exported to Zipkin or Jaeger via an exporter dependency.<br><br>
+          Trace propagation works automatically: when your app calls another service via RestTemplate or WebClient, Micrometer Tracing injects W3C TraceContext headers (<code>traceparent</code>, <code>tracestate</code>) into the HTTP request. The receiving service extracts these headers and continues the same trace. No manual header copying is needed.<br><br>
+          The trace ID and span ID are automatically placed into MDC, so every log line includes them. This lets you jump from a log line directly to the corresponding trace in Zipkin by copying the trace ID.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is MDC and how do you use it for correlation IDs in logs?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          MDC (Mapped Diagnostic Context) is a per-thread key-value map maintained by SLF4J. Logback reads from this map when formatting each log line and can insert any MDC value into the log pattern using <code>%X{keyName}</code>.<br><br>
+          The pattern: create a Servlet Filter (extend <code>OncePerRequestFilter</code>) that runs at the start of every request. In the filter, read the <code>X-Correlation-ID</code> header (or generate a UUID if not present), and call <code>MDC.put("correlationId", correlationId)</code>. From this point, every log statement on that request's thread automatically includes the correlation ID — no need to pass it through method parameters.<br><br>
+          <strong>Critical rule:</strong> always call <code>MDC.clear()</code> in a <code>finally</code> block at the end of the filter. Servlet threads are pooled and reused. If you forget to clear MDC, the next request served by that thread inherits the previous request's correlation ID — a subtle and dangerous bug.<br><br>
+          <strong>Async methods:</strong> MDC is ThreadLocal, so it does NOT automatically propagate to threads spawned by <code>@Async</code>, <code>CompletableFuture</code>, or Spring's ThreadPoolTaskExecutor. For async code, use a <code>TaskDecorator</code> that copies <code>MDC.getCopyOfContextMap()</code> into the new thread before executing the task.<br><br>
+          Node.js equivalent: <code>AsyncLocalStorage</code> (or the older <code>cls-hooked</code> library) provides the same request-scoped context propagation through async call chains.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day16.html" class="bottom-btn">&#8592; Day 16: Caching with Redis</a>
+    <a href="spring-boot-30day-plan.html" class="bottom-btn next">Back to Plan &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

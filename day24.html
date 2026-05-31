@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 24 — Docker &amp; Containerization | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Container pipeline diagram */
+    .pipeline { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
+    .pipeline-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .pipeline-box { border-radius: 10px; padding: 14px 20px; text-align: center; font-size: 0.82rem; font-weight: 700; min-width: 130px; }
+    .pipeline-box.dev { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .pipeline-box.ci { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .pipeline-box.prod { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .pipeline-box.image { background: #1a3a1a; color: #a8e063; border: 2px solid var(--green); }
+    .pipeline-label { font-size: 0.7rem; color: var(--gray-500); font-weight: 600; }
+    .pipeline-arrow { font-size: 1.6rem; color: var(--gray-500); padding: 0 8px; }
+
+    /* Layer diagram */
+    .layer-stack { display: flex; flex-direction: column; gap: 6px; max-width: 420px; margin: 0 auto; }
+    .layer-item { border-radius: 8px; padding: 10px 16px; font-size: 0.82rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .layer-item.app { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .layer-item.snap { background: var(--orange-light); border: 2px solid var(--orange); color: var(--orange); }
+    .layer-item.loader { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .layer-item.deps { background: var(--gray-100); border: 2px solid var(--gray-500); color: var(--gray-700); }
+    .layer-badge { font-size: 0.68rem; background: rgba(0,0,0,0.1); padding: 2px 8px; border-radius: 999px; }
+
+    /* Size comparison table highlight */
+    .size-best { color: var(--green-dark); font-weight: 800; }
+    .size-bad { color: var(--red); font-weight: 700; }
+    .size-ok { color: var(--orange); font-weight: 700; }
+
+    /* Warning boxes */
+    .warning-list { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+    .warning-item { background: var(--red-light); border-left: 4px solid var(--red); border-radius: 8px; padding: 12px 16px; font-size: 0.86rem; }
+    .warning-item strong { color: var(--red); display: block; margin-bottom: 2px; }
+
+    /* Checklist */
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .checklist li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.88rem; padding: 8px 12px; background: var(--gray-50); border-radius: 8px; border: 1px solid var(--gray-200); }
+    .checklist li::before { content: '\2610'; font-size: 1rem; flex-shrink: 0; color: var(--green-dark); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 24 of 30</span>
+  <div class="nav-right">
+    <a href="day23.html" class="nav-btn">&#8592; Day 23</a>
+    <a href="day25.html" class="nav-btn">Day 25 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 5: Microservices &amp; Production &bull; Day 24</div>
+  <h1>Docker &amp; Containerization</h1>
+  <div class="hero-sub">Build optimized Spring Boot container images and run full stacks with Docker Compose</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Docker</span>
+    <span class="hero-tag">Multi-Stage Build</span>
+    <span class="hero-tag">Buildpacks</span>
+    <span class="hero-tag">JVM Tuning</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Why containers solve the "works on my machine" problem</li>
+      <li>Write an optimized multi-stage Dockerfile for Spring Boot</li>
+      <li>Use Spring Boot's layered JAR feature for fast image rebuilds</li>
+      <li>Build images with zero Dockerfile using Buildpacks</li>
+      <li>Tune JVM memory flags for containerized environments</li>
+      <li>Orchestrate a full stack with Docker Compose</li>
+      <li>Apply best practices: non-root user, graceful shutdown, .dockerignore</li>
+      <li>Understand GraalVM Native Image as an optimization path</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Containers?</h2>
+    <p class="section-intro">The "works on my machine" problem has plagued software teams for decades. A container packages your application together with its runtime, libraries, and config into a single immutable image that runs identically everywhere.</p>
+
+    <h3>The Classic Problem</h3>
+    <p>Developer runs Java 21, staging server has Java 17, production has Java 11 because ops installed it two years ago. Dev uses <code>POSTGRES_HOST=localhost</code>, but CI uses a service container, and prod uses RDS. The app behaves differently in each environment because the environment is different.</p>
+
+    <p>Containers eliminate this by shipping the environment with the application. The same image artifact moves through every stage of your pipeline.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Same Container Image — Every Environment</div>
+      <div class="pipeline">
+        <div class="pipeline-stage">
+          <div class="pipeline-box dev">Dev Laptop<br><span style="font-size:0.72rem;font-weight:400;">macOS / Windows</span></div>
+          <div class="pipeline-label">docker run myapp:1.0</div>
+        </div>
+        <div class="pipeline-arrow">&#8594;</div>
+        <div class="pipeline-stage">
+          <div class="pipeline-box image">myapp:1.0<br><span style="font-size:0.72rem;">Container Image</span></div>
+          <div class="pipeline-label">Built once, run anywhere</div>
+        </div>
+        <div class="pipeline-arrow">&#8594;</div>
+        <div class="pipeline-stage">
+          <div class="pipeline-box ci">CI Server<br><span style="font-size:0.72rem;font-weight:400;">GitHub Actions</span></div>
+          <div class="pipeline-label">docker run myapp:1.0</div>
+        </div>
+        <div class="pipeline-arrow">&#8594;</div>
+        <div class="pipeline-stage">
+          <div class="pipeline-box prod">Production<br><span style="font-size:0.72rem;font-weight:400;">Kubernetes / ECS</span></div>
+          <div class="pipeline-label">docker run myapp:1.0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> You already use Docker for Node.js services. The mechanics are identical — Dockerfile, docker build, docker run. Spring Boot adds JVM-specific nuances: larger base images, JVM memory model, longer startup time, and layered JAR optimization. This day is about the Spring Boot-specific decisions, not Docker fundamentals.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Docker Basics Recap</h2>
+    <p class="section-intro">A quick refresher on Docker concepts in the Spring Boot context. If you already use Docker for Node.js, this will map directly to what you know.</p>
+
+    <h3>Image vs Container</h3>
+    <p>An <strong>image</strong> is an immutable snapshot — a blueprint. A <strong>container</strong> is a running instance of that image. Multiple containers can run from one image simultaneously. When you push to a registry (Docker Hub, ECR, GCR), you push an image. When Kubernetes deploys your app, it creates containers from that image.</p>
+
+    <h3>Key Dockerfile Instructions</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Instruction</th><th>Purpose</th><th>Spring Boot Context</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>FROM</code></td><td>Base image to build on</td><td>eclipse-temurin:21-jre-alpine for runtime</td></tr>
+        <tr><td><code>WORKDIR</code></td><td>Set working directory</td><td>Typically <code>/app</code></td></tr>
+        <tr><td><code>COPY</code></td><td>Copy files from host to image</td><td>Copy JAR, or individual layer directories</td></tr>
+        <tr><td><code>RUN</code></td><td>Execute command during build</td><td>mvn package, jar extraction</td></tr>
+        <tr><td><code>EXPOSE</code></td><td>Document the port (metadata only)</td><td>8080 for Spring Boot default</td></tr>
+        <tr><td><code>ENTRYPOINT</code></td><td>Command run on container start</td><td><code>java -jar app.jar</code> or <code>JarLauncher</code></td></tr>
+        <tr><td><code>CMD</code></td><td>Default args to ENTRYPOINT</td><td>Can be overridden at runtime</td></tr>
+        <tr><td><code>USER</code></td><td>Switch to non-root user</td><td>Security best practice — always use</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Layer Caching</h3>
+    <p>Docker builds images in layers. Each instruction creates a new layer. Layers are cached — if a layer and all layers before it are unchanged, Docker reuses the cache. This is critical for build speed. The key rule: <strong>put things that change rarely at the top, things that change often at the bottom.</strong> Dependencies change rarely; your app code changes every commit.</p>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Naive Dockerfile (What Not to Do)</h2>
+    <p class="section-intro">The simplest possible Dockerfile looks reasonable until you measure it. Here is what most developers write first, and why it causes problems in production.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Dockerfile — Naive approach (avoid this)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-dockerfile">FROM openjdk:21
+COPY target/app.jar app.jar
+ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre>
+    </div>
+
+    <h3>Problems with This Approach</h3>
+    <div class="warning-list">
+      <div class="warning-item">
+        <strong>Huge image size (~500MB+)</strong>
+        openjdk:21 is a full JDK image. Production only needs the JRE. The JDK adds compiler tools, javadoc, header files, and other build-time artifacts that are dead weight at runtime. Use eclipse-temurin:21-jre-alpine instead.
+      </div>
+      <div class="warning-item">
+        <strong>No layer caching for dependencies</strong>
+        The COPY copies the entire fat JAR as one opaque blob. Every time you change a single line of application code, Docker must re-upload the entire JAR (often 60–150MB) to the registry. Dependencies (which change rarely) are baked inside and can't be cached separately.
+      </div>
+      <div class="warning-item">
+        <strong>No build reproducibility</strong>
+        This assumes you've already run <code>mvn package</code> on your local machine and the JAR is sitting in target/. In a fresh CI environment or after git clone, this Dockerfile cannot build the app — it just copies a pre-built file that may or may not exist.
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Multi-Stage Build (Recommended)</h2>
+    <p class="section-intro">Multi-stage builds solve all three problems: the final image contains only the JRE, dependencies are cached as separate layers, and the build is fully reproducible from source.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Dockerfile — Optimized multi-stage build<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-dockerfile"># ─── Stage 1: Build ───────────────────────────────────────────────────────────
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+
+# Copy pom.xml FIRST and download dependencies.
+# This layer is cached as long as pom.xml doesn't change —
+# even when you change application code, Maven doesn't re-download the internet.
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Now copy source and build. This layer busts only when src/ changes.
+COPY src ./src
+RUN mvn package -DskipTests
+
+# ─── Stage 2: Extract Spring Boot Layers ──────────────────────────────────────
+FROM eclipse-temurin:21-jre AS layers
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+# Spring Boot 2.3+ supports layertools: extracts JAR into 4 directories
+RUN java -Djarmode=layertools -jar app.jar extract
+
+# ─── Stage 3: Runtime ─────────────────────────────────────────────────────────
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+# Copy each layer directory separately so Docker can cache them individually.
+# dependencies/ changes RARELY  — cached across most builds
+# spring-boot-loader/ changes RARELY — only with Spring Boot upgrades
+# snapshot-dependencies/ changes SOMETIMES — when you add/update deps
+# application/ changes EVERY build — your code
+COPY --from=layers /app/dependencies/ ./
+COPY --from=layers /app/spring-boot-loader/ ./
+COPY --from=layers /app/snapshot-dependencies/ ./
+COPY --from=layers /app/application/ ./
+
+# Security: run as non-root user
+RUN addgroup -S appgroup &amp;&amp; adduser -S appuser -G appgroup
+USER appuser
+
+EXPOSE 8080
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]</code></pre>
+    </div>
+
+    <h3>How Spring Boot Layered JAR Works</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring Boot JAR Layers — Least to Most Frequently Changed</div>
+      <div class="layer-stack">
+        <div class="layer-item deps">dependencies/ <span class="layer-badge">~50MB — Changes rarely (when pom.xml changes)</span></div>
+        <div class="layer-item loader">spring-boot-loader/ <span class="layer-badge">~300KB — Changes only on Spring Boot upgrades</span></div>
+        <div class="layer-item snap">snapshot-dependencies/ <span class="layer-badge">~varies — SNAPSHOT deps during dev</span></div>
+        <div class="layer-item app">application/ <span class="layer-badge">~1–5MB — Changes every commit (your code)</span></div>
+      </div>
+      <p style="text-align:center;font-size:0.78rem;color:var(--gray-500);margin-top:16px;">Docker caches each layer independently. A code change only re-pushes the application/ layer.</p>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Result:</strong> Final image is ~200MB instead of ~500MB. After the first build, subsequent pushes only upload the <code>application/</code> layer — typically 1–5MB instead of the entire fat JAR. CI pipeline image push time drops from minutes to seconds.
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> This is exactly the same pattern as the Node.js multi-stage build where you first <code>COPY package.json</code> and run <code>npm install</code>, then <code>COPY . .</code>. The pom.xml plays the role of package.json. The layered JAR extraction is the Spring Boot equivalent of the node_modules layer cache — just more granular.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> Spring Boot Buildpacks (Zero Dockerfile)</h2>
+    <p class="section-intro">If writing and maintaining a Dockerfile feels like undifferentiated heavy lifting, Spring Boot offers Buildpacks: a single Maven command that produces an optimized, OCI-compliant container image with zero Dockerfile.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Build image with Buildpacks<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Build and produce a Docker image — no Dockerfile needed
+./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=myapp:latest
+
+# Run it
+docker run -p 8080:8080 myapp:latest
+
+# Configure image name in pom.xml instead
+# &lt;configuration&gt;
+#   &lt;image&gt;&lt;name&gt;myapp:${project.version}&lt;/name&gt;&lt;/image&gt;
+# &lt;/configuration&gt;</code></pre>
+    </div>
+
+    <h3>What Paketo Buildpacks Do Automatically</h3>
+    <p>Under the hood, Spring Boot uses <a href="https://paketo.io" target="_blank" rel="noopener" style="color:var(--green-dark);">Paketo Buildpacks</a> — the same buildpack ecosystem used by Heroku and Cloud Foundry.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Feature</th><th>Buildpacks</th><th>Custom Dockerfile</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Dockerfile required</td><td style="color:var(--green-dark);font-weight:700;">No</td><td>Yes</td></tr>
+        <tr><td>JVM memory calculator</td><td style="color:var(--green-dark);font-weight:700;">Automatic</td><td>Manual flags</td></tr>
+        <tr><td>Security patches</td><td style="color:var(--green-dark);font-weight:700;">Automatic (rebase)</td><td>Manual base image update</td></tr>
+        <tr><td>Layer optimization</td><td style="color:var(--green-dark);font-weight:700;">Built-in</td><td>Manual</td></tr>
+        <tr><td>Image size</td><td>~150MB</td><td>~200MB (with multi-stage)</td></tr>
+        <tr><td>Build speed</td><td>Slower (first time)</td><td>Faster with warm cache</td></tr>
+        <tr><td>Customizability</td><td>Limited</td><td style="color:var(--green-dark);font-weight:700;">Full control</td></tr>
+      </tbody>
+    </table>
+
+    <h3>When to Use Each</h3>
+    <p><strong>Buildpacks:</strong> Great for teams that want to standardize on a "just works" approach and don't need custom OS-level packages. Security teams appreciate the automatic OS patch rebase.</p>
+    <p><strong>Custom Dockerfile:</strong> Use when you need specific system packages (curl, openssl for health check scripts), custom USER/group IDs to match Kubernetes security policies, or very tight control over build steps and base image.</p>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> JVM Container Tuning</h2>
+    <p class="section-intro">Before Java 10, the JVM had no concept of container memory limits. It read total host RAM — potentially 256GB on a Kubernetes node — and allocated heap accordingly. A container with a 512MB limit would have the JVM try to use gigabytes of heap, get OOM-killed by the kernel, and the pod would crash-loop with confusing logs.</p>
+
+    <h3>Modern JVM is Container-Aware</h3>
+    <p>Java 10+ respects cgroup memory limits. Java 11+ has this enabled by default with <code>-XX:+UseContainerSupport</code>. But you still need to tune the percentage of container memory to allocate to the heap.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Dockerfile — Proper JVM container flags<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-dockerfile">ENTRYPOINT ["java", \
+  # Enabled by default in Java 11+, but explicit for clarity
+  "-XX:+UseContainerSupport", \
+  \
+  # Use 75% of container memory for heap.
+  # Leaves 25% for: OS, JVM overhead, Metaspace, thread stacks, native memory
+  "-XX:MaxRAMPercentage=75.0", \
+  \
+  # G1GC: default in Java 9+, good balance of throughput and pause times
+  "-XX:+UseG1GC", \
+  \
+  # Avoid /dev/random blocking on some Linux kernels (slow startup)
+  "-Djava.security.egd=file:/dev/./urandom", \
+  \
+  "-jar", "app.jar"]</code></pre>
+    </div>
+
+    <h3>Why 75% for MaxRAMPercentage?</h3>
+    <p>The JVM needs memory outside the heap for: Metaspace (class metadata), thread stacks (each thread uses ~256KB–1MB), JIT code cache, native memory allocations, and the OS itself. A common mistake is setting <code>-Xmx</code> to the full container limit — the JVM then needs memory for the above items, exceeds the container limit, and gets OOM-killed by the kernel rather than throwing a Java OutOfMemoryError.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">Wrong — Fixed heap = OOM killed by kernel</div>
+        <pre><code class="language-dockerfile"># Container limit: 512MB
+# JVM heap: 512MB
+# Other JVM memory: 100MB
+# Total: 612MB > 512MB limit
+# Result: kernel OOM kills the container
+ENTRYPOINT ["java", "-Xmx512m", "-jar", "app.jar"]</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">Right — Percentage = safe headroom</div>
+        <pre><code class="language-dockerfile"># Container limit: 512MB
+# JVM heap: 384MB (75%)
+# Other JVM memory: ~100MB
+# Total: ~484MB &lt; 512MB limit
+# Result: stable, predictable memory usage
+ENTRYPOINT ["java", \
+  "-XX:MaxRAMPercentage=75.0", \
+  "-jar", "app.jar"]</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Dev Startup Optimization:</strong> Add <code>-XX:TieredStopAtLevel=1</code> to your local development container startup. This disables the optimizing JIT compiler (C2), which reduces startup time by ~30–50%. Never use this in production — you lose the throughput benefits of JIT optimization.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Docker Compose for Full Stack</h2>
+    <p class="section-intro">Running your Spring Boot app in isolation is rarely enough. You need PostgreSQL, Redis, Kafka, and other services. Docker Compose orchestrates all of them with a single <code>docker compose up</code> command — a complete local environment identical to staging.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">docker-compose.yml — Full stack: App + PostgreSQL + Redis + Kafka<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      # Spring Boot maps UPPER_SNAKE_CASE env vars to spring.datasource.url, etc.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mydb
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      postgres:
+        condition: service_healthy    # Wait until postgres passes healthcheck
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mydb
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d mydb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:latest
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+volumes:
+  postgres_data:</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Service Discovery in Docker Compose:</strong> Services communicate using their service name as the hostname. Your app connects to <code>postgres:5432</code>, not <code>localhost:5432</code>. Docker Compose creates a private network and registers each service name as a DNS entry on that network. This is why the datasource URL uses <code>postgres</code> as the host.
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> Identical pattern to what you use for Node.js microservices. The only Spring Boot-specific entry is the environment variable naming convention — Spring Boot auto-converts <code>SPRING_DATASOURCE_URL</code> to <code>spring.datasource.url</code> (more on this in Section 9).
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Spring Boot Docker Best Practices</h2>
+    <p class="section-intro">Beyond image size and JVM flags, there are several production-readiness concerns specific to Spring Boot containerization.</p>
+
+    <h3>Run as Non-Root User</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Dockerfile — Non-root user (security requirement)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-dockerfile">FROM eclipse-temurin:21-jre-alpine
+
+# Create a group and user with a specific UID for Kubernetes pod security policies
+RUN addgroup -S appgroup &amp;&amp; adduser -S appuser -G appgroup -u 1001
+
+WORKDIR /app
+# Copy app files before switching user
+COPY --from=layers /app/dependencies/ ./
+COPY --from=layers /app/spring-boot-loader/ ./
+COPY --from=layers /app/snapshot-dependencies/ ./
+COPY --from=layers /app/application/ ./
+
+# Switch to non-root — all subsequent commands run as appuser
+USER 1001
+
+EXPOSE 8080
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]</code></pre>
+    </div>
+
+    <h3>Health Check with Actuator</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Enable health endpoint<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Docker Compose healthcheck uses this:
+# test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]</code></pre>
+    </div>
+
+    <h3>Graceful Shutdown</h3>
+    <p>When Kubernetes sends a SIGTERM to stop your pod, you need time to finish in-flight requests. Without graceful shutdown, active HTTP requests are dropped mid-response.</p>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Graceful shutdown<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">server:
+  shutdown: graceful   # Default is "immediate" — change this!
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s   # Wait up to 30s for active requests to finish</code></pre>
+    </div>
+
+    <h3>.dockerignore — Stop Copying Junk</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">.dockerignore<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash">target/
+.git/
+.idea/
+*.iml
+*.log
+node_modules/
+.env
+README.md</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Why .dockerignore matters:</strong> Without it, <code>COPY . .</code> sends your entire project — including the <code>target/</code> directory with compiled classes (hundreds of MB) and <code>.git/</code> with your entire commit history — to the Docker daemon. This massively bloats build context transfer time even before a single Dockerfile instruction runs.
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Environment Variables &amp; Profiles in Docker</h2>
+    <p class="section-intro">Spring Boot's environment variable binding is one of its most powerful features for containerized deployment. You do not need to bake environment-specific config into your image.</p>
+
+    <h3>How Spring Boot Maps Environment Variables</h3>
+    <p>Spring Boot uses "relaxed binding" — it converts environment variables to properties by lowercasing and replacing <code>_</code> with <code>.</code>. This means any property in your <code>application.yml</code> can be overridden by an environment variable:</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Environment Variable</th><th>Maps to Property</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>SPRING_DATASOURCE_URL</code></td><td><code>spring.datasource.url</code></td></tr>
+        <tr><td><code>SPRING_DATASOURCE_USERNAME</code></td><td><code>spring.datasource.username</code></td></tr>
+        <tr><td><code>SPRING_DATA_REDIS_HOST</code></td><td><code>spring.data.redis.host</code></td></tr>
+        <tr><td><code>SPRING_KAFKA_BOOTSTRAP_SERVERS</code></td><td><code>spring.kafka.bootstrap-servers</code></td></tr>
+        <tr><td><code>SERVER_PORT</code></td><td><code>server.port</code></td></tr>
+        <tr><td><code>SPRING_PROFILES_ACTIVE</code></td><td><code>spring.profiles.active</code></td></tr>
+        <tr><td><code>MY_APP_API_KEY</code></td><td><code>my.app.api-key</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Profile Activation</h3>
+    <p>Activate environment-specific profiles via environment variable — no need to rebuild the image:</p>
+    <div class="code-block-wrap">
+      <div class="code-label">docker-compose.yml — Profile activation<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">environment:
+  SPRING_PROFILES_ACTIVE: prod    # Loads application-prod.yml
+
+# Or via CLI:
+# docker run -e SPRING_PROFILES_ACTIVE=prod myapp:latest</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> This is equivalent to <code>NODE_ENV=production</code> but more powerful — every configuration property in your app can be overridden via environment variables without changing code or config files. This is the 12-Factor App methodology that Spring Boot supports natively.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Image Size Optimization</h2>
+    <p class="section-intro">Image size affects pull time (cold starts, scaling events), registry storage costs, and attack surface. Here is how the main approaches compare.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr><th>Approach</th><th>Image Size</th><th>Build Time</th><th>Rebuild Speed</th><th>Complexity</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Fat JAR (naive)</td>
+          <td class="size-bad">~500MB+</td>
+          <td>Fast (local)</td>
+          <td class="size-bad">Slow (full JAR re-push)</td>
+          <td>None</td>
+        </tr>
+        <tr>
+          <td>Multi-stage layered</td>
+          <td class="size-ok">~200MB</td>
+          <td>Moderate</td>
+          <td class="size-best">Fast (only app layer)</td>
+          <td>Moderate</td>
+        </tr>
+        <tr>
+          <td>Buildpacks</td>
+          <td class="size-ok">~150MB</td>
+          <td>Slow (first build)</td>
+          <td class="size-best">Fast (layer cache)</td>
+          <td>Low</td>
+        </tr>
+        <tr>
+          <td>GraalVM Native</td>
+          <td class="size-best">~60MB</td>
+          <td class="size-bad">Very slow (5–15 min)</td>
+          <td class="size-bad">Slow (full recompile)</td>
+          <td>High</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>Recommended default:</strong> Multi-stage layered build for most teams. Gives the best balance of image size, rebuild speed, and control. Move to Buildpacks if your team wants zero Dockerfile maintenance. Consider GraalVM Native only for serverless or edge deployments where cold start time is critical.
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> GraalVM Native Image (Brief)</h2>
+    <p class="section-intro">GraalVM Native Image is ahead-of-time (AOT) compilation — it compiles your Java application to a standalone native binary at build time, eliminating the JVM at runtime entirely.</p>
+
+    <h3>What You Get</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Metric</th><th>JVM (JIT)</th><th>GraalVM Native</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Image size</td><td>~200MB</td><td class="size-best">~60MB</td></tr>
+        <tr><td>Startup time</td><td>2–10 seconds</td><td class="size-best">&lt;100ms</td></tr>
+        <tr><td>Memory footprint</td><td>200–500MB heap</td><td class="size-best">30–100MB RSS</td></tr>
+        <tr><td>Peak throughput</td><td class="size-best">Higher (JIT optimizes hot paths)</td><td>Lower (no JIT)</td></tr>
+        <tr><td>Build time</td><td>~30s</td><td class="size-bad">5–15 minutes</td></tr>
+        <tr><td>Reflection support</td><td>Full</td><td class="size-bad">Limited (requires hints)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Spring Boot 3 Native Support</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">bash — Build native image with Spring Boot 3<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-bash"># Requires GraalVM 21 installed locally
+./mvnw -Pnative native:compile
+
+# Or build native container image (no local GraalVM needed)
+./mvnw -Pnative spring-boot:build-image</code></pre>
+    </div>
+
+    <p>Spring Boot 3 has first-class native support — Spring Framework 6 provides AOT processing hints for its own reflection and proxy usage. Most Spring Boot applications compile to native without code changes. However, third-party libraries that use reflection heavily (e.g., certain serialization libraries) may require additional hints configuration.</p>
+
+    <div class="info-box warning">
+      <strong>Trade-off Summary:</strong> Native images are ideal for serverless (AWS Lambda), edge computing, or microservices with very high scaling frequency where cold start time matters. For long-running services, the JVM's JIT compiler usually provides higher sustained throughput than native. Use native when container pull + startup time is a KPI, not as a default.
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Common Mistakes</h2>
+    <p class="section-intro">These are the containerization mistakes seen most frequently in Spring Boot production incidents.</p>
+
+    <div class="warning-list">
+      <div class="warning-item">
+        <strong>Running as root in the container</strong>
+        Default Docker containers run as root (UID 0). If a process escapes the container, it has root on the host. Most Kubernetes clusters enforce non-root via PodSecurityPolicy or PodSecurityAdmission. Always add <code>USER 1001</code> (or equivalent) to your Dockerfile.
+      </div>
+      <div class="warning-item">
+        <strong>Not setting MaxRAMPercentage (JVM takes too much memory)</strong>
+        Without <code>-XX:MaxRAMPercentage</code>, the JVM defaults to 25% of detected memory — which is cgroup-aware but conservative. More commonly, teams add <code>-Xmx</code> equal to the container limit, leaving no headroom for Metaspace, thread stacks, and native memory. The result is OOM kills that look like mysterious pod crashes.
+      </div>
+      <div class="warning-item">
+        <strong>Not using depends_on with healthcheck (app starts before DB is ready)</strong>
+        <code>depends_on</code> without a <code>condition: service_healthy</code> only waits for the container to start — not for PostgreSQL to be accepting connections. Spring Boot tries to connect, fails, and crashes. The container restarts, and maybe PostgreSQL is ready by then. Add a healthcheck and use <code>condition: service_healthy</code>.
+      </div>
+      <div class="warning-item">
+        <strong>Copying the entire project instead of just the JAR</strong>
+        <code>COPY . .</code> in a single-stage Dockerfile copies your entire project root into the image, including source files, IDE configs, test data, and whatever else is in your repo. Use a multi-stage build so only the compiled artifact reaches the final image.
+      </div>
+      <div class="warning-item">
+        <strong>Missing .dockerignore (copies target/ and node_modules/)</strong>
+        Without .dockerignore, the Docker build context includes your <code>target/</code> directory (compiled classes, the fat JAR itself — hundreds of MB) and anything else in the project root. This slows build context transfer, inflates layer caches, and can include secrets from .env files. Always create .dockerignore first.
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Multi-Stage Dockerfile (25 min)</div>
+        <div class="task-title">Write and build a multi-stage layered Dockerfile for your Spring Boot application.</div>
+        <div class="task-desc">Create the 3-stage Dockerfile from Section 4. Run <code>docker build -t myapp:v1 .</code> and note the image size. Then change one line of application code and rebuild — observe which layers are cached (all dependency layers should show "CACHED") and how fast the rebuild is. Compare the final image size to the fat JAR approach.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Docker Compose Full Stack (25 min)</div>
+        <div class="task-title">Create a docker-compose.yml that runs your app alongside PostgreSQL and Redis.</div>
+        <div class="task-desc">Use the compose file from Section 7. Add the PostgreSQL healthcheck so your app waits for the DB to be ready. Set <code>SPRING_DATASOURCE_URL</code> to use the postgres service name. Run <code>docker compose up</code> and verify your app connects to the DB correctly by hitting an API endpoint that queries the database. Test that <code>docker compose down -v</code> cleans up volumes, and <code>docker compose up</code> brings everything back to a fresh state.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — JVM Container Flags (10 min)</div>
+        <div class="task-title">Verify JVM memory behaviour with and without MaxRAMPercentage.</div>
+        <div class="task-desc">Run your container with <code>--memory=512m</code> to set a 512MB container limit. First run without <code>-XX:MaxRAMPercentage</code> and check what heap size the JVM reports by hitting <code>/actuator/metrics/jvm.memory.max</code>. Then add <code>-XX:MaxRAMPercentage=75.0</code> and compare. You should see the heap is now capped at ~384MB, leaving safe headroom.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW Q&A -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you optimize a Spring Boot Docker image size?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          There are several layers of optimization, applied progressively:<br><br>
+          <strong>1. Use a JRE base image, not JDK.</strong> Switch from <code>openjdk:21</code> (full JDK, ~500MB) to <code>eclipse-temurin:21-jre-alpine</code> (~180MB). The JDK includes compiler tooling that is not needed at runtime.<br><br>
+          <strong>2. Use multi-stage builds.</strong> The build stage uses a Maven image with the full JDK. The final stage only contains the JRE and the application layers. Source code, Maven dependencies (.m2 cache), and build tools never reach the final image.<br><br>
+          <strong>3. Exploit Spring Boot's layered JAR.</strong> Extract the fat JAR into four layers (dependencies, spring-boot-loader, snapshot-dependencies, application) and COPY each separately. Dependencies (~50MB) only change when pom.xml changes, so they're cached across code changes. Only the application layer (~1-5MB) changes each build, making registry pushes fast.<br><br>
+          <strong>4. Add a .dockerignore file.</strong> Prevents target/, .git/, and .env files from entering the build context.<br><br>
+          <strong>Alternatively,</strong> use Spring Boot Buildpacks (<code>./mvnw spring-boot:build-image</code>) for ~150MB images with automatic optimization and no Dockerfile required. For extreme size reduction, GraalVM Native Image produces ~60MB binaries but has a very slow build time and reflection limitations.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is a multi-stage Docker build and why is it useful?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          A multi-stage build uses multiple <code>FROM</code> instructions in a single Dockerfile, where each stage produces intermediate artifacts that can be selectively copied into later stages. Only the final stage becomes the image that gets pushed to a registry and run in production.<br><br>
+          <strong>Why it's useful for Spring Boot:</strong><br>
+          — The build stage uses a large Maven + JDK image (~600MB) to compile and package the application. This image is discarded after the build.<br>
+          — An intermediate stage uses layertools to extract the fat JAR into separate dependency layers.<br>
+          — The final stage starts from a minimal JRE alpine image (~180MB) and only copies the extracted layers. It contains no build tools, no source code, no Maven cache, no JDK — just the JRE and your app.<br><br>
+          The result is a production image that is 60–70% smaller than a single-stage build, is reproducible (doesn't depend on a pre-built JAR on the developer's machine), and has proper layer caching so incremental rebuilds only push the changed layers.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How does the JVM handle memory limits in containers?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Before Java 10, the JVM read the host machine's total RAM via <code>/proc/meminfo</code> and ignored cgroup memory limits. A container running on a 256GB Kubernetes node would see 256GB of available memory and attempt to allocate heap accordingly, almost immediately exceeding the container's memory limit and being OOM-killed by the kernel.<br><br>
+          <strong>Java 10+ and container support:</strong> The JVM gained cgroup awareness. Java 11+ enables <code>-XX:+UseContainerSupport</code> by default, which reads memory limits from cgroup files (<code>/sys/fs/cgroup/memory/memory.limit_in_bytes</code>) instead of the host's total RAM.<br><br>
+          <strong>Best practice configuration:</strong> Use <code>-XX:MaxRAMPercentage=75.0</code> instead of a fixed <code>-Xmx</code>. This tells the JVM to use 75% of the detected container memory for heap. The remaining 25% is left for Metaspace (class metadata), thread stacks (~256KB–1MB per thread), JIT code cache, and OS overhead. Setting <code>-Xmx</code> to the full container limit leaves no room for these and results in kernel OOM kills that appear as mysterious pod restarts.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is Spring Boot's layered JAR feature?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Spring Boot 2.3+ includes a layertools mode that allows a fat JAR to be extracted into discrete directories based on how frequently the content changes. The four standard layers are:<br><br>
+          <strong>dependencies/</strong> — Third-party library JARs from Maven Central. Changes only when pom.xml dependencies change.<br>
+          <strong>spring-boot-loader/</strong> — The Spring Boot JAR launcher code. Changes only on Spring Boot version upgrades.<br>
+          <strong>snapshot-dependencies/</strong> — SNAPSHOT dependencies. Changes during active development when using snapshots.<br>
+          <strong>application/</strong> — Your compiled classes, application.yml, templates, and static resources. Changes on every code commit.<br><br>
+          In a Dockerfile, each directory is copied with a separate COPY instruction. Docker caches each as a separate layer. When you push a code change, only the <code>application/</code> layer (typically 1–5MB) needs to be pushed to the registry — not the entire 60–150MB fat JAR. This dramatically speeds up CI/CD pipelines and reduces registry storage costs.<br><br>
+          To extract: <code>java -Djarmode=layertools -jar app.jar extract</code>
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between Docker Compose depends_on and healthcheck?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>depends_on</strong> controls the startup order of services. Without a condition, <code>depends_on: postgres</code> only waits for the PostgreSQL container to start — it does not wait for PostgreSQL to be ready to accept connections. The database process takes several seconds to initialize after the container starts. If your Spring Boot app starts during this window, it attempts to connect, fails, and may crash.<br><br>
+          <strong>healthcheck</strong> defines a command that Docker runs repeatedly against a container to determine if it's healthy. For PostgreSQL, <code>pg_isready -U user -d mydb</code> returns success only when PostgreSQL is actually accepting connections.<br><br>
+          <strong>Combining them correctly:</strong><br>
+          <code>depends_on: postgres: condition: service_healthy</code><br><br>
+          This tells Docker Compose: "Before starting the app service, wait until the postgres service passes its healthcheck." The app container won't start until <code>pg_isready</code> returns a success status. This eliminates the race condition between application startup and database readiness — a very common source of "container keeps restarting" issues in Docker Compose environments.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day23.html" class="bottom-btn">&#8592; Day 23</a>
+    <a href="day25.html" class="bottom-btn next">Day 25: Performance Tuning &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-docker.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

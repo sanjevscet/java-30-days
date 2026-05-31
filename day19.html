@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 19 — Messaging: Kafka &amp; RabbitMQ | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-header.kafka { background: #1a3a1a; color: #a8e063; }
+    .compare-header.rabbit { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Messaging flow diagram */
+    .msg-flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; justify-content: center; }
+    .msg-service { border-radius: 10px; padding: 12px 18px; text-align: center; font-size: 0.82rem; font-weight: 700; min-width: 100px; }
+    .msg-service.producer { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .msg-service.broker { background: #1a3a1a; color: #a8e063; border: 2px solid #4a7c22; min-width: 130px; }
+    .msg-service.consumer { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .msg-service.dead { background: var(--red-light); border: 2px solid var(--red); color: var(--red); }
+    .msg-arrow { font-size: 1.4rem; color: var(--gray-500); padding: 0 8px; }
+    .msg-label { font-size: 0.65rem; color: var(--gray-500); text-align: center; margin-top: 4px; }
+
+    /* Kafka partition diagram */
+    .partition-row { display: flex; gap: 0; align-items: stretch; margin-bottom: 8px; }
+    .partition-label { width: 100px; font-size: 0.75rem; font-weight: 700; color: var(--gray-700); display: flex; align-items: center; flex-shrink: 0; }
+    .partition-offset { height: 34px; min-width: 44px; border: 1px solid var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; }
+    .partition-offset.filled { background: #1a3a1a; color: #a8e063; border-color: #1a3a1a; }
+    .partition-offset.empty { background: var(--gray-50); color: var(--gray-500); }
+
+    /* RabbitMQ exchange diagram */
+    .exchange-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .exchange-box { border-radius: 10px; padding: 14px; text-align: center; }
+    .exchange-box.direct { background: var(--blue-light); border: 2px solid var(--blue); }
+    .exchange-box.topic { background: var(--green-light); border: 2px solid var(--green); }
+    .exchange-box.fanout { background: var(--orange-light); border: 2px solid var(--orange); }
+    .exchange-box.headers { background: var(--yellow-light); border: 2px solid var(--yellow); }
+    .exchange-type { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .exchange-type.direct { color: var(--blue); }
+    .exchange-type.topic { color: var(--green-dark); }
+    .exchange-type.fanout { color: var(--orange); }
+    .exchange-type.headers { color: #92400e; }
+    .exchange-desc { font-size: 0.75rem; color: var(--gray-700); }
+
+    /* Mistake boxes */
+    .mistake-list { display: flex; flex-direction: column; gap: 12px; }
+    .mistake-item { background: var(--red-light); border-left: 4px solid var(--red); border-radius: 8px; padding: 14px 18px; }
+    .mistake-item strong { color: var(--red); display: block; margin-bottom: 4px; font-size: 0.88rem; }
+    .mistake-item p { font-size: 0.83rem; margin: 0; }
+
+    /* Outbox diagram */
+    .outbox-step { background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 10px 20px; font-size: 0.82rem; font-weight: 600; color: var(--blue); text-align: center; min-width: 200px; }
+    .outbox-step.db { background: var(--orange-light); border-color: var(--orange); color: var(--orange); }
+    .outbox-step.kafka { background: #1a3a1a; border-color: #4a7c22; color: #a8e063; }
+    .outbox-connector { width: 2px; height: 18px; background: var(--gray-200); margin: 0 auto; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 19 of 30</span>
+  <div class="nav-right">
+    <a href="day18.html" class="nav-btn">&#8592; Day 18</a>
+    <a href="day20.html" class="nav-btn">Day 20 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 4: Advanced Spring Boot &bull; Day 19</div>
+  <h1>Messaging: Kafka &amp; RabbitMQ</h1>
+  <div class="hero-sub">Decouple services with event-driven messaging and build resilient distributed systems</div>
+  <div class="hero-meta">
+    <span class="hero-tag">120 min</span>
+    <span class="hero-tag">Apache Kafka</span>
+    <span class="hero-tag">RabbitMQ</span>
+    <span class="hero-tag">@KafkaListener</span>
+    <span class="hero-tag">Outbox Pattern</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Why event-driven messaging decouples and strengthens services</li>
+      <li>When to choose Kafka vs RabbitMQ</li>
+      <li>Publish and consume Kafka messages with Spring Kafka</li>
+      <li>Understand Kafka topics, partitions, offsets, and consumer groups</li>
+      <li>Handle Kafka consumer errors with DLT and exponential backoff</li>
+      <li>Configure RabbitMQ exchanges, queues, and bindings</li>
+      <li>Implement Dead Letter Queues in RabbitMQ</li>
+      <li>Make consumers idempotent to handle at-least-once delivery</li>
+      <li>Solve the dual-write problem with the Transactional Outbox Pattern</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Messaging? Decoupling Services</h2>
+    <p class="section-intro">Imagine an e-commerce system. When a user places an order, you need to: charge the payment, update inventory, send a confirmation email, notify the warehouse, update loyalty points, and trigger fraud detection. If you call each service synchronously in sequence, the HTTP request blocks for seconds, any one failure brings down the whole flow, and adding a new step requires modifying the order service.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Synchronous Chain (Fragile) vs Event-Driven (Resilient)</div>
+
+      <div style="margin-bottom: 24px;">
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--red); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">Synchronous — Tightly Coupled (Fragile)</div>
+        <div style="display: flex; align-items: center; gap: 0; flex-wrap: wrap; gap: 4px;">
+          <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 10px 12px; font-size: 0.75rem; font-weight: 700; color: var(--blue); text-align: center;">Order<br>Service</div>
+          <div style="font-size: 0.9rem; color: var(--gray-500); padding: 0 4px;">&#8594;</div>
+          <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 8px; padding: 10px 12px; font-size: 0.75rem; font-weight: 700; color: var(--red); text-align: center;">Payment<br>Service</div>
+          <div style="font-size: 0.9rem; color: var(--gray-500); padding: 0 4px;">&#8594;</div>
+          <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 8px; padding: 10px 12px; font-size: 0.75rem; font-weight: 700; color: var(--red); text-align: center;">Inventory<br>Service</div>
+          <div style="font-size: 0.9rem; color: var(--gray-500); padding: 0 4px;">&#8594;</div>
+          <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 8px; padding: 10px 12px; font-size: 0.75rem; font-weight: 700; color: var(--red); text-align: center;">Email<br>Service</div>
+        </div>
+        <div style="font-size: 0.78rem; color: var(--red); margin-top: 8px;">If Email Service is down, the entire order fails. Response time = sum of all service calls. Adding a new step requires changing Order Service.</div>
+      </div>
+
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--green-dark); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">Event-Driven — Loosely Coupled (Resilient)</div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;">
+          <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 12px 16px; font-size: 0.78rem; font-weight: 700; color: var(--blue); text-align: center;">Order Service<br><span style="font-weight: 400; font-size: 0.7rem;">publishes event</span></div>
+          <div style="font-size: 1.2rem; color: var(--gray-500);">&#8594;</div>
+          <div style="background: #1a3a1a; border-radius: 8px; padding: 12px 16px; font-size: 0.78rem; font-weight: 700; color: #a8e063; text-align: center;">Kafka / RabbitMQ<br><span style="font-weight: 400; font-size: 0.7rem; color: rgba(255,255,255,0.7);">order.placed event</span></div>
+          <div style="font-size: 1.2rem; color: var(--gray-500);">&#8594;</div>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 6px; padding: 6px 12px; font-size: 0.73rem; font-weight: 700; color: var(--green-dark);">Payment Consumer</div>
+            <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 6px; padding: 6px 12px; font-size: 0.73rem; font-weight: 700; color: var(--green-dark);">Email Consumer</div>
+            <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 6px; padding: 6px 12px; font-size: 0.73rem; font-weight: 700; color: var(--green-dark);">Inventory Consumer</div>
+          </div>
+        </div>
+        <div style="font-size: 0.78rem; color: var(--green-dark); margin-top: 8px; text-align: center;">Order Service is fast (just publishes). Each consumer processes independently. Email Service down? Event waits in queue. Adding new steps? Just add a new consumer — no changes to Order Service.</div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> You already know this pattern. Node.js EventEmitter is local in-process messaging. Bull/BullMQ queues backed by Redis are async job queues. Libraries like <code>kafkajs</code>, <code>amqplib</code>, and <code>node-amqplib</code> give Node.js access to the same Kafka and RabbitMQ brokers you will use today. The concept is identical; Spring Kafka and Spring AMQP are the Spring Boot equivalents.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Kafka vs RabbitMQ — When to Choose Each</h2>
+    <p class="section-intro">Both are message brokers but with fundamentally different architectures and different sweet spots. Choosing the wrong one is a painful mistake to fix later.</p>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Dimension</th>
+          <th>Apache Kafka</th>
+          <th>RabbitMQ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Architecture</strong></td>
+          <td>Distributed log. Messages are written sequentially to partitions and retained for a configurable period.</td>
+          <td>Traditional message broker. Messages are routed through exchanges to queues and deleted on acknowledgement.</td>
+        </tr>
+        <tr>
+          <td><strong>Throughput</strong></td>
+          <td>Extremely high. Millions of messages/second. Designed for streaming.</td>
+          <td>High but lower. Tens to hundreds of thousands/second. Designed for routing.</td>
+        </tr>
+        <tr>
+          <td><strong>Message Replay</strong></td>
+          <td>Yes. Any consumer can re-read from any offset at any time (within retention period).</td>
+          <td>No. Messages are deleted after ACK. Must implement your own replay mechanism.</td>
+        </tr>
+        <tr>
+          <td><strong>Message Ordering</strong></td>
+          <td>Guaranteed within a partition. Not across partitions.</td>
+          <td>Guaranteed within a single queue (with caveats for priority queues).</td>
+        </tr>
+        <tr>
+          <td><strong>Routing</strong></td>
+          <td>Topic-based. Consumers subscribe to topics.</td>
+          <td>Powerful routing via exchanges: direct, topic (wildcard), fanout, headers.</td>
+        </tr>
+        <tr>
+          <td><strong>Consumer Groups</strong></td>
+          <td>Native support. Group members share partitions for load balancing.</td>
+          <td>Multiple consumers on one queue compete for messages (equivalent behavior).</td>
+        </tr>
+        <tr>
+          <td><strong>Message TTL / Expiry</strong></td>
+          <td>Retention is time-based or size-based at the topic level.</td>
+          <td>Per-message or per-queue TTL. Fine-grained expiry.</td>
+        </tr>
+        <tr>
+          <td><strong>Best For</strong></td>
+          <td>Event streaming, audit logs, analytics pipelines, event sourcing, high-volume activity feeds.</td>
+          <td>Task queues, RPC, complex routing, priority queues, work distribution between services.</td>
+        </tr>
+        <tr>
+          <td><strong>Node.js Library</strong></td>
+          <td><code>kafkajs</code></td>
+          <td><code>amqplib</code>, <code>node-amqplib</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>The Simple Rule:</strong> If you need replay, high throughput, or event streaming — use Kafka. If you need complex routing, priority queues, per-message expiry, or a traditional job/task queue — use RabbitMQ. If you are a small team and don't need Kafka's scale, start with RabbitMQ — it is simpler to operate.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Apache Kafka with Spring Boot</h2>
+    <p class="section-intro">Spring Kafka (part of the Spring ecosystem, not Spring Boot itself) provides KafkaTemplate for publishing and @KafkaListener for consuming. It auto-configures from application.yml properties when spring-kafka is on the classpath.</p>
+
+    <h3>Docker Compose Setup</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">docker-compose.yml — Zookeeper + Kafka + Kafka UI<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">version: '3.8'
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    depends_on: [zookeeper]
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    depends_on: [kafka]
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092</code></pre>
+    </div>
+
+    <h3>Maven Dependency</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Spring Kafka<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.kafka&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-kafka&lt;/artifactId&gt;
+    &lt;!-- Version managed by Spring Boot BOM --&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <h3>application.yml Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Kafka Configuration<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+    consumer:
+      group-id: my-app-group
+      auto-offset-reset: earliest    # start from beginning if no committed offset
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.example.events"  # security: only deserialize these packages</code></pre>
+    </div>
+
+    <h3>Complete Example: User Registration Event Flow</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserRegisteredEvent.java (record)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Java record — immutable DTO, perfect for events
+public record UserRegisteredEvent(
+    Long userId,
+    String email,
+    String name,
+    LocalDateTime registeredAt
+) {}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserService.java — Publishing to Kafka<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class UserService {
+
+    @Autowired
+    private KafkaTemplate&lt;String, UserRegisteredEvent&gt; kafkaTemplate;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Transactional
+    public User register(RegisterRequest req) {
+        User user = new User(req.name(), req.email());
+        user = userRepository.save(user);
+
+        // Publish event to Kafka topic
+        // Key = user ID (ensures all events for same user go to same partition)
+        UserRegisteredEvent event = new UserRegisteredEvent(
+            user.getId(),
+            user.getEmail(),
+            user.getName(),
+            LocalDateTime.now()
+        );
+
+        kafkaTemplate.send("user-registered", user.getId().toString(), event);
+        // Note: this is sent OUTSIDE the DB transaction.
+        // See Section 11 for the dual-write problem and Outbox Pattern.
+
+        log.info("Published UserRegisteredEvent for userId={}", user.getId());
+        return user;
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — EmailConsumer.java — Consuming from Kafka<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class EmailConsumer {
+
+    @Autowired
+    private EmailService emailService;
+
+    // groupId = "email-service" — this consumer group gets all user-registered messages
+    // If you run multiple instances, each instance gets different partitions (load balanced)
+    @KafkaListener(topics = "user-registered", groupId = "email-service")
+    public void handleUserRegistered(UserRegisteredEvent event,
+                                     @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
+                                     @Header(KafkaHeaders.OFFSET) long offset) {
+        log.info("Received event for userId={} from partition={} offset={}",
+            event.userId(), partition, offset);
+        emailService.sendWelcomeEmail(event.email(), event.name());
+        // Spring Kafka auto-commits offset after this method returns successfully
+    }
+}
+
+// A second consumer group — same topic, independent offset tracking
+@Component
+public class LoyaltyConsumer {
+
+    @KafkaListener(topics = "user-registered", groupId = "loyalty-service")
+    public void handleUserRegistered(UserRegisteredEvent event) {
+        loyaltyService.createAccount(event.userId());
+        // This group has its own offset pointer — reads the same messages independently
+    }
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — kafkajs</div>
+        <pre><code class="language-javascript">const { Kafka } = require('kafkajs');
+const kafka = new Kafka({ brokers: ['localhost:9092'] });
+
+// Producer
+const producer = kafka.producer();
+await producer.connect();
+await producer.send({
+  topic: 'user-registered',
+  messages: [{
+    key: String(user.id),
+    value: JSON.stringify(event)
+  }]
+});
+
+// Consumer
+const consumer = kafka.consumer({
+  groupId: 'email-service'
+});
+await consumer.connect();
+await consumer.subscribe({ topic: 'user-registered' });
+await consumer.run({
+  eachMessage: async ({ message }) => {
+    const event = JSON.parse(message.value.toString());
+    await emailService.sendWelcome(event.email);
+  }
+});</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring Kafka</div>
+        <pre><code class="language-java">// Spring handles connect/disconnect lifecycle.
+// KafkaTemplate = Spring-managed producer.
+// @KafkaListener = Spring-managed consumer.
+// JSON serialization/deserialization is automatic
+// (configured in application.yml).
+
+// Producer:
+kafkaTemplate.send("user-registered",
+    user.getId().toString(), event);
+
+// Consumer:
+@KafkaListener(
+    topics = "user-registered",
+    groupId = "email-service"
+)
+public void handle(UserRegisteredEvent event) {
+    emailService.sendWelcomeEmail(event.email());
+    // Offset committed automatically on success
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> Kafka Topics, Partitions &amp; Consumer Groups</h2>
+    <p class="section-intro">Topics, partitions, and consumer groups are the core concepts that make Kafka scalable. Understanding them is essential for writing correct Kafka code and for interviews.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Topic "user-registered" — 3 Partitions, 2 Consumer Group Instances</div>
+
+      <div style="margin-bottom: 20px;">
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">Topic Partitions (each is an ordered, immutable log)</div>
+
+        <div class="partition-row">
+          <div class="partition-label">Partition 0</div>
+          <div class="partition-offset filled">msg0</div>
+          <div class="partition-offset filled">msg3</div>
+          <div class="partition-offset filled">msg6</div>
+          <div class="partition-offset empty">offset 3 &rarr;</div>
+        </div>
+        <div class="partition-row">
+          <div class="partition-label">Partition 1</div>
+          <div class="partition-offset filled">msg1</div>
+          <div class="partition-offset filled">msg4</div>
+          <div class="partition-offset empty">offset 2 &rarr;</div>
+        </div>
+        <div class="partition-row">
+          <div class="partition-label">Partition 2</div>
+          <div class="partition-offset filled">msg2</div>
+          <div class="partition-offset filled">msg5</div>
+          <div class="partition-offset filled">msg7</div>
+          <div class="partition-offset empty">offset 3 &rarr;</div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 0.8rem;">
+        <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 10px; padding: 14px;">
+          <div style="font-weight: 800; color: var(--blue); margin-bottom: 6px;">Consumer Group "email-service"</div>
+          <div style="margin-bottom: 4px;">Instance 1 &rarr; reads Partition 0 + 1</div>
+          <div>Instance 2 &rarr; reads Partition 2</div>
+          <div style="font-size: 0.72rem; color: var(--gray-500); margin-top: 6px;">Each partition assigned to exactly one instance. Kafka balances on add/remove.</div>
+        </div>
+        <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 10px; padding: 14px;">
+          <div style="font-weight: 800; color: var(--green-dark); margin-bottom: 6px;">Consumer Group "loyalty-service"</div>
+          <div style="margin-bottom: 4px;">Instance 1 &rarr; reads all 3 partitions</div>
+          <div style="font-size: 0.72rem; color: var(--gray-500); margin-top: 6px;">Independent offset tracking. Reads same messages as email-service, completely separately.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Key Concepts</h3>
+    <table class="styled-table">
+      <thead>
+        <tr><th>Concept</th><th>Explanation</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Partition Key</strong></td><td>When you provide a key (e.g., userId), Kafka hashes it to determine which partition the message goes to. All messages with the same key go to the same partition — guaranteeing order for that key.</td></tr>
+        <tr><td><strong>Offset</strong></td><td>A sequential integer ID for each message within a partition. Consumers track which offset they have processed (committed offset). After restart, the consumer resumes from its committed offset.</td></tr>
+        <tr><td><strong>Consumer Group</strong></td><td>A named group of consumer instances that collectively read a topic. Kafka assigns each partition to exactly one instance in the group, distributing load. Different groups are completely independent.</td></tr>
+        <tr><td><strong>Rebalancing</strong></td><td>When a consumer joins or leaves a group, Kafka reassigns partitions. During rebalancing, consumption pauses briefly. Minimize disruption by using static group membership.</td></tr>
+        <tr><td><strong>Retention</strong></td><td>Messages are retained for a configurable period (e.g., 7 days) regardless of whether they have been consumed. This enables replay: a new consumer can read from offset 0 and process all historical messages.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Creating a Topic Programmatically<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class KafkaTopicConfig {
+
+    @Bean
+    public NewTopic userRegisteredTopic() {
+        return TopicBuilder.name("user-registered")
+            .partitions(3)       // 3 partitions = up to 3 parallel consumers per group
+            .replicas(1)         // 1 replica (dev); use 3 in production
+            .build();
+    }
+
+    @Bean
+    public NewTopic userRegisteredDlt() {
+        return TopicBuilder.name("user-registered.DLT")  // Dead Letter Topic
+            .partitions(1)
+            .replicas(1)
+            .build();
+    }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> Kafka Error Handling — DLT and Exponential Backoff</h2>
+    <p class="section-intro">When a consumer throws an exception, Kafka does not automatically retry with backoff or route to a dead letter topic. You must configure a DefaultErrorHandler. Without it, a single bad message can halt consumption of an entire partition forever.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — DefaultErrorHandler with DLT and Exponential Backoff<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class KafkaConsumerConfig {
+
+    @Bean
+    public DefaultErrorHandler kafkaErrorHandler(
+            KafkaTemplate&lt;Object, Object&gt; template) {
+
+        // Failed messages go to topic-name.DLT after all retries exhausted
+        DeadLetterPublishingRecoverer recoverer =
+            new DeadLetterPublishingRecoverer(template,
+                (record, ex) -> new TopicPartition(
+                    record.topic() + ".DLT", record.partition()
+                )
+            );
+
+        // Retry with exponential backoff:
+        // 1st retry after 1s, 2nd after 2s, 3rd after 4s... up to 30s total
+        ExponentialBackOff backOff = new ExponentialBackOff(1000L, 2.0);
+        backOff.setMaxElapsedTime(30000L);  // give up after 30s total
+
+        DefaultErrorHandler errorHandler =
+            new DefaultErrorHandler(recoverer, backOff);
+
+        // Don't retry deserialization errors — they will never succeed
+        errorHandler.addNotRetryableExceptions(
+            JsonParseException.class,
+            DeserializationException.class
+        );
+
+        return errorHandler;
+    }
+}
+
+// Register it on the listener container factory:
+@Bean
+public ConcurrentKafkaListenerContainerFactory&lt;String, Object&gt; kafkaListenerContainerFactory(
+        ConsumerFactory&lt;String, Object&gt; cf,
+        DefaultErrorHandler errorHandler) {
+
+    var factory = new ConcurrentKafkaListenerContainerFactory&lt;&gt;();
+    factory.setConsumerFactory(cf);
+    factory.setCommonErrorHandler(errorHandler);
+    return factory;
+}</code></pre>
+    </div>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Kafka Message Processing with Error Handling</div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 0;">
+        <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 10px 24px; font-size: 0.83rem; font-weight: 700; color: var(--blue);">@KafkaListener receives message</div>
+        <div style="width: 2px; height: 16px; background: var(--gray-200);"></div>
+        <div style="display: flex; gap: 32px; align-items: flex-start;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 8px; padding: 10px 16px; font-size: 0.78rem; font-weight: 700; color: var(--green-dark); text-align: center;">Success<br>Commit offset</div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="background: var(--orange-light); border: 2px solid var(--orange); border-radius: 8px; padding: 10px 16px; font-size: 0.78rem; font-weight: 700; color: var(--orange); text-align: center;">Exception<br>Retry with backoff</div>
+            <div style="width: 2px; height: 14px; background: var(--gray-200);"></div>
+            <div style="display: flex; gap: 20px;">
+              <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 6px; padding: 8px 12px; font-size: 0.73rem; font-weight: 700; color: var(--green-dark); text-align: center;">Retry<br>succeeds</div>
+              <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 6px; padding: 8px 12px; font-size: 0.73rem; font-weight: 700; color: var(--red); text-align: center;">Retries<br>exhausted<br>&rarr; DLT</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Monitor Your DLT:</strong> Treat the Dead Letter Topic as a production alert. Set up a separate consumer that reads the DLT, logs with high severity, and alerts your on-call team. Messages in the DLT need human intervention — either fix the consumer code and replay, or investigate the bad message and decide whether to skip or reprocess it.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Kafka Producer and Consumer Configuration</h2>
+    <p class="section-intro">The defaults work for development but need tuning for production reliability. Key producer settings affect durability; key consumer settings affect throughput and safety.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Production-Ready Producer Config<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  kafka:
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # acks=all: leader waits for ALL replicas to acknowledge before returning success
+      # Prevents message loss if leader crashes immediately after write
+      acks: all
+      # Retry on transient network failures (up to 3 times)
+      retries: 3
+      # Enable idempotent producer: exactly-once delivery per producer session
+      # Prevents duplicates if producer retries after a partial failure
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Production-Ready Consumer Config<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  kafka:
+    consumer:
+      group-id: my-app-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      # Manual commit: control exactly when offset is committed
+      # auto: Spring commits after listener method returns (simpler)
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.example.events"
+        # Process 100 records per poll (increase throughput for fast consumers)
+        max.poll.records: 100</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Concurrent Listener for Throughput<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// concurrency = number of consumer threads per listener
+// Each thread handles one or more partitions
+// Max useful concurrency = number of partitions on the topic
+@KafkaListener(
+    topics = "user-registered",
+    groupId = "email-service",
+    concurrency = "3"   // 3 threads, each handling one of the 3 partitions
+)
+public void handleUserRegistered(UserRegisteredEvent event) {
+    emailService.sendWelcomeEmail(event.email());
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> RabbitMQ with Spring Boot</h2>
+    <p class="section-intro">RabbitMQ uses a different model: producers publish to exchanges, exchanges route messages to queues based on routing keys and binding rules, consumers subscribe to queues. This routing flexibility is RabbitMQ's superpower over Kafka.</p>
+
+    <h3>Docker Compose Setup</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">docker-compose.yml — RabbitMQ with Management UI<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">version: '3.8'
+services:
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    ports:
+      - "5672:5672"    # AMQP protocol port
+      - "15672:15672"  # Management UI — http://localhost:15672 (guest/guest)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest</code></pre>
+    </div>
+
+    <h3>Maven Dependency</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — Spring AMQP / RabbitMQ<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-amqp&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <h3>application.yml Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — RabbitMQ Connection<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        acknowledge-mode: manual   # manual ACK for reliability
+        prefetch: 10               # consumer prefetch count</code></pre>
+    </div>
+
+    <h3>Exchange Types</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">RabbitMQ Exchange Types — How Messages are Routed</div>
+      <div class="exchange-grid">
+        <div class="exchange-box direct">
+          <div class="exchange-type direct">Direct Exchange</div>
+          <div class="exchange-desc">Routes to queues where the binding key exactly matches the routing key. Simple and precise. Example: key "notification.email" goes only to the email queue.</div>
+        </div>
+        <div class="exchange-box topic">
+          <div class="exchange-type topic">Topic Exchange</div>
+          <div class="exchange-desc">Routes using wildcard patterns. <code>*</code> matches one word, <code>#</code> matches zero or more words. Key "user.registered.uk" matches binding "user.#". Most flexible.</div>
+        </div>
+        <div class="exchange-box fanout">
+          <div class="exchange-type fanout">Fanout Exchange</div>
+          <div class="exchange-desc">Ignores routing key entirely. Broadcasts every message to ALL bound queues. Perfect for event broadcasting (cache invalidation, real-time notifications).</div>
+        </div>
+        <div class="exchange-box headers">
+          <div class="exchange-type headers">Headers Exchange</div>
+          <div class="exchange-desc">Routes based on message header attributes instead of routing key. Very flexible but rarely needed in practice. Use topic exchange instead.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Queue, Exchange, and Binding Configuration</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RabbitConfig.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class RabbitConfig {
+
+    public static final String NOTIFICATION_QUEUE = "notification.queue";
+    public static final String EXCHANGE = "app.exchange";
+    public static final String ROUTING_KEY = "user.#";  // matches user.registered, user.updated, etc.
+
+    // Declare the queue (durable = survives RabbitMQ restart)
+    @Bean
+    Queue notificationQueue() {
+        return QueueBuilder.durable(NOTIFICATION_QUEUE)
+            .withArgument("x-dead-letter-exchange", "app.dlx")     // DLX for failed messages
+            .withArgument("x-dead-letter-routing-key", "dlq")
+            .withArgument("x-message-ttl", 86400000)               // message expires after 24h
+            .build();
+    }
+
+    // Topic exchange for flexible routing
+    @Bean
+    TopicExchange appExchange() {
+        return ExchangeBuilder.topicExchange(EXCHANGE).durable(true).build();
+    }
+
+    // Bind queue to exchange with routing key pattern
+    @Bean
+    Binding notificationBinding(Queue notificationQueue, TopicExchange appExchange) {
+        return BindingBuilder
+            .bind(notificationQueue)
+            .to(appExchange)
+            .with(ROUTING_KEY);  // "user.#" matches all user.* routing keys
+    }
+}</code></pre>
+    </div>
+
+    <h3>Publishing and Consuming</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — RabbitMQ Producer and Consumer<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// PRODUCER
+@Service
+public class NotificationService {
+
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
+
+    public void notifyUserRegistered(User user) {
+        UserRegisteredEvent event = new UserRegisteredEvent(
+            user.getId(), user.getEmail(), user.getName(), LocalDateTime.now()
+        );
+        // Publish to exchange with routing key "user.registered"
+        // Matches binding "user.#" -> goes to notification.queue
+        rabbitTemplate.convertAndSend(
+            RabbitConfig.EXCHANGE,
+            "user.registered",      // routing key
+            event
+        );
+        log.info("Published user.registered event for userId={}", user.getId());
+    }
+}
+
+// CONSUMER
+@Component
+public class NotificationConsumer {
+
+    @RabbitListener(queues = RabbitConfig.NOTIFICATION_QUEUE)
+    public void handleNotification(UserRegisteredEvent event,
+                                   Channel channel,
+                                   @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag)
+            throws IOException {
+        try {
+            log.info("Processing notification for userId={}", event.userId());
+            emailService.sendWelcomeEmail(event.email(), event.name());
+
+            // Manual ACK: tell RabbitMQ the message was processed successfully
+            // RabbitMQ removes it from the queue
+            channel.basicAck(deliveryTag, false);
+
+        } catch (Exception e) {
+            log.error("Failed to process notification: {}", e.getMessage());
+            // NACK with requeue=false: sends message to Dead Letter Queue
+            channel.basicNack(deliveryTag, false, false);
+        }
+    }
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — amqplib</div>
+        <pre><code class="language-javascript">const amqp = require('amqplib');
+
+// Publisher
+const conn = await amqp.connect('amqp://localhost');
+const ch = await conn.createChannel();
+await ch.assertExchange('app.exchange', 'topic', { durable: true });
+ch.publish('app.exchange', 'user.registered',
+  Buffer.from(JSON.stringify(event))
+);
+
+// Consumer
+const q = await ch.assertQueue('notification.queue', { durable: true });
+await ch.bindQueue(q.queue, 'app.exchange', 'user.#');
+ch.consume(q.queue, (msg) => {
+  const event = JSON.parse(msg.content.toString());
+  processEvent(event);
+  ch.ack(msg);
+});</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring AMQP</div>
+        <pre><code class="language-java">// Spring manages connection, channel lifecycle,
+// serialization, and error handling.
+
+// Publisher:
+rabbitTemplate.convertAndSend(
+    "app.exchange",
+    "user.registered",
+    event
+);
+
+// Consumer:
+@RabbitListener(queues = "notification.queue")
+public void handle(UserRegisteredEvent event,
+                   Channel ch,
+                   @Header(AmqpHeaders.DELIVERY_TAG)
+                   long tag) throws IOException {
+    processEvent(event);
+    ch.basicAck(tag, false);  // ACK on success
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> RabbitMQ Dead Letter Queue</h2>
+    <p class="section-intro">A Dead Letter Exchange (DLX) is a RabbitMQ exchange that receives messages that cannot be processed. Messages are dead-lettered when: a consumer NACKs with requeue=false, the message TTL expires, or the queue length limit is exceeded.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Dead Letter Exchange and Queue Setup<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+public class RabbitDlqConfig {
+
+    // Dead Letter Exchange — receives rejected/expired messages
+    @Bean
+    DirectExchange deadLetterExchange() {
+        return new DirectExchange("app.dlx");
+    }
+
+    // Dead Letter Queue — stores dead-lettered messages for inspection
+    @Bean
+    Queue deadLetterQueue() {
+        return QueueBuilder.durable("notification.dlq").build();
+    }
+
+    // Bind DLQ to DLX
+    @Bean
+    Binding dlqBinding() {
+        return BindingBuilder
+            .bind(deadLetterQueue())
+            .to(deadLetterExchange())
+            .with("dlq");
+    }
+
+    // Main queue configured to send failures to DLX
+    // (x-dead-letter-exchange was set in RabbitConfig.notificationQueue())
+}
+
+// Consumer for the Dead Letter Queue — alerting and inspection
+@Component
+public class DeadLetterConsumer {
+
+    @RabbitListener(queues = "notification.dlq")
+    public void handleDeadLetter(Message message) {
+        String originalRoutingKey = message.getMessageProperties()
+            .getHeader("x-original-routing-key");
+        log.error("Dead letter received from routing key: {}, body: {}",
+            originalRoutingKey,
+            new String(message.getBody())
+        );
+        alertingService.notifyTeam("Dead letter in notification.dlq");
+        // Optionally: store in DB for manual reprocessing
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Max Retry Pattern:</strong> To implement "retry N times before DLQ", use a combination of NACK with requeue=true and a per-message retry counter stored in the message headers. Or use Spring AMQP's built-in retry interceptor: configure <code>RetryOperationsInterceptor</code> on the listener container with a fixed or exponential back-off policy and a RepublishMessageRecoverer that sends to the DLQ after all retries fail.
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> Idempotent Consumers</h2>
+    <p class="section-intro">Both Kafka and RabbitMQ guarantee at-least-once delivery: if a consumer crashes after processing a message but before committing/acknowledging, the message will be redelivered. Your consumer will receive the same message more than once. If your consumer is not idempotent, you get duplicate emails, double charges, or corrupted data.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">The At-Least-Once Delivery Problem</div>
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.82rem;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 6px; padding: 8px 14px; font-weight: 700; color: var(--blue); min-width: 120px; text-align: center;">Kafka<br>delivers msg</div>
+          <div style="color: var(--gray-500);">&#8594;</div>
+          <div style="background: var(--orange-light); border: 2px solid var(--orange); border-radius: 6px; padding: 8px 14px; font-weight: 700; color: var(--orange);">Consumer processes: sends email, charges card</div>
+          <div style="color: var(--gray-500);">&#8594;</div>
+          <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 6px; padding: 8px 14px; font-weight: 700; color: var(--red);">CRASH before ACK</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 6px; padding: 8px 14px; font-weight: 700; color: var(--blue); min-width: 120px; text-align: center;">Kafka<br>redelivers msg</div>
+          <div style="color: var(--gray-500);">&#8594;</div>
+          <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 6px; padding: 8px 14px; font-weight: 700; color: var(--red);">Consumer processes AGAIN: duplicate email! double charge!</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Solution 1 — Idempotency Key in Database</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Idempotent Consumer with DB Deduplication<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Entity
+public class ProcessedEvent {
+    @Id
+    private String eventId;        // unique event ID from the message
+    private LocalDateTime processedAt;
+    private String eventType;
+}
+
+@Component
+public class IdempotentEmailConsumer {
+
+    @Autowired ProcessedEventRepository processedEventRepo;
+    @Autowired EmailService emailService;
+
+    @KafkaListener(topics = "user-registered", groupId = "email-service")
+    @Transactional
+    public void handleUserRegistered(UserRegisteredEvent event) {
+        String eventId = event.userId() + "-" + event.registeredAt().toString();
+
+        // Check if already processed — skip if so
+        if (processedEventRepo.existsById(eventId)) {
+            log.info("Duplicate event {} — skipping", eventId);
+            return;
+        }
+
+        // Process the event
+        emailService.sendWelcomeEmail(event.email(), event.name());
+
+        // Mark as processed (in same DB transaction as any side effects)
+        processedEventRepo.save(new ProcessedEvent(eventId, LocalDateTime.now(), "USER_REGISTERED"));
+        // Both the processing and the deduplication record commit atomically
+    }
+}</code></pre>
+    </div>
+
+    <h3>Solution 2 — Redis Deduplication Set</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Redis-Based Deduplication<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class RedisIdempotentConsumer {
+
+    @Autowired StringRedisTemplate redisTemplate;
+
+    @KafkaListener(topics = "user-registered", groupId = "email-service")
+    public void handleUserRegistered(UserRegisteredEvent event) {
+        String dedupKey = "processed:user-registered:" + event.userId();
+
+        // SET key "" NX EX 86400 — set only if not exists, expire after 24h
+        Boolean isNew = redisTemplate.opsForValue()
+            .setIfAbsent(dedupKey, "1", Duration.ofDays(1));
+
+        if (Boolean.FALSE.equals(isNew)) {
+            log.info("Duplicate event for userId={} — skipping", event.userId());
+            return;
+        }
+
+        emailService.sendWelcomeEmail(event.email(), event.name());
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> Bull queue in Node.js has built-in job deduplication — you can specify a job ID and Bull will skip if a job with that ID already exists. In Kafka/RabbitMQ you implement this yourself. The DB approach (processedEvent table) is safer (atomic with your side effects). The Redis approach is faster but has a race condition if the consumer crashes between the Redis SET and the processing completing.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Transactional Outbox Pattern</h2>
+    <p class="section-intro">The most common mistake in event-driven systems: saving to the database and publishing to Kafka in the same method, treating them as a single atomic operation. They are NOT. If the app crashes after the DB commit but before the Kafka send (or vice versa), you have a split-brain: data in DB but no event, or event published but nothing in DB.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">The Dual-Write Problem and the Outbox Solution</div>
+
+      <div style="margin-bottom: 20px;">
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--red); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">BROKEN — Dual Write (Two Separate Transactions)</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 0;">
+          <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 8px 20px; font-size: 0.8rem; font-weight: 600; color: var(--blue);">userRepository.save(user) — DB Transaction commits</div>
+          <div style="width: 2px; height: 14px; background: var(--gray-200);"></div>
+          <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 8px; padding: 8px 20px; font-size: 0.8rem; font-weight: 600; color: var(--red);">APP CRASHES HERE — Kafka message never sent. DB has user, no event ever fires.</div>
+          <div style="width: 2px; height: 14px; background: var(--gray-200);"></div>
+          <div style="background: var(--gray-100); border: 1px solid var(--gray-200); border-radius: 8px; padding: 8px 20px; font-size: 0.8rem; color: var(--gray-500);">kafkaTemplate.send() — never reached</div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--green-dark); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">FIXED — Transactional Outbox Pattern</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 0;">
+          <div style="background: #1a3a1a; border-radius: 8px; padding: 8px 20px; font-size: 0.8rem; font-weight: 600; color: #a8e063; text-align: center;">Single DB Transaction</div>
+          <div style="width: 2px; height: 14px; background: var(--gray-200);"></div>
+          <div style="display: flex; gap: 20px;">
+            <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 6px; padding: 8px 14px; font-size: 0.75rem; font-weight: 700; color: var(--blue); text-align: center;">INSERT user<br>to users table</div>
+            <div style="background: var(--orange-light); border: 2px solid var(--orange); border-radius: 6px; padding: 8px 14px; font-size: 0.75rem; font-weight: 700; color: var(--orange); text-align: center;">INSERT event<br>to outbox table</div>
+          </div>
+          <div style="width: 2px; height: 14px; background: var(--gray-200);"></div>
+          <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 8px; padding: 8px 20px; font-size: 0.8rem; font-weight: 700; color: var(--green-dark);">Both commit atomically — crash here means both rollback</div>
+          <div style="width: 2px; height: 14px; background: var(--gray-200);"></div>
+          <div style="background: var(--orange-light); border: 2px solid var(--orange); border-radius: 8px; padding: 8px 20px; font-size: 0.8rem; font-weight: 600; color: var(--orange);">Outbox Poller (separate @Scheduled job) polls outbox table</div>
+          <div style="width: 2px; height: 14px; background: var(--gray-200);"></div>
+          <div style="background: #1a3a1a; border-radius: 8px; padding: 8px 20px; font-size: 0.8rem; font-weight: 700; color: #a8e063;">Publishes to Kafka, marks outbox row as published</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Transactional Outbox Implementation<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Entity
+public class OutboxEvent {
+    @Id @GeneratedValue
+    private Long id;
+    private String aggregateType;   // e.g., "User"
+    private String aggregateId;     // e.g., user ID
+    private String eventType;       // e.g., "UserRegistered"
+    private String payload;         // JSON serialized event
+    private boolean published;
+    private LocalDateTime createdAt;
+}
+
+@Service
+public class UserService {
+
+    @Autowired UserRepository userRepo;
+    @Autowired OutboxEventRepository outboxRepo;
+    @Autowired ObjectMapper objectMapper;
+
+    @Transactional  // Single DB transaction for both writes
+    public User register(RegisterRequest req) throws JsonProcessingException {
+        User user = userRepo.save(new User(req));
+
+        // Write event to outbox IN THE SAME TRANSACTION
+        OutboxEvent outbox = new OutboxEvent();
+        outbox.setAggregateType("User");
+        outbox.setAggregateId(user.getId().toString());
+        outbox.setEventType("UserRegistered");
+        outbox.setPayload(objectMapper.writeValueAsString(
+            new UserRegisteredEvent(user.getId(), user.getEmail(), user.getName(), LocalDateTime.now())
+        ));
+        outbox.setPublished(false);
+        outboxRepo.save(outbox);
+
+        // NO kafkaTemplate.send() here — the poller handles that
+        return user;
+    }
+}
+
+// Separate component: polls outbox and publishes to Kafka
+@Component
+public class OutboxPoller {
+
+    @Autowired OutboxEventRepository outboxRepo;
+    @Autowired KafkaTemplate&lt;String, String&gt; kafkaTemplate;
+
+    @Scheduled(fixedDelay = 1000)  // poll every second
+    @Transactional
+    public void pollAndPublish() {
+        List&lt;OutboxEvent&gt; unpublished = outboxRepo.findByPublishedFalse();
+        for (OutboxEvent event : unpublished) {
+            kafkaTemplate.send("user-registered", event.getAggregateId(), event.getPayload());
+            event.setPublished(true);
+            outboxRepo.save(event);
+        }
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Production Alternative — Debezium CDC:</strong> Instead of a polling outbox, use Debezium (Change Data Capture). Debezium reads PostgreSQL's write-ahead log (WAL) and automatically publishes DB changes to Kafka. This is more efficient (no polling delay, no DB load) and is the production-grade approach for high-throughput systems. The Spring Boot side remains the same — write to the outbox table, let Debezium handle the Kafka publishing.
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Common Mistakes</h2>
+    <p class="section-intro">These are the messaging mistakes that cost teams weeks of debugging in production. Each one has caused real incidents.</p>
+
+    <div class="mistake-list">
+      <div class="mistake-item">
+        <strong>Not configuring DLQ/DLT — failed messages are silently lost</strong>
+        <p>Without a Dead Letter Queue (RabbitMQ) or Dead Letter Topic (Kafka), messages that fail processing after all retries are simply dropped. You never know they existed. Configure DLQ/DLT from day one and monitor them. A growing DLQ is a production alert — something is broken in your consumer logic.</p>
+      </div>
+      <div class="mistake-item">
+        <strong>Not making consumers idempotent — duplicates cause data corruption</strong>
+        <p>Both Kafka and RabbitMQ are at-least-once delivery systems. Every consumer will eventually receive duplicates, especially during rebalancing, restarts, and network failures. Always implement idempotency (DB deduplication key, Redis SET NX, natural idempotency in the operation itself). This is not optional — it is a requirement for correctness in any distributed system.</p>
+      </div>
+      <div class="mistake-item">
+        <strong>Using Kafka as a job queue — Kafka is not RabbitMQ</strong>
+        <p>Kafka is a log, not a queue. You cannot easily delete individual messages, set per-message TTL, or do fine-grained routing. If you need a task queue (email sending, background jobs, scheduled work), use RabbitMQ, SQS, or Bull/BullMQ. Kafka is for event streaming, audit logs, and data pipelines where replay and high throughput matter.</p>
+      </div>
+      <div class="mistake-item">
+        <strong>Blocking Kafka listener thread with slow operations — kills throughput</strong>
+        <p>The Kafka listener thread is a thread from your consumer's thread pool. If you do slow synchronous work (long DB queries, external HTTP calls, image processing) directly in the listener, you block partition consumption. Other messages wait. Use @Async inside the listener to offload heavy work to a different thread pool, keeping the listener thread free to poll Kafka.</p>
+      </div>
+      <div class="mistake-item">
+        <strong>Not setting trusted packages for JSON deserialization — security vulnerability</strong>
+        <p>Spring Kafka's JsonDeserializer by default only deserializes classes in trusted packages. Without <code>spring.json.trusted.packages</code> configuration, it either throws an error or (with a wildcard <code>*</code>) deserializes any class in the JSON payload. Malicious messages could trigger deserialization of unexpected types. Always specify the exact package(s): <code>spring.json.trusted.packages: "com.example.events"</code>. Never use <code>*</code> in production.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (90 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Kafka User Registration Event (30 min)</div>
+        <div class="task-title">Publish a UserRegisteredEvent to Kafka from UserService and consume it in EmailConsumer. Verify end-to-end flow.</div>
+        <div class="task-desc">Start Kafka with Docker Compose (Zookeeper + Kafka + Kafka UI). Add spring-kafka dependency. Create UserRegisteredEvent record. Configure application.yml with bootstrap-servers, JSON serializers, and trusted packages. Implement UserService.register() publishing to the "user-registered" topic. Implement EmailConsumer with @KafkaListener logging the event details. Verify in the Kafka UI (http://localhost:8090) that messages appear in the topic. Confirm the consumer log shows the event received. Then add a second consumer with a different groupId and verify both receive the same message independently.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — RabbitMQ Topic Exchange Routing (30 min)</div>
+        <div class="task-title">Set up a Topic Exchange with routing key patterns and verify messages route to the correct queues.</div>
+        <div class="task-desc">Start RabbitMQ with the management Docker image. Add spring-boot-starter-amqp. Create a TopicExchange "app.exchange". Create two queues: "email.queue" bound with "user.#" and "admin.queue" bound with "*.created". Publish events with routing keys "user.registered" and "order.created". Verify in RabbitMQ Management UI (http://localhost:15672) that "user.registered" reaches email.queue (matches "user.#") and "order.created" reaches admin.queue (matches "*.created"). Verify "user.registered" does NOT reach admin.queue since it doesn't match "*.created".</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Idempotent Consumer with DB Deduplication (30 min)</div>
+        <div class="task-title">Make your Kafka consumer idempotent using a ProcessedEvent table. Simulate message redelivery and confirm no duplicate processing.</div>
+        <div class="task-desc">Create a ProcessedEvent entity with a String @Id (the event ID). In your EmailConsumer, before sending the email, check if the event ID exists in ProcessedEvent. If yes, log "duplicate — skipping" and return. If no, send the email and save the ProcessedEvent in the same @Transactional block. Simulate redelivery by manually publishing the same message twice (same userId, same timestamp). Observe that the email is only "sent" once. Check the processed_event table in your DB and confirm exactly one row per unique event ID.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between Kafka and RabbitMQ?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Architecture:</strong> Kafka is a distributed, partitioned, replicated commit log. Messages are appended to partition logs and retained for a configurable period (e.g., 7 days). RabbitMQ is a traditional message broker — messages flow through exchanges into queues and are deleted after acknowledgement.<br><br>
+          <strong>Throughput:</strong> Kafka is designed for millions of messages/second, making it ideal for event streaming and analytics pipelines. RabbitMQ handles hundreds of thousands/second, sufficient for most application workloads.<br><br>
+          <strong>Replay:</strong> Kafka's biggest differentiator — any consumer can re-read messages from any offset, enabling historical replay. RabbitMQ cannot replay; messages are gone after ACK.<br><br>
+          <strong>Routing:</strong> RabbitMQ has powerful exchange-based routing (direct, topic, fanout, headers). Kafka has topic-based routing only — more rigid but simpler.<br><br>
+          <strong>When to choose Kafka:</strong> High throughput, event sourcing, audit logs, analytics, message replay, consumer groups with independent offsets.<br><br>
+          <strong>When to choose RabbitMQ:</strong> Task queues, complex routing, per-message TTL, priority queues, traditional producer-consumer patterns, lower complexity.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What does at-least-once delivery mean, and how do you handle duplicate messages?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          At-least-once delivery means the messaging system guarantees that every message is delivered to a consumer at least one time, but may deliver it more than once. This happens when a consumer processes a message, crashes before acknowledging/committing the offset, and the broker redelivers the message to the same or another consumer instance on restart.<br><br>
+          Both Kafka and RabbitMQ use at-least-once delivery by default. Exactly-once delivery exists in Kafka (with idempotent producers and transactional APIs) but is complex and has performance overhead.<br><br>
+          <strong>How to handle duplicates — make consumers idempotent:</strong><br>
+          1. Database deduplication key: store a unique event ID in a processed_events table. Before processing, check if the ID exists. Save the ID in the same transaction as your side effects. This is atomic and reliable.<br>
+          2. Redis SET NX: use Redis SETNX with the event ID as key and an expiry. Faster than DB but has a small race window.<br>
+          3. Natural idempotency: design operations to be safe to repeat. Setting a value to a specific amount is idempotent; incrementing is not. "Set user status to ACTIVE" is idempotent; "increment user points by 10" is not.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is a Dead Letter Queue/Topic and when is it used?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          A Dead Letter Queue (RabbitMQ) or Dead Letter Topic (Kafka) is a special destination where messages are routed when they cannot be successfully processed after all retry attempts are exhausted.<br><br>
+          <strong>When a message is dead-lettered:</strong><br>
+          In RabbitMQ: when a consumer NACKs the message with requeue=false, when the message's TTL expires, or when the queue reaches its maximum length.<br>
+          In Kafka: when the consumer throws an exception after all configured retry attempts (handled by DefaultErrorHandler with DeadLetterPublishingRecoverer).<br><br>
+          <strong>Why it matters:</strong> Without a DLQ/DLT, failed messages are silently dropped. You never know they failed. With a DLQ/DLT, failed messages are captured for inspection, alerting, and manual reprocessing.<br><br>
+          <strong>Operational process:</strong> Monitor the DLQ/DLT. A growing DLQ means something is broken in your consumer logic or the messages themselves are malformed. Fix the consumer, then replay the DLQ messages (in Kafka you can re-read them from the DLT topic; in RabbitMQ you need to manually republish or use a shovel plugin).
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the Transactional Outbox pattern and why is it needed?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The Transactional Outbox pattern solves the dual-write problem: when you need to both save to a database and publish a message to a message broker atomically, but they are two separate systems with no shared transaction.<br><br>
+          <strong>The problem:</strong> If you call <code>userRepository.save(user)</code> and then <code>kafkaTemplate.send(event)</code> sequentially, there is a window between the two where the app can crash. The DB write succeeded but the Kafka message was never sent — now you have a user with no welcome email, no loyalty account, no downstream processing.<br><br>
+          <strong>The solution:</strong><br>
+          1. In a SINGLE database transaction, write both: the primary data (e.g., user row) AND an outbox record (serialized event) to an outbox table.<br>
+          2. A separate scheduled poller reads unpublished outbox rows, publishes them to Kafka/RabbitMQ, and marks them as published.<br>
+          3. If the app crashes after the DB commit, the outbox row persists and the poller will publish it on restart. If the crash happens during publishing, the message might be published twice — handle this with idempotent consumers.<br><br>
+          <strong>Production alternative:</strong> Debezium CDC (Change Data Capture) reads PostgreSQL's write-ahead log and publishes DB changes directly to Kafka, eliminating the polling outbox entirely.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is a consumer group in Kafka?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          A consumer group is a named collection of consumer instances that cooperatively consume a topic. Kafka assigns each partition to exactly one consumer instance within the group at any given time. This provides load balancing without message duplication within the group.<br><br>
+          <strong>How it works:</strong> If a topic has 3 partitions and your consumer group has 3 instances, each instance gets one partition. If one instance dies, Kafka reassigns its partition to another live instance (rebalancing). If you add a 4th instance, it sits idle (you can't have more active consumers than partitions).<br><br>
+          <strong>Multiple groups:</strong> Different consumer groups are completely independent. Each group has its own committed offset pointer per partition. Adding a new consumer group (e.g., a new microservice) does NOT affect existing groups — it starts reading from its own offset (earliest or latest, based on configuration) and processes all messages independently.<br><br>
+          <strong>In Spring Kafka:</strong> The <code>groupId</code> in @KafkaListener sets the consumer group. Running two @KafkaListener instances with the same groupId automatically distributes partitions between them. Running with different groupIds means both receive all messages independently — enabling fan-out to multiple services from a single topic.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day18.html" class="bottom-btn">&#8592; Day 18: Async &amp; Scheduling</a>
+    <a href="day20.html" class="bottom-btn next">Day 20 &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 18 — Async Processing &amp; Scheduling | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    nav .nav-right { display: flex; gap: 12px; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .nav-btn:hover { background: rgba(255,255,255,0.2); }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .info-box.danger { background: var(--red-light); border-left: 4px solid var(--red); }
+    .info-box.danger strong { color: var(--red); }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.3px; }
+    .compare-header.bad { background: #b91c1c; color: #fff; }
+    .compare-header.good { background: #15803d; color: #fff; }
+    .compare-header.ts { background: #3178c6; color: #fff; }
+    .compare-header.java { background: #f07820; color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; letter-spacing: 0.3px; display: flex; justify-content: space-between; align-items: center; }
+    .code-label .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .code-label .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    .bottom-btn.next:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+
+    /* Async blocking diagram */
+    .async-thread-row { display: flex; align-items: center; gap: 0; margin-bottom: 10px; font-size: 0.8rem; }
+    .async-thread-label { width: 110px; font-weight: 700; flex-shrink: 0; }
+    .async-bar { height: 32px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; padding: 0 10px; }
+    .async-bar.work { background: var(--green); color: #fff; }
+    .async-bar.blocked { background: var(--red-light); border: 2px solid var(--red); color: var(--red); }
+    .async-bar.free { background: var(--gray-100); border: 1px dashed var(--gray-200); color: var(--gray-500); }
+    .async-bar.async-task { background: var(--blue-light); border: 2px solid var(--blue); color: var(--blue); }
+    .async-bar.returned { background: var(--green-light); border: 2px solid var(--green); color: var(--green-dark); }
+    .async-spacer { width: 8px; flex-shrink: 0; }
+
+    /* Cron diagram */
+    .cron-fields { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+    .cron-field { background: #1a3a1a; border-radius: 8px; padding: 10px 14px; text-align: center; min-width: 80px; }
+    .cron-field-name { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; color: #a8e063; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .cron-field-val { font-size: 1.1rem; font-weight: 800; color: #fff; font-family: monospace; }
+    .cron-field-range { font-size: 0.62rem; color: rgba(255,255,255,0.55); margin-top: 2px; }
+    .cron-connector { display: flex; align-items: center; padding: 0 2px; color: var(--gray-500); font-size: 1rem; padding-top: 8px; }
+
+    /* Warning mistake boxes */
+    .mistake-list { display: flex; flex-direction: column; gap: 12px; }
+    .mistake-item { background: var(--red-light); border-left: 4px solid var(--red); border-radius: 8px; padding: 14px 18px; }
+    .mistake-item strong { color: var(--red); display: block; margin-bottom: 4px; font-size: 0.88rem; }
+    .mistake-item p { font-size: 0.83rem; margin: 0; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 18 of 30</span>
+  <div class="nav-right">
+    <a href="day17.html" class="nav-btn">&#8592; Day 17</a>
+    <a href="day19.html" class="nav-btn">Day 19 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 4: Advanced Spring Boot &bull; Day 18</div>
+  <h1>Async Processing &amp; Scheduling</h1>
+  <div class="hero-sub">Run tasks in parallel, schedule jobs, and configure thread pools like a pro</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">@Async</span>
+    <span class="hero-tag">@Scheduled</span>
+    <span class="hero-tag">ThreadPoolTaskExecutor</span>
+    <span class="hero-tag">Virtual Threads</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Why Spring MVC is synchronous and when async is needed</li>
+      <li>Use @Async to run methods in a separate thread pool</li>
+      <li>Understand the self-invocation proxy bypass problem</li>
+      <li>Configure a custom ThreadPoolTaskExecutor for production</li>
+      <li>Chain async results with CompletableFuture patterns</li>
+      <li>Schedule recurring jobs with @Scheduled and cron expressions</li>
+      <li>Prevent duplicate job execution in multi-instance deployments</li>
+      <li>Use Java 21 virtual threads to simplify async code</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Async? The Blocking Problem in Spring MVC</h2>
+    <p class="section-intro">Spring MVC processes each HTTP request on a dedicated thread from Tomcat's thread pool (default: 200 threads). When your request handler calls a slow operation — sending an email, calling an SMS provider, resizing an image — that thread is completely blocked, sitting idle, holding a resource, waiting for the slow operation to finish.</p>
+
+    <h3>The Blocking Thread Problem</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Synchronous (Blocking) vs Asynchronous Thread Behaviour</div>
+
+      <div style="margin-bottom: 20px;">
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--red); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">WITHOUT @Async — Thread blocked for 2 seconds</div>
+        <div class="async-thread-row">
+          <div class="async-thread-label">HTTP Thread</div>
+          <div class="async-bar work" style="width: 80px;">handle req</div>
+          <div class="async-spacer"></div>
+          <div class="async-bar blocked" style="width: 200px;">BLOCKED — waiting for email</div>
+          <div class="async-spacer"></div>
+          <div class="async-bar work" style="width: 80px;">return 200</div>
+        </div>
+        <div style="font-size: 0.78rem; color: var(--gray-500); margin-top: 6px;">Total: ~2100ms. Thread held hostage for 2 seconds. Under load, thread pool exhausts and requests are rejected.</div>
+      </div>
+
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--green-dark); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">WITH @Async — Thread returns immediately</div>
+        <div class="async-thread-row">
+          <div class="async-thread-label">HTTP Thread</div>
+          <div class="async-bar work" style="width: 80px;">handle req</div>
+          <div class="async-spacer"></div>
+          <div class="async-bar returned" style="width: 120px;">return 200 immediately</div>
+          <div class="async-spacer"></div>
+          <div class="async-bar free" style="width: 160px;">free for next request</div>
+        </div>
+        <div class="async-thread-row" style="margin-top: 4px;">
+          <div class="async-thread-label">Email Thread</div>
+          <div class="async-bar free" style="width: 80px;"></div>
+          <div class="async-spacer"></div>
+          <div class="async-bar async-task" style="width: 200px;">sending email (2 seconds)</div>
+        </div>
+        <div style="font-size: 0.78rem; color: var(--gray-500); margin-top: 6px;">Total for HTTP thread: ~80ms. Email work runs in a separate pool. Main thread handles other requests.</div>
+      </div>
+    </div>
+
+    <h3>Node.js Comparison</h3>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — Async by Default</div>
+        <pre><code class="language-javascript">// Node.js event loop is non-blocking by design.
+// async/await never blocks the event loop thread.
+// IO is always offloaded to libuv thread pool.
+
+app.post('/register', async (req, res) => {
+  const user = await userService.create(req.body);
+
+  // emailService.send() is async — event loop
+  // continues immediately; no thread is blocked
+  emailService.send(user.email).catch(console.error);
+
+  res.json(user); // returns instantly
+});</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring MVC — Synchronous by Default</div>
+        <pre><code class="language-java">// Spring MVC uses a thread-per-request model.
+// Without @Async, calling emailService.send()
+// blocks the HTTP thread for the entire duration.
+
+@PostMapping("/register")
+public ResponseEntity&lt;User&gt; register(@RequestBody RegisterRequest req) {
+    User user = userService.create(req);
+
+    // Without @Async: blocks this thread 2-5 seconds
+    // With @Async: returns instantly, email sent in background
+    emailService.sendWelcomeEmail(user.getEmail());
+
+    return ResponseEntity.ok(user);
+}</code></pre>
+      </div>
+    </div>
+
+    <h3>When Do You Need @Async in Spring?</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Good Candidates for @Async</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+        <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 10px; padding: 14px; text-align: center;">
+          <div style="font-size: 1.4rem; margin-bottom: 6px;">&#9993;</div>
+          <div style="font-weight: 800; font-size: 0.85rem; color: var(--blue);">Email / SMS</div>
+          <div style="font-size: 0.75rem; margin-top: 4px; color: var(--gray-500);">Slow external SMTP / SMS gateway calls</div>
+        </div>
+        <div style="background: var(--orange-light); border: 2px solid var(--orange); border-radius: 10px; padding: 14px; text-align: center;">
+          <div style="font-size: 1.4rem; margin-bottom: 6px;">&#128247;</div>
+          <div style="font-weight: 800; font-size: 0.85rem; color: var(--orange);">Image Processing</div>
+          <div style="font-size: 0.75rem; margin-top: 4px; color: var(--gray-500);">Resize / watermark after upload</div>
+        </div>
+        <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 10px; padding: 14px; text-align: center;">
+          <div style="font-size: 1.4rem; margin-bottom: 6px;">&#128202;</div>
+          <div style="font-weight: 800; font-size: 0.85rem; color: var(--green-dark);">Report Generation</div>
+          <div style="font-size: 0.75rem; margin-top: 4px; color: var(--gray-500);">Heavy PDF / Excel generation</div>
+        </div>
+        <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 10px; padding: 14px; text-align: center;">
+          <div style="font-size: 1.4rem; margin-bottom: 6px;">&#128279;</div>
+          <div style="font-weight: 800; font-size: 0.85rem; color: var(--red);">Webhook Calls</div>
+          <div style="font-size: 0.75rem; margin-top: 4px; color: var(--gray-500);">Notifying third-party systems</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> @Async Basics</h2>
+    <p class="section-intro">To use @Async you need two things: @EnableAsync on a @Configuration class to activate the feature, and @Async on the method you want to run asynchronously. Spring wraps your bean in a proxy. When the method is called, the proxy intercepts it and submits the work to a thread pool instead of running it on the calling thread.</p>
+
+    <h3>Step 1 — Enable Async Support</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — AsyncConfig.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableAsync  // Activates @Async support across the entire application
+public class AsyncConfig {
+    // Optional: configure custom executor here (see Section 4)
+    // Without this, Spring uses SimpleAsyncTaskExecutor (not production-safe)
+}</code></pre>
+    </div>
+
+    <h3>Step 2 — Mark Methods with @Async</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — EmailService.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class EmailService {
+
+    // Fire-and-forget: void return type
+    // Caller gets control back immediately; email sends in background
+    @Async
+    public void sendWelcomeEmail(String email) {
+        try {
+            Thread.sleep(2000); // simulate slow SMTP call
+            System.out.println("Email sent to: " + email
+                + " on thread: " + Thread.currentThread().getName());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    // Async with result: CompletableFuture return type
+    // Caller can wait for the result later with .get() or chain it
+    @Async
+    public CompletableFuture&lt;String&gt; sendAndGetStatus(String email) {
+        try {
+            Thread.sleep(1000); // simulate SMTP
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return CompletableFuture.completedFuture("SENT to " + email);
+    }
+}</code></pre>
+    </div>
+
+    <h3>How Spring's Proxy Works Under the Hood</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">@Async Proxy Interception Flow</div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 0;">
+        <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 10px 24px; font-size: 0.83rem; font-weight: 700; color: var(--blue);">Controller calls emailService.sendWelcomeEmail()</div>
+        <div style="width: 2px; height: 18px; background: var(--gray-200);"></div>
+        <div style="background: #1a3a1a; border-radius: 8px; padding: 10px 24px; font-size: 0.83rem; font-weight: 700; color: #a8e063;">Spring Proxy intercepts the call</div>
+        <div style="width: 2px; height: 18px; background: var(--gray-200);"></div>
+        <div style="background: var(--orange-light); border: 2px solid var(--orange); border-radius: 8px; padding: 10px 24px; font-size: 0.83rem; font-weight: 700; color: var(--orange);">Proxy submits method body to thread pool executor</div>
+        <div style="display: flex; gap: 40px; margin-top: 0; align-items: flex-start;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="width: 2px; height: 18px; background: var(--gray-200);"></div>
+            <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 8px; padding: 10px 16px; font-size: 0.78rem; font-weight: 700; color: var(--green-dark); text-align: center;">Returns immediately<br>to calling thread</div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="width: 2px; height: 18px; background: var(--gray-200);"></div>
+            <div style="background: var(--blue-light); border: 2px solid var(--blue); border-radius: 8px; padding: 10px 16px; font-size: 0.78rem; font-weight: 700; color: var(--blue); text-align: center;">Email logic runs<br>on pool thread</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> This is conceptually similar to wrapping a slow synchronous Node.js function in <code>setImmediate()</code> or running it in a <code>worker_threads</code> worker. The calling code gets control back immediately, and the slow work happens elsewhere.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> The Self-Invocation Problem</h2>
+    <p class="section-intro">This is one of the most common @Async bugs. It is the exact same problem that affects @Transactional. If you call an @Async method from within the SAME class, the @Async annotation is completely ignored and the method runs synchronously on the calling thread.</p>
+
+    <h3>Why This Happens</h3>
+    <p>Spring's @Async works through proxy-based AOP. When you inject an @Async bean into another class, you actually get a Spring proxy. The proxy wraps the call and submits it to the thread pool. But when a method inside the same class calls <code>this.sendEmail()</code>, it calls the real object directly — bypassing the proxy entirely. No interception, no async execution.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header bad">BROKEN — Self-Invocation</div>
+        <pre><code class="language-java">@Service
+public class UserService {
+
+    @Async
+    public void sendWelcomeEmail(String email) {
+        // This @Async is IGNORED when called below
+    }
+
+    public User register(RegisterRequest req) {
+        User user = save(req);
+        // 'this' bypasses the proxy!
+        // sendWelcomeEmail runs synchronously
+        this.sendWelcomeEmail(user.getEmail());
+        return user;
+    }
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header good">FIXED — Separate Bean</div>
+        <pre><code class="language-java">// Extract @Async method to its own @Service
+@Service
+public class EmailService {
+    @Async
+    public void sendWelcomeEmail(String email) {
+        // Works correctly — called through proxy
+    }
+}
+
+@Service
+public class UserService {
+    @Autowired EmailService emailService;
+
+    public User register(RegisterRequest req) {
+        User user = save(req);
+        // Called through Spring proxy — works!
+        emailService.sendWelcomeEmail(user.getEmail());
+        return user;
+    }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Same Problem as @Transactional:</strong> If you already encountered the self-invocation bug with @Transactional (Day 4), this is identical. The fix is always the same: extract the annotated method to a separate Spring bean so calls go through the proxy. Never call <code>this.annotatedMethod()</code> and expect Spring AOP annotations to fire.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> ThreadPoolTaskExecutor — Custom Thread Pool</h2>
+    <p class="section-intro">By default, @Async uses Spring's SimpleAsyncTaskExecutor, which creates a NEW thread for every single async call. It has no pool, no queue, no max limit. Under load, this creates thousands of threads and crashes the JVM. In production, always configure a real thread pool.</p>
+
+    <h3>Defining a Custom Executor Bean</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — AsyncConfig.java with ThreadPoolTaskExecutor<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableAsync
+public class AsyncConfig {
+
+    @Bean("emailTaskExecutor")
+    public Executor emailTaskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+
+        // Keep 5 threads alive always, even when idle
+        executor.setCorePoolSize(5);
+
+        // Scale up to 20 threads under heavy load
+        executor.setMaxPoolSize(20);
+
+        // Buffer up to 100 tasks when all 20 threads are busy
+        // Tasks beyond 100 trigger the rejection policy
+        executor.setQueueCapacity(100);
+
+        // Thread names visible in logs and thread dumps for debugging
+        executor.setThreadNamePrefix("email-async-");
+
+        // When queue is full and max threads reached:
+        // CallerRunsPolicy = caller thread runs the task (back-pressure)
+        // Alternative: AbortPolicy = throw RejectedExecutionException
+        executor.setRejectedExecutionHandler(
+            new ThreadPoolExecutor.CallerRunsPolicy()
+        );
+
+        executor.initialize();
+        return executor;
+    }
+
+    @Bean("reportTaskExecutor")
+    public Executor reportTaskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(5);
+        executor.setQueueCapacity(20);
+        executor.setThreadNamePrefix("report-async-");
+        executor.initialize();
+        return executor;
+    }
+}</code></pre>
+    </div>
+
+    <h3>Using a Named Executor</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Targeting a Specific Thread Pool<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class EmailService {
+
+    // Runs on "emailTaskExecutor" pool (5-20 threads, email- prefix)
+    @Async("emailTaskExecutor")
+    public void sendWelcomeEmail(String email) { ... }
+}
+
+@Service
+public class ReportService {
+
+    // Runs on "reportTaskExecutor" pool (2-5 threads, report- prefix)
+    @Async("reportTaskExecutor")
+    public CompletableFuture&lt;byte[]&gt; generatePdfReport(Long reportId) { ... }
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — worker_threads</div>
+        <pre><code class="language-javascript">import { Worker, workerData } from 'worker_threads';
+
+// Conceptually similar: a pool of workers
+// processing tasks from a queue
+const { StaticPool } = require('node-worker-threads-pool');
+
+const pool = new StaticPool({
+  size: 5,  // core pool size
+  task: './email-worker.js'
+});
+
+async function sendEmail(email) {
+  return pool.exec({ email });
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring — ThreadPoolTaskExecutor</div>
+        <pre><code class="language-java">// ThreadPoolTaskExecutor is a managed worker pool.
+// corePoolSize  = minimum standing threads (like pool.size)
+// maxPoolSize   = threads created under burst load
+// queueCapacity = task buffer before scaling up
+
+// Spring manages lifecycle: starts on app start,
+// gracefully shuts down on app stop,
+// waits for queued tasks to complete.
+
+@Async("emailTaskExecutor")
+public void sendWelcomeEmail(String email) {
+    // Runs on a pool thread, not the HTTP thread
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Thread Pool Sizing Guidance:</strong> For IO-bound tasks (email, HTTP calls, file IO): use more threads (10-50). The threads spend most of their time waiting, so more threads = more concurrency. For CPU-bound tasks (report generation, image processing): match your CPU core count (typically 4-8). More threads than cores causes context-switching overhead with no throughput gain.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> CompletableFuture Patterns</h2>
+    <p class="section-intro">When @Async methods return CompletableFuture, you can compose and combine multiple async operations. This is the Java equivalent of Promise chaining and Promise.all() in Node.js.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Running Async Operations in Parallel<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+public class DashboardService {
+
+    @Autowired UserService userService;
+    @Autowired OrderService orderService;
+    @Autowired RecommendationService recommendationService;
+
+    public UserDashboard getDashboard(Long userId) throws ExecutionException, InterruptedException {
+        // Fire all three async calls simultaneously — they run in parallel
+        CompletableFuture&lt;User&gt; userFuture = userService.findUserAsync(userId);
+        CompletableFuture&lt;List&lt;Order&gt;&gt; ordersFuture = orderService.findOrdersAsync(userId);
+        CompletableFuture&lt;List&lt;Product&gt;&gt; recsFuture = recommendationService.getRecsAsync(userId);
+
+        // Wait for ALL to complete (like Promise.all)
+        CompletableFuture.allOf(userFuture, ordersFuture, recsFuture).join();
+
+        // All futures are done — .get() returns immediately now
+        return new UserDashboard(
+            userFuture.get(),
+            ordersFuture.get(),
+            recsFuture.get()
+        );
+        // Total time = slowest of the 3 calls, not sum of all 3
+    }
+}
+
+@Service
+public class UserService {
+    @Async("emailTaskExecutor")
+    public CompletableFuture&lt;User&gt; findUserAsync(Long id) {
+        User user = userRepository.findById(id).orElseThrow();
+        return CompletableFuture.completedFuture(user);
+    }
+}</code></pre>
+    </div>
+
+    <h3>Chaining Operations</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — CompletableFuture Chaining<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Chain: fetch user -> enrich with profile -> format for API
+CompletableFuture&lt;UserDTO&gt; result = userService.findUserAsync(id)
+    .thenApply(user -> profileService.enrich(user))   // sync transformation
+    .thenApplyAsync(enriched -> mapper.toDTO(enriched)) // async transformation
+    .exceptionally(ex -> {
+        log.error("Failed to load user {}: {}", id, ex.getMessage());
+        return UserDTO.empty(); // fallback
+    });
+
+// Node.js equivalent:
+// fetchUser(id)
+//   .then(user => enrichWithProfile(user))
+//   .then(enriched => toDTO(enriched))
+//   .catch(ex => emptyDTO());</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — Promise.all()</div>
+        <pre><code class="language-javascript">async function getDashboard(userId) {
+  // Run all in parallel
+  const [user, orders, recs] = await Promise.all([
+    userService.findUser(userId),
+    orderService.findOrders(userId),
+    recService.getRecs(userId)
+  ]);
+
+  return { user, orders, recs };
+}</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring — CompletableFuture.allOf()</div>
+        <pre><code class="language-java">// Run all in parallel
+var userF  = userService.findUserAsync(id);
+var orderF = orderService.findOrdersAsync(id);
+var recF   = recService.getRecsAsync(id);
+
+// Wait for all (like Promise.all)
+CompletableFuture.allOf(userF, orderF, recF).join();
+
+return new Dashboard(
+    userF.get(), orderF.get(), recF.get()
+);</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> Exception Handling in @Async</h2>
+    <p class="section-intro">When an @Async void method throws an exception, it is silently swallowed by default — the calling thread has already moved on. You must set up an AsyncUncaughtExceptionHandler to capture and log these failures. For CompletableFuture returns, use .exceptionally() on the returned future.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — AsyncUncaughtExceptionHandler for void methods<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableAsync
+public class AsyncConfig implements AsyncConfigurer {
+
+    @Override
+    public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
+        return (ex, method, params) -> {
+            // Called on the executor thread when an @Async void method throws
+            log.error("Async method '{}' threw exception: {}",
+                method.getName(), ex.getMessage(), ex);
+            // Optionally: send to Sentry, PagerDuty, etc.
+            alertingService.notify("Async failure in " + method.getName(), ex);
+        };
+    }
+}</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — .exceptionally() for CompletableFuture<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Async
+public CompletableFuture&lt;String&gt; sendEmailAsync(String email) {
+    if (smtpServer.isDown()) {
+        // Wrap in CompletableFuture for the caller to handle
+        CompletableFuture&lt;String&gt; future = new CompletableFuture&lt;&gt;();
+        future.completeExceptionally(new EmailException("SMTP server unavailable"));
+        return future;
+    }
+    return CompletableFuture.completedFuture("SENT");
+}
+
+// Caller handles the failure:
+emailService.sendEmailAsync(user.getEmail())
+    .exceptionally(ex -> {
+        log.warn("Email failed, queuing for retry: {}", ex.getMessage());
+        retryQueue.add(user.getEmail());
+        return "QUEUED";
+    })
+    .thenAccept(status -> log.info("Email status: {}", status));</code></pre>
+    </div>
+
+    <div class="info-box danger">
+      <strong>Silent Failures Are Dangerous:</strong> Without AsyncUncaughtExceptionHandler, exceptions in @Async void methods vanish without any trace. No log entry, no alert, nothing. Configure the handler as soon as you add @EnableAsync so you never miss async failures in production.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> @Scheduled — Cron Jobs and Recurring Tasks</h2>
+    <p class="section-intro">@Scheduled runs methods on a timer — like cron on Linux or setInterval in Node.js, but managed by Spring. It supports cron expressions, fixed-rate execution, and fixed-delay execution. Enable it with @EnableScheduling on a @Configuration class.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — CleanupJob.java — All @Scheduled Variants<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Component
+public class CleanupJob {
+
+    // CRON: run at exactly 2:00 AM every day
+    // Format: second minute hour day-of-month month day-of-week
+    @Scheduled(cron = "0 0 2 * * ?")
+    public void cleanExpiredTokens() {
+        log.info("Cleaning expired tokens at {}", LocalDateTime.now());
+        tokenRepository.deleteAllExpiredBefore(LocalDateTime.now());
+    }
+
+    // FIXED RATE: run every 60 seconds, measured from START of previous execution
+    // If task takes 30s: runs at 0s, 60s, 120s... (overlaps possible if slow)
+    @Scheduled(fixedRate = 60000)
+    public void syncExternalData() {
+        log.info("Syncing external data...");
+        externalApiClient.fetchAndSync();
+    }
+
+    // FIXED DELAY: run 30 seconds AFTER the PREVIOUS execution FINISHES
+    // If task takes 10s: runs at 0s, then 10s+30s=40s, then 40s+10s+30s=80s...
+    // Safer for tasks that must not run concurrently with themselves
+    @Scheduled(fixedDelay = 30000)
+    public void processQueue() {
+        log.info("Processing message queue...");
+        messageQueueService.processBatch();
+    }
+
+    // Use initialDelay to postpone first run after startup
+    @Scheduled(fixedRate = 300000, initialDelay = 60000)
+    public void warmupCache() {
+        // Waits 60s after startup, then runs every 5 minutes
+        cacheService.refresh();
+    }
+}</code></pre>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header ts">Node.js — node-cron / setInterval</div>
+        <pre><code class="language-javascript">import cron from 'node-cron';
+
+// Cron job
+cron.schedule('0 2 * * *', () => {
+  cleanExpiredTokens();
+});
+
+// Fixed rate (like fixedRate)
+setInterval(syncExternalData, 60_000);
+
+// Fixed delay (manual: call recursively with delay)
+async function loopWithDelay() {
+  await processQueue();
+  setTimeout(loopWithDelay, 30_000);
+}
+loopWithDelay();</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header java">Spring — @Scheduled</div>
+        <pre><code class="language-java">// Spring manages thread, restart safety, and metrics.
+// No external library needed (built into Spring context).
+
+// Cron (Spring adds seconds field vs. standard 5-field cron)
+@Scheduled(cron = "0 0 2 * * ?")
+public void cleanExpiredTokens() { ... }
+
+// Fixed rate (measured from task START)
+@Scheduled(fixedRate = 60_000)
+public void syncExternalData() { ... }
+
+// Fixed delay (measured from task END)
+@Scheduled(fixedDelay = 30_000)
+public void processQueue() { ... }</code></pre>
+      </div>
+    </div>
+
+    <div class="info-box tip">
+      <strong>fixedRate vs fixedDelay:</strong> Use <code>fixedDelay</code> for queue processing, batch jobs, or anything that must not pile up. Use <code>fixedRate</code> for heartbeats, metrics collection, or polling where you want consistent timing regardless of execution duration.
+    </div>
+  </div>
+
+  <!-- SECTION 8 -->
+  <div class="section">
+    <h2><span class="num">8</span> Cron Expression Syntax</h2>
+    <p class="section-intro">Spring's cron format has SIX fields (not five like Unix cron) because it adds a seconds field at the beginning. This is a common source of confusion when migrating cron expressions from Linux.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Spring Cron Expression — 6 Fields</div>
+      <div class="cron-fields">
+        <div class="cron-field">
+          <div class="cron-field-name">Second</div>
+          <div class="cron-field-val">0</div>
+          <div class="cron-field-range">0–59</div>
+        </div>
+        <div class="cron-connector">-</div>
+        <div class="cron-field">
+          <div class="cron-field-name">Minute</div>
+          <div class="cron-field-val">0</div>
+          <div class="cron-field-range">0–59</div>
+        </div>
+        <div class="cron-connector">-</div>
+        <div class="cron-field">
+          <div class="cron-field-name">Hour</div>
+          <div class="cron-field-val">2</div>
+          <div class="cron-field-range">0–23</div>
+        </div>
+        <div class="cron-connector">-</div>
+        <div class="cron-field">
+          <div class="cron-field-name">Day of Month</div>
+          <div class="cron-field-val">*</div>
+          <div class="cron-field-range">1–31 / *</div>
+        </div>
+        <div class="cron-connector">-</div>
+        <div class="cron-field">
+          <div class="cron-field-name">Month</div>
+          <div class="cron-field-val">*</div>
+          <div class="cron-field-range">1–12 / *</div>
+        </div>
+        <div class="cron-connector">-</div>
+        <div class="cron-field">
+          <div class="cron-field-name">Day of Week</div>
+          <div class="cron-field-val">?</div>
+          <div class="cron-field-range">0=Sun, 6=Sat / ?</div>
+        </div>
+      </div>
+    </div>
+
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Expression</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>0 0 2 * * ?</code></td><td>Every day at 2:00 AM exactly</td></tr>
+        <tr><td><code>0 0 * * * ?</code></td><td>At the top of every hour (midnight, 1am, 2am...)</td></tr>
+        <tr><td><code>0 */15 * * * ?</code></td><td>Every 15 minutes</td></tr>
+        <tr><td><code>0 0 9-17 * * MON-FRI</code></td><td>Every hour between 9am and 5pm, weekdays only</td></tr>
+        <tr><td><code>0 0 0 1 * ?</code></td><td>At midnight on the 1st of every month</td></tr>
+        <tr><td><code>0 0 0 ? * MON</code></td><td>Every Monday at midnight</td></tr>
+        <tr><td><code>0 30 8 * * ?</code></td><td>Every day at 8:30 AM</td></tr>
+        <tr><td><code>0 0 6,18 * * ?</code></td><td>At 6:00 AM and 6:00 PM every day</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box note">
+      <strong>Special Characters:</strong> <code>*</code> = every value. <code>?</code> = no specific value (use in day-of-month OR day-of-week, not both). <code>/</code> = step (*/15 = every 15). <code>-</code> = range (9-17 = 9 through 17). <code>,</code> = list (6,18 = 6 and 18). Use <a href="https://crontab.guru" target="_blank" rel="noopener" style="color: var(--blue);">crontab.guru</a> (remembering to add the seconds field for Spring).
+    </div>
+  </div>
+
+  <!-- SECTION 9 -->
+  <div class="section">
+    <h2><span class="num">9</span> @EnableScheduling and Dynamic Cron</h2>
+    <p class="section-intro">@EnableScheduling is required to activate @Scheduled. Put it on any @Configuration class — often the same AsyncConfig or a dedicated SchedulingConfig. For dynamic cron expressions that can change at runtime without restarting the app, use @SchedulingConfigurer.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — SchedulingConfig.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableScheduling  // Activates all @Scheduled methods in the application context
+public class SchedulingConfig implements SchedulingConfigurer {
+
+    @Autowired
+    private JobConfigRepository jobConfigRepo; // stores cron in DB
+
+    @Override
+    public void configureTasks(ScheduledTaskRegistrar registrar) {
+        // Dynamic cron: read expression from DB on every trigger evaluation
+        registrar.addTriggerTask(
+            () -> cleanupService.runCleanup(), // the task to run
+            triggerContext -> {
+                // This lambda is called BEFORE each execution to get the next run time
+                String cronExpr = jobConfigRepo.findByName("cleanup").getCronExpression();
+                CronTrigger trigger = new CronTrigger(cronExpr);
+                return trigger.nextExecutionTime(triggerContext);
+            }
+        );
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Practical Use:</strong> Dynamic cron is valuable when operations teams need to adjust job frequency (e.g., run cleanup more aggressively during off-hours) without deploying code. Store the cron expression in a <code>job_config</code> DB table, expose an admin endpoint to update it, and the scheduler picks it up on the next trigger evaluation automatically.
+    </div>
+  </div>
+
+  <!-- SECTION 10 -->
+  <div class="section">
+    <h2><span class="num">10</span> Distributed Scheduling Problem</h2>
+    <p class="section-intro">When you deploy two or more instances of your Spring Boot app (horizontal scaling), every instance has its own @Scheduled scheduler. All instances run every cron job at the same time. For jobs like "send daily email digest", this means users get the same email N times — once per instance.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">The Multi-Instance Scheduling Problem</div>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px;">
+        <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 10px; padding: 16px 20px; text-align: center; min-width: 130px;">
+          <div style="font-weight: 800; font-size: 0.85rem; color: var(--red);">Instance 1</div>
+          <div style="font-size: 0.75rem; color: var(--gray-500); margin-top: 4px;">runs cleanupJob at 2am</div>
+        </div>
+        <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 10px; padding: 16px 20px; text-align: center; min-width: 130px;">
+          <div style="font-weight: 800; font-size: 0.85rem; color: var(--red);">Instance 2</div>
+          <div style="font-size: 0.75rem; color: var(--gray-500); margin-top: 4px;">also runs cleanupJob at 2am</div>
+        </div>
+        <div style="background: var(--red-light); border: 2px solid var(--red); border-radius: 10px; padding: 16px 20px; text-align: center; min-width: 130px;">
+          <div style="font-weight: 800; font-size: 0.85rem; color: var(--red);">Instance 3</div>
+          <div style="font-size: 0.75rem; color: var(--gray-500); margin-top: 4px;">also runs cleanupJob at 2am</div>
+        </div>
+      </div>
+      <div style="text-align: center; font-size: 0.83rem; color: var(--red); font-weight: 700;">Result: Job runs 3x simultaneously. Duplicate emails, duplicate DB deletes, race conditions.</div>
+    </div>
+
+    <h3>Solution 1 — ShedLock (Recommended)</h3>
+    <p>ShedLock uses a database table (or Redis) as a distributed lock. Only the instance that acquires the lock runs the job. Others skip it silently.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">pom.xml — ShedLock Dependency<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;net.javacrumbs.shedlock&lt;/groupId&gt;
+    &lt;artifactId&gt;shedlock-spring&lt;/artifactId&gt;
+    &lt;version&gt;5.10.0&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;net.javacrumbs.shedlock&lt;/groupId&gt;
+    &lt;artifactId&gt;shedlock-provider-jdbc-template&lt;/artifactId&gt;
+    &lt;version&gt;5.10.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">SQL — Create ShedLock Table<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-sql">CREATE TABLE shedlock (
+    name        VARCHAR(64)  NOT NULL,
+    lock_until  TIMESTAMP    NOT NULL,
+    locked_at   TIMESTAMP    NOT NULL,
+    locked_by   VARCHAR(255) NOT NULL,
+    PRIMARY KEY (name)
+);</code></pre>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Using @SchedulerLock<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Configuration
+@EnableScheduling
+@EnableSchedulerLock(defaultLockAtMostFor = "10m")
+public class SchedulingConfig {
+    @Bean
+    public LockProvider lockProvider(DataSource dataSource) {
+        return new JdbcTemplateLockProvider(dataSource);
+    }
+}
+
+@Component
+public class CleanupJob {
+
+    @Scheduled(cron = "0 0 2 * * ?")
+    @SchedulerLock(
+        name = "cleanupJob",          // unique name for this lock
+        lockAtMostFor = "5m",         // release lock after 5m even if app crashes
+        lockAtLeastFor = "1m"         // keep lock for at least 1m to prevent rapid re-runs
+    )
+    public void cleanExpiredTokens() {
+        // Only ONE instance across the cluster runs this at a time
+        tokenRepository.deleteAllExpiredBefore(LocalDateTime.now());
+    }
+}</code></pre>
+    </div>
+
+    <h3>Solution 2 — Quartz Scheduler</h3>
+    <p>Quartz is a full-featured job scheduling library. It stores job state in a database, supports clustering natively, handles missed executions, and supports complex job dependencies. It is heavier than ShedLock but more powerful. Use Quartz when you need: job persistence, job history, manual triggering, or complex workflows.</p>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> This is the same problem you face with Bull queues in a multi-instance Node.js deployment. Bull solves it by storing job state in Redis — only one worker picks up each job. ShedLock is the Spring equivalent using the DB as the coordination point.
+    </div>
+  </div>
+
+  <!-- SECTION 11 -->
+  <div class="section">
+    <h2><span class="num">11</span> Virtual Threads (Java 21+)</h2>
+    <p class="section-intro">Project Loom's virtual threads, released as a stable feature in Java 21 and integrated into Spring Boot 3.2+, fundamentally change the concurrency model. Virtual threads are cheap (millions can exist simultaneously, each using ~few KB of memory vs ~1MB for platform threads) and automatically handle blocking IO without tying up an OS thread.</p>
+
+    <h3>Enabling Virtual Threads in Spring Boot 3.2+</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">application.yml — Enable Virtual Threads<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-yaml">spring:
+  threads:
+    virtual:
+      enabled: true
+# That's it! Spring Boot automatically:
+# - Uses virtual threads for Tomcat request handling
+# - Uses virtual threads for @Async methods
+# - No more thread pool exhaustion under load</code></pre>
+    </div>
+
+    <h3>Why Virtual Threads Change Everything</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-title">Platform Threads vs Virtual Threads</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div style="background: var(--orange-light); border: 2px solid var(--orange); border-radius: 10px; padding: 16px;">
+          <div style="font-weight: 800; color: var(--orange); margin-bottom: 8px; font-size: 0.88rem;">Platform (OS) Threads</div>
+          <ul style="list-style: none; font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px;">
+            <li>~1MB memory each</li>
+            <li>Expensive to create/destroy</li>
+            <li>Blocking IO holds the OS thread</li>
+            <li>Practical limit: a few thousand</li>
+            <li>Need thread pools to manage cost</li>
+          </ul>
+        </div>
+        <div style="background: var(--green-light); border: 2px solid var(--green); border-radius: 10px; padding: 16px;">
+          <div style="font-weight: 800; color: var(--green-dark); margin-bottom: 8px; font-size: 0.88rem;">Virtual Threads (Java 21)</div>
+          <ul style="list-style: none; font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px;">
+            <li>~few KB memory each</li>
+            <li>Extremely cheap to create</li>
+            <li>Blocking IO yields the carrier thread</li>
+            <li>Millions can exist simultaneously</li>
+            <li>Write blocking code, get async performance</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Blocking Code That Scales Like Async<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// With virtual threads enabled, this simple blocking code...
+@Service
+public class EmailService {
+
+    // No @Async needed! With virtual threads, blocking this thread
+    // is cheap — the JVM moves the virtual thread off the carrier thread
+    // while waiting for SMTP, freeing the carrier for other work.
+    public void sendWelcomeEmail(String email) {
+        smtpClient.send(email); // blocks the virtual thread, not an OS thread
+    }
+}
+
+// The result: you write simple synchronous-looking code
+// but get the throughput characteristics of async code.
+// This is why virtual threads are a game-changer for Spring Boot.</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Do You Still Need @Async with Virtual Threads?</strong> For IO-bound work (email, HTTP calls, DB queries) on Java 21+: probably not. Virtual threads handle blocking IO efficiently without needing @Async. For explicit fire-and-forget (you want to return to the caller before the task finishes), @Async is still useful. @Scheduled is still the right tool for cron jobs regardless of virtual threads.
+    </div>
+
+    <div class="info-box note">
+      <strong>Node.js Comparison:</strong> Virtual threads give Java what Node.js has always had: the ability to write simple sequential/blocking-looking code while the runtime handles concurrency automatically. The difference: Java uses threads (one per task), Node uses a single event loop (one for everything). Both avoid the "thread-per-request blocking under load" problem.
+    </div>
+  </div>
+
+  <!-- SECTION 12 -->
+  <div class="section">
+    <h2><span class="num">12</span> Common Mistakes</h2>
+    <p class="section-intro">These are the async and scheduling mistakes that cause production incidents. Learn them now to avoid them later.</p>
+
+    <div class="mistake-list">
+      <div class="mistake-item">
+        <strong>Missing @EnableAsync — @Async silently does nothing</strong>
+        <p>If you forget @EnableAsync on your configuration class, Spring ignores @Async annotations entirely. The methods run synchronously with no error or warning. Always add @EnableAsync to your config class and verify async behavior with a test that checks thread names.</p>
+      </div>
+      <div class="mistake-item">
+        <strong>Self-invocation bypasses the proxy — async never fires</strong>
+        <p>Calling <code>this.asyncMethod()</code> from within the same class bypasses Spring's proxy. The method runs synchronously. Always inject the bean from another class to go through the proxy. This is the single most common @Async bug.</p>
+      </div>
+      <div class="mistake-item">
+        <strong>Default SimpleAsyncTaskExecutor in production — creates unbounded threads</strong>
+        <p>Without a custom executor, @Async uses SimpleAsyncTaskExecutor, which spawns a new OS thread per invocation with NO pool, NO queue, NO limit. Under load, this creates thousands of threads until the JVM runs out of memory. Always configure a ThreadPoolTaskExecutor for production workloads.</p>
+      </div>
+      <div class="mistake-item">
+        <strong>Security context not propagated to async thread</strong>
+        <p>The Spring Security SecurityContext is stored in a ThreadLocal. When @Async runs your method on a different thread, the security context is NOT automatically copied. Wrap your executor with DelegatingSecurityContextExecutor or use SecurityContextHolder.setStrategyName(MODE_INHERITABLETHREADLOCAL) to propagate it.</p>
+      </div>
+      <div class="mistake-item">
+        <strong>@Scheduled methods must be void — non-void return values are ignored</strong>
+        <p>@Scheduled works by invoking the method on a timer. Any return value is discarded. If your scheduled method returns a CompletableFuture, the future is ignored and exceptions inside it are silently swallowed. Keep @Scheduled methods void and handle exceptions within the method body.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Async Email Service (20 min)</div>
+        <div class="task-title">Implement an @Async email service with a custom ThreadPoolTaskExecutor and verify it runs on a separate thread.</div>
+        <div class="task-desc">Create EmailService with @Async void sendWelcomeEmail() that simulates a 2-second SMTP call with Thread.sleep(2000) and logs the current thread name. Create a custom ThreadPoolTaskExecutor bean named "emailExecutor" with corePoolSize=3, maxPoolSize=10, threadNamePrefix="email-". Annotate the method with @Async("emailExecutor"). Write a CommandLineRunner that calls the method and immediately logs "Returned from call". Verify in the output that "Returned from call" prints BEFORE the "Email sent on thread: email-..." log.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Parallel Dashboard API (20 min)</div>
+        <div class="task-title">Build a /dashboard endpoint that fetches user, orders, and recommendations in parallel using CompletableFuture.allOf().</div>
+        <div class="task-desc">Create three @Async service methods that each simulate a 500ms delay (Thread.sleep) and return CompletableFuture with mock data. Build a DashboardController that fires all three simultaneously, uses CompletableFuture.allOf().join() to wait, then assembles the result. Measure the response time — it should be ~500ms (parallel), not ~1500ms (sequential). Log the thread names to confirm each runs on a different pool thread.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Scheduled Cleanup Job (20 min)</div>
+        <div class="task-title">Create a scheduled job that runs every 30 seconds and logs statistics, plus a daily cron job at midnight.</div>
+        <div class="task-desc">Create CleanupJob @Component with two methods: one @Scheduled(fixedDelay=30000) that logs active session count from a repository, and one @Scheduled(cron="0 0 0 * * ?") that would delete expired records. Add @EnableScheduling to your config. Run the app and observe the 30-second job firing repeatedly in logs. Verify it uses fixedDelay (waits 30s after completion) not fixedRate (fires every 30s from start). Test by adding a 10-second sleep and measuring the interval between executions.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How does @Async work under the hood in Spring?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          @Async works through Spring's proxy-based AOP. When @EnableAsync is present, Spring scans for beans with @Async methods and wraps them in a proxy object. The proxy replaces the real bean in the application context.<br><br>
+          When another bean calls an @Async method, it actually calls the proxy. The proxy intercepts the call and instead of invoking the method directly, it submits a Runnable (containing the method call) to the configured Executor (thread pool). The proxy then returns immediately — for void methods it returns nothing, for CompletableFuture methods it returns an incomplete future that will be completed when the task finishes.<br><br>
+          The actual method body runs on a thread from the executor's thread pool, completely independently of the calling thread. This is why self-invocation breaks @Async: calling <code>this.method()</code> bypasses the proxy and calls the real object directly, so no interception occurs and the method runs synchronously.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the self-invocation problem and how do you solve it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          The self-invocation problem occurs when a method within a Spring bean calls another method in the same bean using <code>this.methodName()</code>. Spring's AOP works by wrapping your bean in a proxy at startup. When external callers call your bean, they call the proxy, which intercepts the call and applies the advice (@Async, @Transactional, etc.). But when you call <code>this.method()</code>, you call the real object directly — the proxy is bypassed, and all annotations are ignored.<br><br>
+          <strong>Solutions:</strong><br>
+          1. Extract the annotated method to a separate @Service or @Component bean. Inject that bean and call through it. This is the cleanest and most recommended approach.<br>
+          2. Inject the bean into itself using <code>@Autowired @Lazy private MyService self</code> and call <code>self.asyncMethod()</code>. This goes through the proxy. Works but feels unusual.<br>
+          3. Switch from proxy-based AOP to AspectJ compile-time or load-time weaving, which instruments the class bytecode directly and works even with self-invocation. Much more complex to set up.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you configure a custom thread pool for @Async?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Define a bean of type <code>Executor</code> (or <code>ThreadPoolTaskExecutor</code>) annotated with @Bean in a @Configuration class that also has @EnableAsync:<br><br>
+          Key settings: <code>setCorePoolSize(n)</code> — threads always kept alive even when idle. <code>setMaxPoolSize(n)</code> — maximum threads under burst load. <code>setQueueCapacity(n)</code> — tasks buffered in queue before scaling up threads. <code>setThreadNamePrefix("name-")</code> — visible in logs and thread dumps. <code>setRejectedExecutionHandler</code> — what to do when queue is full and max threads reached; CallerRunsPolicy provides back-pressure (caller runs the task), AbortPolicy throws an exception.<br><br>
+          To use a specific executor on a method: <code>@Async("beanName")</code>. To make it the default executor, implement <code>AsyncConfigurer</code> and override <code>getAsyncExecutor()</code>, or name the bean "taskExecutor".<br><br>
+          <strong>Why this matters:</strong> The default SimpleAsyncTaskExecutor creates a new thread per call with no pooling. This is dangerous in production — under load it creates thousands of threads leading to OOM. A proper ThreadPoolTaskExecutor provides bounded concurrency, queuing, and back-pressure.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between fixedRate and fixedDelay in @Scheduled?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Both control how frequently a @Scheduled method runs, but they measure time differently:<br><br>
+          <strong>fixedRate:</strong> The delay is measured from the START of the previous execution. If the task takes 30 seconds and fixedRate=60000, the next run starts 60 seconds after the previous run started (30 seconds after it finishes). If the task runs longer than the fixedRate, executions can pile up (Spring queues the next run). Suitable for: polling, heartbeats, metrics — where consistent timing matters more than waiting for completion.<br><br>
+          <strong>fixedDelay:</strong> The delay is measured from the END of the previous execution. If the task takes 30 seconds and fixedDelay=60000, the next run starts 60 seconds after the previous run FINISHES (90 seconds after it started). Tasks never pile up — the delay is always guaranteed between runs. Suitable for: queue processing, batch jobs — where you must not run a new instance before the previous one is done.<br><br>
+          <strong>Rule of thumb:</strong> When in doubt, use fixedDelay. It prevents concurrent self-execution and is safer for most background jobs.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you prevent a scheduled job from running on every instance in a cluster?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          In a multi-instance deployment, every instance has its own @Scheduled scheduler, so every instance runs every job simultaneously. This causes duplicate email sends, double-processing, and race conditions.<br><br>
+          <strong>Solution 1 — ShedLock (recommended for most cases):</strong> Add the ShedLock library with a JDBC provider. Create a <code>shedlock</code> table in your database. Annotate the scheduled method with @SchedulerLock(name="jobName", lockAtMostFor="5m"). ShedLock inserts a row in the table as a distributed lock when a job is about to run. Only the instance that successfully inserts the row (wins the lock) runs the job. Other instances see the lock and skip. If the winning instance crashes, the lock expires after lockAtMostFor and another instance can take over.<br><br>
+          <strong>Solution 2 — Quartz Scheduler:</strong> Replace @Scheduled with Quartz, which has built-in clustering support backed by a database. More powerful but heavier — supports job persistence, history, manual triggering, and complex workflows.<br><br>
+          <strong>Solution 3 — Event-driven approach:</strong> Instead of scheduling, use a message queue (Kafka, RabbitMQ). One service publishes a "run-cleanup" event (itself triggered by a cron), and only one consumer instance processes it. This avoids the scheduling problem entirely.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day17.html" class="bottom-btn">&#8592; Day 17</a>
+    <a href="day19.html" class="bottom-btn next">Day 19: Messaging: Kafka &amp; RabbitMQ &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml-doc.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 2000); });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 10 — Pagination, Specifications &amp; Projections | Spring Boot 30-Day Plan</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <style>
+    :root {
+      --green: #6db33f; --green-dark: #4a7c22; --green-light: #e8f5d9;
+      --blue: #3b6fce; --blue-light: #e8f0fc;
+      --orange: #f07820; --orange-light: #fef0e4;
+      --yellow: #f59e0b; --yellow-light: #fffbeb;
+      --red: #e53935; --red-light: #fdecea;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-500: #64748b; --gray-700: #334155; --gray-900: #0f172a;
+      --card: #fff; --radius: 12px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: var(--gray-700); line-height: 1.7; }
+    nav { background: #1a3a1a; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+    nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+    nav a:hover { color: #a8e063; }
+    nav a.back { color: #a8e063; }
+    nav .nav-title { color: #fff; font-weight: 700; flex: 1; text-align: center; font-size: 0.9rem; }
+    .nav-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .hero { background: linear-gradient(135deg, #1a3a1a 0%, #2d6a2d 60%, #6db33f 100%); color: #fff; padding: 52px 24px 44px; text-align: center; }
+    .hero-day { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #a8e063; margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 800; }
+    .hero-sub { margin-top: 10px; opacity: 0.85; font-size: 1rem; }
+    .hero-meta { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .hero-tag { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .container { max-width: 900px; margin: 0 auto; padding: 36px 16px 80px; }
+    .objectives { background: var(--green-light); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; margin-bottom: 36px; }
+    .objectives h2 { color: var(--green-dark); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .objectives ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .objectives li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; }
+    .objectives li::before { content: '\2713'; color: var(--green-dark); font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+    .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 24px; }
+    .section h2 { font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .section h2 .num { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .section-intro { color: var(--gray-500); font-size: 0.9rem; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--gray-100); }
+    .section h3 { font-size: 1.05rem; font-weight: 700; color: var(--gray-900); margin: 24px 0 10px; }
+    .section p { margin-bottom: 12px; font-size: 0.92rem; }
+    .info-box { border-radius: 10px; padding: 16px 20px; margin: 16px 0; font-size: 0.88rem; }
+    .info-box.tip { background: var(--green-light); border-left: 4px solid var(--green); }
+    .info-box.tip strong { color: var(--green-dark); }
+    .info-box.note { background: var(--blue-light); border-left: 4px solid var(--blue); }
+    .info-box.note strong { color: var(--blue); }
+    .info-box.warning { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+    .info-box.warning strong { color: #92400e; }
+    .diagram-wrap { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+    .diagram-title { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); margin-bottom: 16px; text-align: center; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    @media(max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box { border-radius: 8px; overflow: hidden; }
+    .compare-header { padding: 10px 16px; font-weight: 700; font-size: 0.82rem; }
+    .compare-header.node { background: #64748b; color: #fff; }
+    .compare-header.spring { background: var(--green); color: #fff; }
+    .compare-box pre { margin: 0 !important; border-radius: 0 !important; }
+    .styled-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; }
+    .styled-table th { background: #1a3a1a; color: #fff; padding: 11px 14px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .styled-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    .styled-table tr:nth-child(even) td { background: var(--gray-50); }
+    .code-block-wrap { margin: 16px 0; }
+    .code-label { background: #2d2d2d; color: #a8e063; font-size: 0.72rem; font-weight: 700; padding: 6px 14px; border-radius: 8px 8px 0 0; font-family: monospace; display: flex; justify-content: space-between; align-items: center; }
+    .copy-btn { background: rgba(255,255,255,0.1); border: none; color: rgba(255,255,255,0.6); padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+    .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+    .code-block-wrap pre[class*="language-"] { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+    .practice-section { background: #1a3a1a; color: #fff; border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+    .practice-section h2 { font-size: 1.1rem; font-weight: 800; color: #a8e063; margin-bottom: 16px; }
+    .task-list { display: flex; flex-direction: column; gap: 14px; }
+    .task { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 16px 20px; }
+    .task-num { font-size: 0.7rem; font-weight: 800; color: #a8e063; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .task-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .task-desc { font-size: 0.83rem; opacity: 0.8; }
+    .resources-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .resources-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .resource-list { display: flex; flex-direction: column; gap: 12px; }
+    .resource-link { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--gray-50); border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid var(--gray-200); transition: border-color 0.2s; }
+    .resource-link:hover { border-color: var(--green); }
+    .resource-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .resource-name { font-weight: 700; font-size: 0.88rem; color: var(--gray-900); }
+    .resource-desc { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .interview-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+    .interview-section h2 { font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 16px; }
+    .qa-list { display: flex; flex-direction: column; gap: 16px; }
+    .qa-item { border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .qa-q { background: var(--gray-50); padding: 14px 18px; font-weight: 700; font-size: 0.88rem; color: var(--gray-900); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qa-q:hover { background: var(--gray-100); }
+    .qa-q .arrow { transition: transform 0.2s; }
+    .qa-item.open .qa-q .arrow { transform: rotate(180deg); }
+    .qa-a { padding: 14px 18px; font-size: 0.85rem; background: #fff; border-top: 1px solid var(--gray-200); display: none; }
+    .qa-item.open .qa-a { display: block; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+    .bottom-btn { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 12px 20px; border-radius: 10px; text-decoration: none; color: var(--gray-700); font-weight: 700; font-size: 0.85rem; box-shadow: var(--shadow); border: 1px solid var(--gray-200); transition: all 0.2s; }
+    .bottom-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .bottom-btn.next { background: var(--green); color: #fff; border-color: var(--green); }
+    code:not([class]) { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85em; color: #c7253e; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="spring-boot-30day-plan.html" class="back">&#8592; Back to Plan</a>
+  <span class="nav-title">Day 10 of 30</span>
+  <div style="display:flex;gap:12px;">
+    <a href="day9.html" class="nav-btn">&#8592; Day 9</a>
+    <a href="day11.html" class="nav-btn">Day 11 &#8594;</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-day">Phase 2 &bull; Day 10</div>
+  <h1>Pagination, Dynamic Filters &amp; Projections</h1>
+  <div class="hero-sub">"Build flexible, efficient data access — the foundation of every real API"</div>
+  <div class="hero-meta">
+    <span class="hero-tag">90 min</span>
+    <span class="hero-tag">Pagination</span>
+    <span class="hero-tag">Specifications</span>
+    <span class="hero-tag">Projections</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <h2>What You Will Learn Today</h2>
+    <ul>
+      <li>Add pagination and sorting to any repository method</li>
+      <li>Use Page&lt;T&gt; and Slice&lt;T&gt; correctly</li>
+      <li>Build dynamic multi-criteria filters with Specifications</li>
+      <li>Use JpaSpecificationExecutor for flexible querying</li>
+      <li>Return only needed fields with Interface and DTO Projections</li>
+      <li>Combine pagination + filtering + projections for production-ready APIs</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <h2><span class="num">1</span> Why Pagination Matters</h2>
+    <p class="section-intro">Every real API needs pagination. Without it, a single query can crash your application by loading millions of rows into memory. Pagination is not a nice-to-have — it is table stakes for production APIs.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Without vs With Pagination</div>
+      <div style="display:flex;flex-direction:column;gap:14px;font-size:0.88rem;">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="background:#fdecea;border:2px solid #e53935;border-radius:8px;padding:12px 18px;font-family:monospace;font-weight:700;color:#e53935;min-width:260px;text-align:center;">SELECT * FROM posts<br><span style="font-size:0.75rem;font-weight:400;color:#b71c1c;">returns ALL 2,000,000 rows</span></div>
+          <div style="font-size:1.4rem;color:#e53935;">&#8594;</div>
+          <div style="background:#fdecea;border:2px solid #e53935;border-radius:8px;padding:12px 18px;color:#b71c1c;font-size:0.82rem;flex:1;">OutOfMemoryError. App crashes. Your users get 500 errors. On-call pager goes off at 3am.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="background:#e8f5d9;border:2px solid #6db33f;border-radius:8px;padding:12px 18px;font-family:monospace;font-weight:700;color:#4a7c22;min-width:260px;text-align:center;">SELECT * FROM posts LIMIT 20 OFFSET 0<br><span style="font-size:0.75rem;font-weight:400;">page 0 — rows 1 to 20</span></div>
+          <div style="font-size:1.4rem;color:#6db33f;">&#8594;</div>
+          <div style="background:#e8f5d9;border:2px solid #6db33f;border-radius:8px;padding:12px 18px;color:#4a7c22;font-size:0.82rem;flex:1;">20 rows. Fast. Predictable memory. Client navigates pages. Everyone sleeps soundly.</div>
+        </div>
+      </div>
+    </div>
+
+    <p>In Node.js/Mongoose you used <code>.skip().limit()</code>. In raw SQL you used <code>LIMIT</code> and <code>OFFSET</code>. Spring Data JPA wraps all of that behind a clean abstraction: three concepts to master.</p>
+
+    <table class="styled-table">
+      <thead><tr><th>Concept</th><th>What It Is</th><th>Node.js / Mongoose Equivalent</th></tr></thead>
+      <tbody>
+        <tr><td><code>Pageable</code></td><td>Input: page number, page size, sort direction</td><td>{ skip: 0, limit: 20, sort: { name: 1 } }</td></tr>
+        <tr><td><code>Page&lt;T&gt;</code></td><td>Output: content + total count metadata</td><td>{ docs: [...], total: 542, pages: 28 } (Mongoose paginate)</td></tr>
+        <tr><td><code>Slice&lt;T&gt;</code></td><td>Output: content + hasNext, no total count</td><td>Cursor-based pagination, no count query</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <h2><span class="num">2</span> Pageable, Page&lt;T&gt; and Slice&lt;T&gt;</h2>
+    <p class="section-intro">Spring Data's pagination model separates the input (what page do you want?) from the output (here is your data plus metadata). This makes pagination reusable across any query.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Pageable In, Page&lt;T&gt; Out</div>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;font-size:0.85rem;">
+        <div style="background:#e8f0fc;border:2px solid #3b6fce;border-radius:10px;padding:16px 20px;min-width:200px;">
+          <div style="font-weight:800;color:#3b6fce;margin-bottom:8px;font-size:0.8rem;text-transform:uppercase;">Pageable (input)</div>
+          <div style="font-family:monospace;font-size:0.82rem;line-height:1.8;">
+            page: <strong>0</strong><br>
+            size: <strong>20</strong><br>
+            sort: <strong>"name, ASC"</strong>
+          </div>
+        </div>
+        <div style="font-size:2rem;color:#6db33f;font-weight:800;">&#8594;</div>
+        <div style="background:#e8f5d9;border:2px solid #6db33f;border-radius:10px;padding:16px 20px;min-width:240px;">
+          <div style="font-weight:800;color:#4a7c22;margin-bottom:8px;font-size:0.8rem;text-transform:uppercase;">Page&lt;User&gt; (output)</div>
+          <div style="font-family:monospace;font-size:0.82rem;line-height:1.8;">
+            content: <strong>[...20 users...]</strong><br>
+            totalElements: <strong>542</strong><br>
+            totalPages: <strong>28</strong><br>
+            number: <strong>0</strong><br>
+            size: <strong>20</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Repository Methods with Pageable</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserRepository.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    // Any method can accept Pageable as the last parameter
+    Page&lt;User&gt; findAll(Pageable pageable);
+
+    // Filter + paginate: Spring generates both the data query and the COUNT query
+    Page&lt;User&gt; findByStatus(UserStatus status, Pageable pageable);
+
+    // Slice: no COUNT query — only checks if there is a next page
+    // Use for infinite scroll, mobile feeds, cursor-based pagination
+    Slice&lt;User&gt; findByCreatedAtAfter(LocalDateTime date, Pageable pageable);
+
+    // Works with custom @Query too
+    @Query("SELECT u FROM User u WHERE u.name LIKE %:name%")
+    Page&lt;User&gt; searchByName(@Param("name") String name, Pageable pageable);
+}</code></pre>
+    </div>
+
+    <h3>Controller: Building Pageable from Query Params</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserController.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserService userService;
+
+    @GetMapping
+    public ResponseEntity&lt;Page&lt;UserResponse&gt;&gt; getAll(
+            @RequestParam(defaultValue = "0")   int page,
+            @RequestParam(defaultValue = "20")  int size,
+            @RequestParam(defaultValue = "id")  String sortBy,
+            @RequestParam(defaultValue = "asc") String direction) {
+
+        // Build Sort from client params
+        Sort sort = Sort.by(Sort.Direction.fromString(direction), sortBy);
+
+        // Combine page, size, sort into a Pageable
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // Page.map() transforms Page&lt;User&gt; to Page&lt;UserResponse&gt;
+        // while keeping all pagination metadata intact
+        return ResponseEntity.ok(
+            userService.findAll(pageable).map(UserResponse::from)
+        );
+    }
+}</code></pre>
+    </div>
+
+    <h3>What Page&lt;T&gt; Returns to the Client</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">JSON — GET /api/v1/users?page=0&amp;size=3<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-javascript">{
+  "content": [
+    { "id": 1, "name": "Alice", "email": "alice@example.com" },
+    { "id": 2, "name": "Bob",   "email": "bob@example.com"   },
+    { "id": 3, "name": "Carol", "email": "carol@example.com" }
+  ],
+  "pageable": {
+    "pageNumber": 0,
+    "pageSize": 3,
+    "sort": { "sorted": true, "orders": [{ "property": "id", "direction": "ASC" }] }
+  },
+  "totalElements": 542,
+  "totalPages": 181,
+  "number": 0,
+  "size": 3,
+  "first": true,
+  "last": false,
+  "numberOfElements": 3,
+  "empty": false
+}</code></pre>
+    </div>
+
+    <h3>Page&lt;T&gt; vs Slice&lt;T&gt;</h3>
+    <table class="styled-table">
+      <thead><tr><th>Feature</th><th>Page&lt;T&gt;</th><th>Slice&lt;T&gt;</th></tr></thead>
+      <tbody>
+        <tr><td>COUNT(*) query</td><td>Yes — runs a separate COUNT query</td><td>No — fetches size+1 rows to check hasNext()</td></tr>
+        <tr><td>totalElements</td><td>Available</td><td>Not available</td></tr>
+        <tr><td>totalPages</td><td>Available</td><td>Not available</td></tr>
+        <tr><td>hasNext()</td><td>Available</td><td>Available</td></tr>
+        <tr><td>Performance</td><td>Slightly slower due to extra COUNT</td><td>Faster — one query only</td></tr>
+        <tr><td>Best for</td><td>"Showing 1-20 of 542 results" UI</td><td>Infinite scroll, mobile feeds, cursor pagination</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>Pro tip:</strong> <code>Page.map()</code> is your best friend. It transforms <code>Page&lt;Entity&gt;</code> to <code>Page&lt;DTO&gt;</code> without losing any pagination metadata. Always use it to avoid leaking entity internals in your API responses: <code>page.map(UserResponse::from)</code>
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <h2><span class="num">3</span> Sorting</h2>
+    <p class="section-intro">Spring Data's <code>Sort</code> class lets you build type-safe, composable sort instructions. You can sort by one or multiple fields, in any direction, without writing raw SQL.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Building Sort Objects<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Single field, default ascending
+Sort sort1 = Sort.by("name");
+
+// Single field, explicit direction
+Sort sort2 = Sort.by(Sort.Direction.DESC, "createdAt");
+
+// Multi-field sort: primary by status ASC, secondary by name ASC
+Sort sort3 = Sort.by("status").ascending()
+                 .and(Sort.by("name").ascending());
+
+// Build from direction string (useful with @RequestParam)
+Sort sort4 = Sort.by(Sort.Direction.fromString("desc"), "createdAt");
+
+// Combine into PageRequest
+Pageable pageable = PageRequest.of(0, 20, sort3);
+
+// JpaSort.unsafe: sort by SQL expression (use with extreme care)
+// Only for trusted, internal calls — never from client input
+Sort dangerousSort = JpaSort.unsafe("LENGTH(name)");</code></pre>
+    </div>
+
+    <div class="info-box warning">
+      <strong>Security warning:</strong> Never pass a client-provided <code>@RequestParam sortBy</code> string directly to <code>Sort.by()</code> without validation. This exposes internal field names and can cause unexpected behavior. Always validate against a whitelist of allowed sort fields: use an enum, a <code>Set&lt;String&gt;</code> of valid names, or a custom validator annotation. Reject any value not in the whitelist with a 400 Bad Request.
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Safe Sort Field Validation<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Define allowed sort fields as a constant whitelist
+private static final Set&lt;String&gt; ALLOWED_SORT_FIELDS =
+    Set.of("id", "name", "email", "createdAt", "status");
+
+public Sort buildSort(String sortBy, String direction) {
+    // Reject fields not in the whitelist
+    if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Invalid sort field: " + sortBy + ". Allowed: " + ALLOWED_SORT_FIELDS
+        );
+    }
+    return Sort.by(Sort.Direction.fromString(direction), sortBy);
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section">
+    <h2><span class="num">4</span> JpaSpecificationExecutor — Dynamic Queries</h2>
+    <p class="section-intro">Here is a real problem: your user search API has 10 optional filter parameters. Without Specifications, you would need a separate @Query method for every combination — that is 2^10 = 1,024 methods. Specifications solve this with composable, type-safe predicates.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">The Combinatorial Explosion Problem</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:0.82rem;text-align:center;">
+        <div style="background:#fdecea;border:2px solid #e53935;border-radius:8px;padding:14px 16px;min-width:160px;">
+          <div style="font-weight:800;color:#e53935;margin-bottom:6px;">@Query approach</div>
+          <div style="color:#b71c1c;">findByName()<br>findByStatus()<br>findByNameAndStatus()<br>findByNameAndEmail()<br>findByStatusAndCreatedAfter()<br>... 1,024 methods</div>
+        </div>
+        <div style="display:flex;align-items:center;font-size:2rem;color:#6db33f;font-weight:800;">&#8594;</div>
+        <div style="background:#e8f5d9;border:2px solid #6db33f;border-radius:8px;padding:14px 16px;min-width:200px;">
+          <div style="font-weight:800;color:#4a7c22;margin-bottom:6px;">Specification approach</div>
+          <div style="color:#4a7c22;">UserSpec.hasName()<br>UserSpec.hasStatus()<br>UserSpec.hasEmail()<br>UserSpec.createdAfter()<br><br>Compose dynamically at runtime</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Step 1: Extend JpaSpecificationExecutor</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserRepository.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Add JpaSpecificationExecutor to your repository
+// This unlocks: findAll(Specification), findOne(Specification), count(Specification)
+public interface UserRepository
+        extends JpaRepository&lt;User, Long&gt;,
+                JpaSpecificationExecutor&lt;User&gt; {
+    // All your existing methods still work
+}</code></pre>
+    </div>
+
+    <h3>Step 2: Build a Specification Class</h3>
+    <p>A <code>Specification&lt;T&gt;</code> is a functional interface that takes a <code>Root&lt;T&gt;</code>, <code>CriteriaQuery</code>, and <code>CriteriaBuilder</code> and returns a JPA <code>Predicate</code>. Think of it as a single WHERE clause fragment.</p>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserSpec.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">public class UserSpec {
+
+    // Each method is a Specification factory — one filter criterion each
+    // Root = FROM clause, CriteriaBuilder = SQL functions/operators
+
+    public static Specification&lt;User&gt; hasName(String name) {
+        return (root, query, cb) -&gt;
+            cb.like(cb.lower(root.get("name")), "%" + name.toLowerCase() + "%");
+    }
+
+    public static Specification&lt;User&gt; hasStatus(UserStatus status) {
+        return (root, query, cb) -&gt;
+            cb.equal(root.get("status"), status);
+    }
+
+    public static Specification&lt;User&gt; createdAfter(LocalDateTime date) {
+        return (root, query, cb) -&gt;
+            cb.greaterThan(root.get("createdAt"), date);
+    }
+
+    public static Specification&lt;User&gt; hasEmail(String email) {
+        return (root, query, cb) -&gt;
+            cb.equal(root.get("email"), email);
+    }
+
+    public static Specification&lt;User&gt; hasAge(int minAge) {
+        // Derived from birthDate field
+        LocalDate cutoff = LocalDate.now().minusYears(minAge);
+        return (root, query, cb) -&gt;
+            cb.lessThanOrEqualTo(root.get("birthDate"), cutoff);
+    }
+}</code></pre>
+    </div>
+
+    <h3>Step 3: Compose Dynamically in the Service</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserService.java<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    public Page&lt;User&gt; search(UserFilterRequest filter, Pageable pageable) {
+        // Start with no conditions (matches everything)
+        Specification&lt;User&gt; spec = Specification.where(null);
+
+        // Conditionally chain each filter — only if the client provided it
+        if (filter.name() != null)         spec = spec.and(UserSpec.hasName(filter.name()));
+        if (filter.status() != null)       spec = spec.and(UserSpec.hasStatus(filter.status()));
+        if (filter.createdAfter() != null) spec = spec.and(UserSpec.createdAfter(filter.createdAfter()));
+        if (filter.email() != null)        spec = spec.and(UserSpec.hasEmail(filter.email()));
+        if (filter.minAge() != null)       spec = spec.and(UserSpec.hasAge(filter.minAge()));
+
+        // Spring generates a single optimized WHERE clause from the composed spec
+        return userRepository.findAll(spec, pageable);
+    }
+}</code></pre>
+    </div>
+
+    <h3>Step 4: The Controller with Filter Record</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserController.java (search endpoint)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Java 21 record — immutable filter DTO
+record UserFilterRequest(
+    String name,
+    UserStatus status,
+    LocalDateTime createdAfter,
+    String email,
+    Integer minAge
+) {}
+
+@GetMapping("/search")
+public ResponseEntity&lt;Page&lt;UserResponse&gt;&gt; search(
+        @ModelAttribute UserFilterRequest filter,   // binds all query params
+        @RequestParam(defaultValue = "0")   int page,
+        @RequestParam(defaultValue = "20")  int size,
+        @RequestParam(defaultValue = "id")  String sortBy,
+        @RequestParam(defaultValue = "asc") String direction) {
+
+    Pageable pageable = PageRequest.of(page, size,
+        Sort.by(Sort.Direction.fromString(direction), sortBy));
+
+    return ResponseEntity.ok(
+        userService.search(filter, pageable).map(UserResponse::from)
+    );
+}
+
+// Example requests:
+// GET /users/search?name=john
+// GET /users/search?status=ACTIVE&amp;page=0&amp;size=10
+// GET /users/search?name=john&amp;status=ACTIVE&amp;createdAfter=2024-01-01T00:00:00&amp;sortBy=name&amp;direction=desc</code></pre>
+    </div>
+
+    <div class="info-box note">
+      <strong>Key insight:</strong> Specifications are composable building blocks. Each Specification handles one filter criterion in complete isolation. You compose them dynamically at runtime based on which params the client actually sent. This eliminates the combinatorial explosion of @Query methods entirely. Adding a new filter means adding one new static method to UserSpec — nothing else changes.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section">
+    <h2><span class="num">5</span> Interface Projections</h2>
+    <p class="section-intro">Fetching a full User entity when you only need <code>id</code> and <code>name</code> for a dropdown wastes memory and bandwidth. Interface projections tell Spring Data to SELECT only the columns you actually need.</p>
+
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-header node">Without projection (wasteful)</div>
+        <pre><code class="language-java">// SELECT u.id, u.name, u.email, u.password,
+//        u.address, u.phone, u.bio, u.avatar_url,
+//        u.created_at, u.updated_at, u.status, ...
+// Fetches ALL columns, loads full entity into JPA context
+List&lt;User&gt; users = repo.findByStatus(ACTIVE);
+
+// Then you only use name and email in the response
+// All that extra data was fetched for nothing</code></pre>
+      </div>
+      <div class="compare-box">
+        <div class="compare-header spring">With interface projection (efficient)</div>
+        <pre><code class="language-java">// SELECT u.id, u.name, u.email
+// Spring generates minimal SQL automatically
+List&lt;UserSummary&gt; summaries = repo.findByStatus(ACTIVE);
+
+// Only the columns you declared in the interface
+// are fetched from the database</code></pre>
+      </div>
+    </div>
+
+    <h3>Defining an Interface Projection</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserSummary.java (interface projection)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Define an interface with getters for the fields you need
+// Spring creates a dynamic proxy at runtime — no implementation needed
+public interface UserSummary {
+    Long getId();
+    String getName();
+    String getEmail();
+}
+
+// Nested projection example
+public interface UserWithRolesSummary {
+    Long getId();
+    String getName();
+    List&lt;RoleSummary&gt; getRoles();  // nested projection
+
+    interface RoleSummary {
+        String getName();
+    }
+}
+
+// Open projection: use @Value for computed fields
+public interface UserDisplaySummary {
+    Long getId();
+    String getEmail();
+
+    // SpEL expression — Spring evaluates at runtime
+    @Value("#{target.firstName + ' ' + target.lastName}")
+    String getFullName();
+}</code></pre>
+    </div>
+
+    <h3>Using Projections in the Repository</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — UserRepository.java with projections<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    // Return projection instead of entity — Spring generates optimized SQL
+    List&lt;UserSummary&gt; findByStatus(UserStatus status);
+
+    // Paginated projection
+    Page&lt;UserSummary&gt; findByStatus(UserStatus status, Pageable pageable);
+
+    // Generic projection — caller chooses the projection type
+    &lt;T&gt; List&lt;T&gt; findByStatus(UserStatus status, Class&lt;T&gt; type);
+}
+
+// Using generic projection in service:
+List&lt;UserSummary&gt; summaries = repo.findByStatus(ACTIVE, UserSummary.class);
+List&lt;UserDisplaySummary&gt; display = repo.findByStatus(ACTIVE, UserDisplaySummary.class);</code></pre>
+    </div>
+
+    <table class="styled-table">
+      <thead><tr><th>Projection Type</th><th>How It Works</th><th>Supports Computed Fields</th><th>SQL Optimization</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Closed projection</strong></td><td>Interface with only mapped getters — Spring selects only those columns</td><td>No</td><td>Full — minimal SELECT</td></tr>
+        <tr><td><strong>Open projection</strong></td><td>Interface with @Value SpEL expressions on some methods</td><td>Yes — via SpEL</td><td>Partial — loads full entity to evaluate SpEL</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box note">
+      <strong>How to verify:</strong> Enable <code>spring.jpa.show-sql: true</code> and compare the SQL generated when using a full entity query vs an interface projection. You will see the projection query SELECTs only the declared columns. This matters at scale — fewer bytes from the DB, less memory, faster serialization.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section">
+    <h2><span class="num">6</span> DTO (Class-based) Projections</h2>
+    <p class="section-intro">DTO projections use a concrete class (or Java record) instead of an interface. They are more explicit, fully type-safe, and the recommended approach for complex projections. No proxy magic — just a plain object.</p>
+
+    <h3>Option A: Constructor Expression in JPQL</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — DTO with constructor expression<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// 1. Define the DTO — a Java 21 record is perfect here
+public record UserSummaryDto(Long id, String name, String email) {}
+
+// 2. Use constructor expression in @Query
+// Spring calls new UserSummaryDto(u.id, u.name, u.email) for each row
+public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+
+    @Query("""
+        SELECT new com.sanjeev.dto.UserSummaryDto(u.id, u.name, u.email)
+        FROM User u
+        WHERE u.status = :status
+        ORDER BY u.name ASC
+        """)
+    List&lt;UserSummaryDto&gt; findActiveUserSummaries(@Param("status") UserStatus status);
+}
+
+// IMPORTANT: The fully-qualified class name is required in the JPQL expression.
+// The record must have a constructor matching the field order exactly.</code></pre>
+    </div>
+
+    <h3>Option B: Spring Data Auto-Matching (No @Query Needed)</h3>
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Spring Data DTO projection (preferred)<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// Spring Data matches field names from the entity to the record's components
+// No @Query needed — Spring generates the JPQL automatically
+public record UserSummaryDto(Long id, String name, String email) {}
+
+public interface UserRepository extends JpaRepository&lt;User, Long&gt; {
+    // Return type tells Spring to project to UserSummaryDto
+    List&lt;UserSummaryDto&gt; findByStatus(UserStatus status);
+    Page&lt;UserSummaryDto&gt; findByStatus(UserStatus status, Pageable pageable);
+}</code></pre>
+    </div>
+
+    <h3>Entity vs Interface Projection vs DTO Projection</h3>
+    <table class="styled-table">
+      <thead><tr><th>Type</th><th>Return Type</th><th>SQL</th><th>Mutability</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Entity</strong></td><td><code>User</code></td><td>SELECT *</td><td>Mutable, JPA-managed</td><td>Reading and then modifying data</td></tr>
+        <tr><td><strong>Interface Projection</strong></td><td><code>UserSummary</code> (interface)</td><td>SELECT needed columns</td><td>Read-only proxy</td><td>Quick read APIs, nested projections</td></tr>
+        <tr><td><strong>DTO Projection</strong></td><td><code>UserSummaryDto</code> (record)</td><td>SELECT needed columns</td><td>Immutable record</td><td>API responses, type-safety, explicit contracts</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section">
+    <h2><span class="num">7</span> Combining Everything — Production-Ready API</h2>
+    <p class="section-intro">Real production APIs combine all three concepts: dynamic filtering with Specifications, pagination with Pageable, and DTO projections for lean responses. Here is the complete flow.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-title">Complete Request Flow</div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:0.82rem;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="background:#e8f0fc;border:2px solid #3b6fce;border-radius:8px;padding:10px 14px;font-family:monospace;font-weight:700;color:#3b6fce;min-width:220px;text-align:center;">GET /api/v1/users/search<br>?name=john&amp;status=ACTIVE<br>&amp;page=0&amp;size=20<br>&amp;sortBy=createdAt&amp;direction=desc</div>
+          <div style="font-size:1.2rem;color:#6db33f;">&#8594;</div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;color:#334155;flex:1;">Controller binds @ModelAttribute UserFilterRequest + Pageable params</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="background:#fef0e4;border:2px solid #f07820;border-radius:8px;padding:10px 14px;font-weight:700;color:#f07820;min-width:220px;text-align:center;">UserService.search()</div>
+          <div style="font-size:1.2rem;color:#6db33f;">&#8594;</div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;color:#334155;flex:1;">Builds Specification dynamically from non-null filter fields using UserSpec factories</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="background:#e8f5d9;border:2px solid #6db33f;border-radius:8px;padding:10px 14px;font-weight:700;color:#4a7c22;min-width:220px;text-align:center;">repository.findAll(spec, pageable)</div>
+          <div style="font-size:1.2rem;color:#6db33f;">&#8594;</div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;color:#334155;flex:1;">Spring generates one optimized SQL query + COUNT query. Returns Page&lt;User&gt;.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="background:#fffbeb;border:2px solid #f59e0b;border-radius:8px;padding:10px 14px;font-weight:700;color:#92400e;min-width:220px;text-align:center;">page.map(UserResponse::from)</div>
+          <div style="font-size:1.2rem;color:#6db33f;">&#8594;</div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;color:#334155;flex:1;">Converts each User entity to UserResponse DTO. Preserves all pagination metadata.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="background:#1a3a1a;border:2px solid #a8e063;border-radius:8px;padding:10px 14px;font-weight:700;color:#a8e063;min-width:220px;text-align:center;">ResponseEntity&lt;Page&lt;UserResponse&gt;&gt;</div>
+          <div style="font-size:1.2rem;color:#6db33f;">&#8594;</div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;color:#334155;flex:1;">Client receives JSON with content array + totalElements, totalPages, page metadata.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block-wrap">
+      <div class="code-label">Java — Complete UserResponse DTO<button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="language-java">// The response DTO — decouples API contract from entity internals
+public record UserResponse(
+    Long id,
+    String name,
+    String email,
+    String status,
+    LocalDateTime createdAt
+) {
+    // Static factory method — clean mapping from entity
+    public static UserResponse from(User user) {
+        return new UserResponse(
+            user.getId(),
+            user.getName(),
+            user.getEmail(),
+            user.getStatus().name(),
+            user.getCreatedAt()
+        );
+    }
+}</code></pre>
+    </div>
+
+    <div class="info-box tip">
+      <strong>Production checklist:</strong> Before shipping a paginated API endpoint, verify: (1) Sort field whitelist validation in place, (2) Maximum page size enforced (reject size > 100), (3) show-sql: true in dev to inspect generated queries, (4) Response uses DTO, not raw entity, (5) Page metadata included so clients can build navigation.
+    </div>
+  </div>
+
+  <!-- PRACTICE -->
+  <div class="practice-section">
+    <h2>Today's Practice Tasks (60 min)</h2>
+    <div class="task-list">
+      <div class="task">
+        <div class="task-num">Task 1 — Paginated User API (20 min)</div>
+        <div class="task-title">Add pagination to your User and Post APIs</div>
+        <div class="task-desc">Update your UserRepository to return Page&lt;User&gt; from findAll(Pageable). Add query params to your GET /users controller: page, size, sortBy, direction. Test with GET /users?page=0&amp;size=5&amp;sortBy=name&amp;direction=desc. Verify the full Page metadata (totalElements, totalPages, first, last) appears in the response.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 2 — Dynamic Search with Specifications (25 min)</div>
+        <div class="task-title">Build a UserSpec class and /users/search endpoint</div>
+        <div class="task-desc">Create a UserSpec class with 5 static specification methods: hasName, hasEmail, hasStatus, createdAfter, hasAge. Make your UserRepository extend JpaSpecificationExecutor. Build a /users/search endpoint that accepts all 5 as optional query params and composes specs dynamically. Test combinations: name only, name + status, all 5 filters together.</div>
+      </div>
+      <div class="task">
+        <div class="task-num">Task 3 — Interface Projections (15 min)</div>
+        <div class="task-title">Create a UserSummary projection and compare SQL</div>
+        <div class="task-desc">Create a UserSummary interface with only getId(), getName(), getEmail(). Add a repository method returning List&lt;UserSummary&gt;. Enable spring.jpa.show-sql: true and compare the SELECT statement for the projection vs fetching full entities. Document the difference in a comment. Wire it to a GET /users/summary endpoint.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="resources-section">
+    <h2>Reference Links</h2>
+    <div class="resource-list">
+      <a href="https://docs.spring.io/spring-data/jpa/docs/current/reference/html/#repositories.special-parameters" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128214;</span>
+        <div>
+          <div class="resource-name">Spring Data JPA Docs — Pageable &amp; Special Parameters</div>
+          <div class="resource-desc">Official documentation on Pageable, Page, and Slice. The authoritative reference.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-data-jpa-pagination-sorting" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128218;</span>
+        <div>
+          <div class="resource-name">Baeldung — Pagination and Sorting with Spring Data JPA</div>
+          <div class="resource-desc">Practical walkthrough of Page, Slice, PageRequest, and sorting. Great examples.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/rest-api-search-language-spring-data-specifications" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128269;</span>
+        <div>
+          <div class="resource-name">Baeldung — REST Search Language with Spring Data Specifications</div>
+          <div class="resource-desc">Step-by-step guide to building dynamic filters with JpaSpecificationExecutor. Highly recommended.</div>
+        </div>
+      </a>
+      <a href="https://www.baeldung.com/spring-data-jpa-projections" class="resource-link" target="_blank" rel="noopener">
+        <span class="resource-icon">&#128300;</span>
+        <div>
+          <div class="resource-name">Baeldung — Spring Data JPA Projections</div>
+          <div class="resource-desc">Covers interface projections, DTO projections, dynamic projections, and nested projections with examples.</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div class="interview-section">
+    <h2>Interview Questions &amp; Answers</h2>
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between Page&lt;T&gt; and Slice&lt;T&gt; in Spring Data?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Both represent a subset of query results from a paginated query. <strong>Page&lt;T&gt;</strong> runs an additional <code>COUNT(*)</code> query to get the total number of matching elements, which provides <code>totalElements</code> and <code>totalPages</code> metadata. This is ideal when the UI needs to display "Showing 1-20 of 542 results" or render a numbered page navigator.<br><br>
+          <strong>Slice&lt;T&gt;</strong> does NOT run a COUNT query — instead, it fetches <code>size + 1</code> rows and checks whether there are more results, providing only <code>hasNext()</code> and <code>hasPrevious()</code>. This makes it more efficient for infinite scroll, mobile feeds, or cursor-based pagination where the total count is irrelevant. Choose <code>Page</code> when you need totals for display; choose <code>Slice</code> when you need performance and only care about whether more data exists.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is JpaSpecificationExecutor and when would you use it?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <code>JpaSpecificationExecutor</code> is a Spring Data interface that enables dynamic query construction using the JPA Criteria API. By extending it on your repository, you gain methods like <code>findAll(Specification, Pageable)</code>, <code>findOne(Specification)</code>, and <code>count(Specification)</code>.<br><br>
+          You use it when you have multiple optional filter parameters that clients can combine in any combination. Without Specifications, you would need a separate <code>@Query</code> method for every possible combination — exponential growth as filters are added. With Specifications, you write one static factory method per filter criterion (e.g., <code>UserSpec.hasName()</code>) and compose them dynamically at runtime using <code>Specification.where(null).and(spec1).and(spec2)</code>. Adding a new filter requires only one new method — the composition logic does not change.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>What is the difference between interface projections and DTO projections in Spring Data?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          <strong>Interface projections</strong> are defined as Java interfaces with getter methods. Spring creates a dynamic JDK proxy at runtime that reads the specified fields from the query result. They support nested projections (a getter returning another projection interface) and computed fields via <code>@Value</code> SpEL expressions. Spring optimizes the SQL to SELECT only the declared columns (for closed projections with no SpEL).<br><br>
+          <strong>DTO (class-based) projections</strong> use a concrete class or Java record with a matching constructor. Either use JPQL constructor expressions (<code>new com.example.MyDto(u.id, u.name)</code>) or let Spring Data automatically match field names. DTO projections are more explicit, fully type-safe at compile time, immutable when using records, and have no proxy overhead. Both approaches generate efficient SQL compared to fetching full entities, but DTO projections are the preferred choice for production API responses due to their explicitness and testability.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you implement dynamic multi-field filtering with Spring Data JPA?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Use <code>JpaSpecificationExecutor</code> combined with the Specification pattern. First, make the repository extend <code>JpaSpecificationExecutor&lt;Entity&gt;</code>. Then create a class with static factory methods — each returns a <code>Specification&lt;Entity&gt;</code> handling one filter criterion using the JPA Criteria API (<code>Root</code>, <code>CriteriaBuilder</code>, returning a <code>Predicate</code>).<br><br>
+          In the service layer, start with <code>Specification.where(null)</code> (matches everything) and conditionally call <code>.and(spec)</code> for each filter param that is non-null. Pass the composed <code>Specification</code> to <code>repository.findAll(spec, pageable)</code>. Spring translates the composed specification into a single optimized SQL WHERE clause. This pattern scales cleanly to any number of filters — adding a new filter is just one new static method in the Spec class.
+        </div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)"><span>How do you prevent clients from sorting by arbitrary fields (security concern)?</span><span class="arrow">&#9660;</span></div>
+        <div class="qa-a">
+          Always validate the client-provided sort field against a whitelist of allowed field names before passing it to <code>Sort.by()</code>. Never directly use a raw <code>@RequestParam String sortBy</code> without validation — this can expose internal field names, cause runtime errors, and potentially assist in information gathering.<br><br>
+          Concrete approaches: (1) Maintain a <code>static final Set&lt;String&gt; ALLOWED_SORT_FIELDS = Set.of("id", "name", "email", "createdAt")</code> and reject any value not in the set with a 400 Bad Request, (2) Use an enum of allowed sort fields and map the client string to the enum, (3) Create a custom <code>@SortableField</code> validator annotation with a Bean Validation <code>ConstraintValidator</code>. The whitelist approach is most common in practice and is explicit about what the API contract supports.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="day9.html" class="bottom-btn">&#8592; Day 9: Flyway Migrations</a>
+    <a href="day11.html" class="bottom-btn next">Day 11: QueryDSL &amp; JOOQ &#8594;</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script>
+  function toggleQA(el) { el.parentElement.classList.toggle('open'); }
+  function copyCode(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+  }
+</script>
+</body>
+</html>
